@@ -77,7 +77,8 @@ def detect_hardware_profile(*, declared_target: str = "industrial_x86") -> HostH
 
             stat = _MemStatus()
             stat.dwLength = ctypes.sizeof(_MemStatus)
-            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+            windll = getattr(ctypes, "windll", None)
+            if windll is not None and windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
                 ram_mb = round(stat.ullTotalPhys / (1024.0 * 1024.0), 1)
         except Exception:
             ram_mb = None
