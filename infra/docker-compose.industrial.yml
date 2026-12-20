@@ -1,0 +1,17 @@
+# Isolated industrial connectivity test stack (C103, C104).
+# Requires explicit local password file generation (never commit literal credentials).
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+      - ./mosquitto/passwords.txt:/mosquitto/config/passwords.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /mosquitto/config/mosquitto.conf && pgrep mosquitto >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

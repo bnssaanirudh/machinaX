@@ -1,0 +1,10 @@
+{
+  "title": "MachinaSense-X Platform Operations",
+  "schemaVersion": 39,
+  "tags": ["machinasense", "advisory-only"],
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Total v2 Requests", "targets": [{"expr": "sum(machinasense_v2_requests_total)"}]},
+    {"id": 2, "type": "timeseries", "title": "API Latency p95 (s)", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(machinasense_v2_request_latency_seconds_bucket[5m])) by (le))"}]},
+    {"id": 3, "type": "barchart", "title": "Advisory Alerts by Severity", "targets": [{"expr": "sum by (severity) (machinasense_v2_alerts_created_total)"}]}
+  ]
+}

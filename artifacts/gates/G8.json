@@ -3,7 +3,7 @@
   "caveat": "Passed lab reliability gate does NOT certify safety or industrial production readiness.",
   "fsm_all_5_states_reached": true,
   "gate": "G8",
-  "git_sha": "54dbc97",
+  "git_sha": "3cd855f",
   "shift_detector": {
     "artificial_shift_label": true,
     "detection_delay_windows": 0,

@@ -1,0 +1,23 @@
+{
+  "actual_duration_s": 3.609,
+  "assets": 4,
+  "avg_cpu_util_pct_single_core": 68.0,
+  "cpu_time_s": 2.453,
+  "dropped_backpressure": 0,
+  "events_total": 2000,
+  "latency_p50_ms": 6.71,
+  "latency_p95_ms": 11.443,
+  "latency_p99_ms": 15.027,
+  "logical_cpus": 12,
+  "rejected": 0,
+  "rss_delta_mb": 4.22,
+  "rss_end_mb": 210.61,
+  "rss_start_mb": 206.39,
+  "scope": "short_sustained_local_multi_asset_soak_NOT_24h_production_soak",
+  "sqlite_chain_msg": "OK (2000 records verified)",
+  "sqlite_chain_ok": true,
+  "sqlite_rows": 2000,
+  "target_24h_completed": false,
+  "throughput_events_per_s": 554.1,
+  "ticket": "C108"
+}

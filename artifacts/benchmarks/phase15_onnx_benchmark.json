@@ -1,0 +1,37 @@
+{
+  "fp16_cpu_note": "FP16 skipped on x86_64 CPU without AVX512-FP16; typically slower or unsupported vs FP32.",
+  "model_id": "cnn1d_uci447@1.1.0",
+  "onnx_dynamic_int8": {
+    "macro_f1": 0.7586,
+    "max_abs_diff_vs_fp32": 0.450462,
+    "p50_ms": 2.8996,
+    "p95_ms": 5.4202,
+    "p99_ms": 5.9694,
+    "size_kb": 64.34,
+    "status": "OK",
+    "throughput_samples_per_s": 312.3,
+    "top1_agreement": false
+  },
+  "onnx_fp32": {
+    "macro_f1": 0.7616,
+    "max_abs_diff_vs_pytorch": 7.6e-06,
+    "missing_mask_max_abs_diff": 2e-06,
+    "p50_ms": 0.3689,
+    "p95_ms": 0.9568,
+    "p99_ms": 1.1318,
+    "size_kb": 178.72,
+    "throughput_samples_per_s": 2184.9,
+    "top1_agreement": true
+  },
+  "pytorch_fp32": {
+    "macro_f1": 0.7616,
+    "p50_ms": 1.248,
+    "p95_ms": 4.1789,
+    "p99_ms": 5.7446,
+    "size_kb": 543.01,
+    "throughput_samples_per_s": 600.2
+  },
+  "selected_format": "onnx_fp32",
+  "test_cycles": 282,
+  "ticket": "C141_C142"
+}

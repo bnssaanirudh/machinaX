@@ -52,7 +52,7 @@ def run_cpu_edge_benchmark(
     model = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
     ckpt_used = "untrained_architecture_benchmark"
     if checkpoint_path is not None and checkpoint_path.is_file():
-        ck = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        ck = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         model.load_state_dict(ck["model_state"])
         ckpt_used = str(checkpoint_path)
     model.eval()

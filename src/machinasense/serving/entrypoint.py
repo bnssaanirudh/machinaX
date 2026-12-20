@@ -27,7 +27,7 @@ def _load_from_registry(reg_root: Path) -> LoadedModelState | None:
         return None
     bdir = reg.bundle_dir(bundle.model_id, bundle.model_version)
     mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
-    state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=False)
+    state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=True)
     mdl.load_state_dict(state["model_state"])
     scaler = ChannelScaler.from_dict(json.loads((bdir / "scaler.json").read_text(encoding="utf-8")))
     cal_d = json.loads((bdir / "calibration.json").read_text(encoding="utf-8"))
@@ -78,7 +78,7 @@ def _build_default_app():
         scaler_p = Path("artifacts/runs/stage2_uci447_seed42/checkpoints/cnn1d_seed42/scaler.json")
         if ckpt.is_file() and scaler_p.is_file():
             mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
-            state = torch.load(ckpt, map_location="cpu", weights_only=False)
+            state = torch.load(ckpt, map_location="cpu", weights_only=True)
             mdl.load_state_dict(state["model_state"])
             scaler = ChannelScaler.from_dict(json.loads(scaler_p.read_text(encoding="utf-8")))
             models["cnn1d_uci447_seed42"] = LoadedModelState(

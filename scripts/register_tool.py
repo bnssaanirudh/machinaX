@@ -139,6 +139,11 @@ GATES = [
     ("G8", "C71–C80", "Decision reliability and adversarial/fault/shift robustness"),
     ("G9", "C81–C90", "Verified replay/integration profile, device qualification if authorized"),
     ("G10", "C91–C100", "Confirmatory evidence, independent audit, private IP dossier, handoff"),
+    ("G11", "C101–C110", "Official C-MAPSS SHA-256, live TCP MQTT/OPC-UA, v2 envelope, gateway, hw qual & soak"),
+    ("G12", "C111–C120", "Additional bearing corpora, XGBoost/InceptionTime/Transformer/SSL, adaptive fusion, early warning"),
+    ("G13", "C121–C130", "React 18/TS/Vite fleet dashboard (8 views) verified in headless Chrome E2E"),
+    ("G14", "C131–C140", "PostgreSQL/TimescaleDB migrations, outbox DLQ, multi-tenant JWT/RBAC, Prometheus, Bandit & SBOM"),
+    ("G15", "C141–C150", "ONNX Runtime, offline edge agent, digital twin, simulator, CMMS, governance & final audit"),
 ]
 
 
@@ -172,10 +177,10 @@ def render_markdown(data: dict[str, Any]) -> str:
     tasks = data["tasks"]
     counts = Counter(t["status"] for t in tasks)
     lines = [
-        "# MachinaSense-X Task Register (C01–C100)",
+        f"# MachinaSense-X Task Register (C01–C{len(tasks):02d})",
         "",
         "Generated from [task_register.json](task_register.json) via `scripts/register_tool.py render`.",
-        "Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` are preserved verbatim without renumbering; C61–C100 extend the roadmap without conflating Gate C60 (G6) and Gate C100 (G10).",
+        "Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` and C61–C100 are preserved verbatim without renumbering; C101–C150 extend the platform through Phases XI–XV.",
         "",
         "## Status Summary",
         "",
@@ -191,7 +196,7 @@ def render_markdown(data: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## Full 100-Ticket Register",
+            f"## Full {len(tasks)}-Ticket Register",
             "",
             "| ID | Stage | Priority | Status | Deps | Title | Files | Checks / Evidence | Limitations | Commit |",
             "|---|---|---|---|---|---|---|---|---|---|",
@@ -214,8 +219,8 @@ def render_markdown(data: dict[str, Any]) -> str:
 def validate_register(data: dict[str, Any]) -> None:
     tasks = data.get("tasks", [])
     ids = [t["id"] for t in tasks]
-    if len(ids) != 100:
-        raise ValueError(f"Expected 100 tickets, got {len(ids)}")
+    if len(ids) not in (100, 150):
+        raise ValueError(f"Expected 100 or 150 tickets, got {len(ids)}")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate ticket IDs")
     id_set = set(ids)
@@ -263,7 +268,7 @@ def main() -> int:
     elif args.cmd == "validate":
         data = json.loads(REGISTER_JSON.read_text(encoding="utf-8"))
         validate_register(data)
-        print("Register valid: 100 tickets.")
+        print(f"Register valid: {len(data['tasks'])} tickets.")
     elif args.cmd == "update":
         data = json.loads(REGISTER_JSON.read_text(encoding="utf-8"))
         update_tickets(data, args.updates_json)

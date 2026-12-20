@@ -1,0 +1,27 @@
+{
+  "declared_target": "rpi_arm64",
+  "disclaimer": "Measured on local host/emulation \u2014 NOT physical ARM64/Jetson/PLC qualification.",
+  "hardware": {
+    "cuda_available": false,
+    "is_jetson": false,
+    "is_raspberry_pi": false,
+    "logical_cpus": 12,
+    "machine": "amd64",
+    "measurement_class": "host_or_emulation",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "power_w": null,
+    "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "python_version": "3.12.13",
+    "ram_total_mb": 16027.7,
+    "thermal_c": null,
+    "torch_version": "2.16.0+cpu"
+  },
+  "iters": 200,
+  "mean_ms": 2.6592064999954346,
+  "model_weights_loaded": true,
+  "p50_ms": 2.6615999999535234,
+  "p95_ms": 4.146414999911484,
+  "p99_ms": 4.6098630000051335,
+  "throughput_samples_per_s": 375.76086878914805,
+  "warmup": 20
+}

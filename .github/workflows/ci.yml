@@ -22,7 +22,7 @@ jobs:
         run: |
           pip install uv
           uv venv .venv --python 3.12
-          uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[dev]"
+          uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[dev,industrial,platform,ml_extra]"
 
       - name: Lint (Ruff)
         run: .venv/bin/python -m ruff check src tests scripts app
@@ -57,3 +57,14 @@ jobs:
 
       - name: Container image build check (non-root runtime Dockerfile)
         run: docker build -t machina-api:ci .
+
+      - name: Set up Node.js 22 & verify React/TS/Vite frontend build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Frontend type-check & production build
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build

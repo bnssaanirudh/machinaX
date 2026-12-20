@@ -1,0 +1,9 @@
+target_profile: industrial_x86
+arch: x86_64
+os: linux
+threads: 1
+expected_runtime: torch_fp32_or_onnxruntime_cpu
+budgets:
+  p95_latency_ms: 5.0
+  max_rss_mb: 512.0
+status: HOST_WINDOWS_MEASURED_ONLY_PENDING_LINUX_IPC

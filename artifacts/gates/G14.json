@@ -1,0 +1,23 @@
+{
+  "gate": "G14",
+  "tickets": ["C131", "C132", "C133", "C134", "C135", "C136", "C137", "C138", "C139", "C140"],
+  "status": "PARTIAL",
+  "storage_backends": {
+    "sqlite_wal_edge": "VERIFIED_LIVE_TESTS",
+    "postgres_timescaledb_migrations": "AUTHORED_SQL_PENDING_LIVE_PG_CONTAINER"
+  },
+  "outbox_retries_and_dead_letter": "VERIFIED_AT_LEAST_ONCE_LOCAL",
+  "multitenant_isolation_cross_tenant_tests": "PASS",
+  "jwt_scrypt_rbac_revocation": "PASS",
+  "oidc_hook": "READY_CONFIG_STUB",
+  "prometheus_metrics_endpoint": "PASS",
+  "bandit_med_high_findings": 0,
+  "bandit_fixed_findings": "6->0 (torch.load weights_only=True across src/machinasense/)",
+  "cyclonedx_sbom": "artifacts/security/sbom.cdx.json (141 components, spec 1.5)",
+  "docker_compose_prod_and_k8s_manifests": "AUTHORED_PENDING_CLUSTER_AND_DOCKER_DAEMON",
+  "cloud_staging_provisioned": false,
+  "unresolved": [
+    "Live PostgreSQL/TimescaleDB container execution test pending Docker Desktop startup (C131/C132).",
+    "Cloud staging deployment (C139) intentionally NOT provisioned without owner budget & authorization."
+  ]
+}

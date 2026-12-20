@@ -1,9 +1,9 @@
 {
   "project": "MachinaSense-X",
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
   "baseline_audit_file": "docs/BASELINE_AUDIT.md",
-  "total_tickets": 100,
+  "total_tickets": 150,
   "tasks": [
     {
       "id": "C01",
@@ -850,19 +850,19 @@
         "C02"
       ],
       "priority": "P2",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "src/machinasense/data/cmapss.py",
         "scripts/run_v12_and_cmapss.py"
       ],
       "checks": [
-        "All 13 FD001-FD004 files fetched & SHA-256 hashed; verbatim readme.txt verified"
+        "13/13 local FD001-FD004 + readme.txt verified EXACT_BYTE_MATCH vs official NASA CMAPSSData.zip (SHA-256 74bef434...)"
       ],
       "evidence": [
-        "data/raw/nasa_cmapss/manifest.json (707 test engines across FD001-FD004)"
+        "artifacts/runs/phase11_cmapss_provenance/official_sha256_verify.json"
       ],
       "limitations": [
-        "Fetched from public GitHub mirror because official data.nasa.gov timed out (WinError 10060) initially and returned HTTP 403 on Round 4 re-probe; cross-verify checksums when official host permits access"
+        "Simulated trajectory dataset \u2014 NOT industrial field validation"
       ],
       "commit": ""
     },
@@ -994,19 +994,19 @@
         "C41"
       ],
       "priority": "P2",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "artifacts/gates/G4.json",
         "artifacts/gates/G4.md"
       ],
       "checks": [
-        "Gate G4 updated with real AI4I + mirror C-MAPSS FD001-FD004"
+        "Gate G4 PASS: real synthetic AI4I + official SHA-256 verified C-MAPSS FD001-FD004 reported separately"
       ],
       "evidence": [
-        "Zero cross-source pooling"
+        "artifacts/gates/G4.json (zero cross-source pooling)"
       ],
       "limitations": [
-        "C-MAPSS official NASA host hash cross-verification still pending (HTTP 403 on re-probe, C36)"
+        "Neither AI4I (synthetic) nor C-MAPSS (simulated) represents field validation"
       ],
       "commit": ""
     },
@@ -1964,21 +1964,22 @@
         "C81"
       ],
       "priority": "P2",
-      "status": "BLOCKED",
+      "status": "PARTIAL",
       "files": [
         "pyproject.toml",
         "src/machinasense/replay/mqtt_adapter.py",
         "tests/integration/test_recovery_and_tamper.py"
       ],
       "checks": [
-        "Optional extra industrial (paho-mqtt) declared uninstalled",
-        "Offline read-only MQTT security contract tests PASS (non-wildcard topics, TLS+auth outside loopback, forbidden publish(), strict finite JSON/unit/dt/sequence bool rejection, idempotent AssetStreamBuffer)"
+        "paho-mqtt 2.2.0 verified over live TCP loopback MQTT 3.1.1 broker (auth, reconnect, dup, malformed, unexpected topic, forbidden publish)",
+        "asyncua 1.1.8 verified over live TCP loopback Server (read+sub, allowlist, forbidden write/call, reconnect)",
+        "Isolated Mosquitto compose config authored (infra/docker-compose.industrial.yml)"
       ],
       "evidence": [
-        "Hardened offline contract implemented & unit/integration tested; live broker/PLC hardware qualification remains BLOCKED"
+        "tests/integration/test_phase11_connectivity.py (3/3 PASS)"
       ],
       "limitations": [
-        "No authorized live MQTT/OPC-UA broker or PLC available; offline contract tests are NOT hardware/PLC validation"
+        "No physical PLC / TLS-cert plant broker tested; Docker Mosquitto container live run pending Docker Desktop startup"
       ],
       "commit": ""
     },
@@ -2426,6 +2427,1104 @@
       ],
       "limitations": [
         "Only C82 (live MQTT/OPC-UA broker/PLC), C87 (external edge device), and C36/C42 (official data.nasa.gov HTTP 403 hash cross-check) prevent declaring 100% completion"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C101",
+      "title": "Complete repository audit (d525f98 / 8017b46, CI runs, bundles, stale claims)",
+      "stage": "XI",
+      "dependencies": [],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "docs/AUDIT_V2_C101.md"
+      ],
+      "checks": [
+        "Audited starting commits, 3/3 passing CI runs, gate SHAs, bundle & Dockerfile gaps"
+      ],
+      "evidence": [
+        "Historical baseline docs preserved"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C102",
+      "title": "NASA C-MAPSS authoritative SHA-256 provenance verification (FD001-FD004)",
+      "stage": "XI",
+      "dependencies": [
+        "C36"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/runs/phase11_cmapss_provenance/official_sha256_verify.json"
+      ],
+      "checks": [
+        "Official data.nasa.gov CMAPSSData.zip downloaded; 13/13 EXACT_BYTE_MATCH (0 mismatches)"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C103",
+      "title": "Live MQTT integration (Mosquitto config + paho-mqtt TCP auth/reconnect/fault tests)",
+      "stage": "XI",
+      "dependencies": [
+        "C101"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/replay/mqtt_client.py",
+        "infra/mosquitto/mosquitto.conf",
+        "infra/docker-compose.industrial.yml",
+        "tests/integration/test_phase11_connectivity.py"
+      ],
+      "checks": [
+        "Real TCP loopback MQTT 3.1.1 broker test PASS (auth, reconnect, dup, NaN, topic, bad pw)"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Docker Mosquitto container live run pending Docker Desktop startup"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C104",
+      "title": "Read-only OPC-UA integration (asyncua Server, allowlist, security policy, reconnect)",
+      "stage": "XI",
+      "dependencies": [
+        "C101"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/replay/opcua_adapter.py",
+        "tests/integration/test_phase11_connectivity.py"
+      ],
+      "checks": [
+        "Live TCP loopback asyncua.Server test PASS (read+sub, allowlist, write/call blocked, reconnect)"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Live plant PLC with X.509 mutual TLS cert validation not attached"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C105",
+      "title": "Unified industrial telemetry contract (TelemetryEnvelopeV2 JSON Schema 2.0.0)",
+      "stage": "XI",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "schemas/telemetry_envelope.v2.schema.json",
+        "src/machinasense/schemas_v2.py"
+      ],
+      "checks": [
+        "Normalizes MQTT/OPC-UA/CSV/JSON/replay; jsonschema validation PASS"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C106",
+      "title": "Industrial gateway qualification (health, backpressure, clock skew, isolation)",
+      "stage": "XI",
+      "dependencies": [
+        "C105"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/replay/industrial_gateway.py"
+      ],
+      "checks": [
+        "Isolation violation, drop_oldest/reject_newest, clock-skew & OOO flags PASS"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C107",
+      "title": "Hardware qualification framework (RPi ARM64, Jetson, industrial x86 profiles)",
+      "stage": "XI",
+      "dependencies": [
+        "C101"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/edge/hardware_qual.py",
+        "scripts/hw_qualify.py",
+        "configs/edge/rpi_arm64.yaml",
+        "configs/edge/jetson.yaml",
+        "configs/edge/industrial_x86.yaml"
+      ],
+      "checks": [
+        "Host Windows x86_64 run PASS (p50=2.66ms, p95=4.15ms, honestly labeled host_or_emulation)"
+      ],
+      "evidence": [
+        "artifacts/benchmarks/phase11_hw_qual_host.json"
+      ],
+      "limitations": [
+        "Physical ARM64/Jetson/Linux IPC devices not attached"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C108",
+      "title": "Long-duration reliability testing (target 24h soak, latency, RSS, CPU, DB integrity)",
+      "stage": "XI",
+      "dependencies": [
+        "C106"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "scripts/run_phase11_reliability.py"
+      ],
+      "checks": [
+        "4-asset 2,000-event soak PASS: 3.609s, 554.1 ev/s, p99=15.03ms, RSS +4.22MB, 2000/2000 DB chain OK"
+      ],
+      "evidence": [
+        "artifacts/benchmarks/phase11_reliability_soak.json"
+      ],
+      "limitations": [
+        "24-hour sustained soak not completed on dedicated host"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C109",
+      "title": "Original ticket reconciliation (C36, C42, C82, C87, C90, C100)",
+      "stage": "XI",
+      "dependencies": [
+        "C102",
+        "C103",
+        "C104",
+        "C107"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "docs/task_register.json"
+      ],
+      "checks": [
+        "C36/C42->DONE, C82->PARTIAL, C87 remains BLOCKED honestly"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C110",
+      "title": "Gate G11: industrial connectivity evidence, reports & revised register",
+      "stage": "XI",
+      "dependencies": [
+        "C109"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G11.json",
+        "artifacts/gates/G11.md"
+      ],
+      "checks": [
+        "G11 separates live loopback TCP tests & official NASA verification from pending hardware/24h soak"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Physical PLC/hardware & 24h soak open"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C111",
+      "title": "Paderborn bearing dataset adapter, CC BY 4.0 manifest & bearing-disjoint splitter",
+      "stage": "XII",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/data/bearing_benchmarks.py"
+      ],
+      "checks": [
+        "Zenodo 15845309 HTTP 200 CC BY 4.0 verified; bearing-disjoint splitter & manifest template tested"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Full multi-RAR download (~162-174MB/bearing) deferred after earlier Zenodo protocol drop"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C112",
+      "title": "XJTU-SY longitudinal bearing dataset adapter & causal splitter",
+      "stage": "XII",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/data/bearing_benchmarks.py"
+      ],
+      "checks": [
+        "README HTTP 200 verified; CSV parser & deterministic fixture tested"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Full multi-GB XJTU-SY archive not downloaded"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C113",
+      "title": "FEMTO-ST / PRONOSTIA bearing dataset (real sparse PHM2012 subset)",
+      "stage": "XII",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/data/bearing_benchmarks.py",
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "55 real acc_*.csv files across Bearing1_1/1_2/2_1 (RMS growth 0.54->1.22, 0.51->1.05)"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [
+        "Sparse 20-file/bearing sample from first 1,000 files; full archive needed for PHM12 RUL score"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C114",
+      "title": "IMS bearing dataset adapter & chronological degradation splitter",
+      "stage": "XII",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/data/bearing_benchmarks.py"
+      ],
+      "checks": [
+        "Official NASA IMS.zip HTTP 200 (1.06 GB) verified; snapshot parser & fixture tested"
+      ],
+      "evidence": [],
+      "limitations": [
+        "1.06 GB full zip download deferred"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C115",
+      "title": "Stronger baselines: XGBoost, InceptionTime1D & CompactTransformer1D (3 seeds)",
+      "stage": "XII",
+      "dependencies": [
+        "C15"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/phase12_models.py",
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "3-seed UCI 447: xgboost 0.8365+/-0.0021, Transformer 0.6615+/-0.0309, InceptionTime 0.5487+/-0.0253; classical LR 0.8737 retained"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C116",
+      "title": "Industrial time-series foundation & PatchMAE1D SSL study + license audit",
+      "stage": "XII",
+      "dependencies": [
+        "C115"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/phase12_models.py",
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "Train-only PatchMAE1D (1,128 cycles, loss 0.6216->0.0462): frozen probe F1=0.6471; Chronos/TimesFM/Moirai Apache-2.0 audited"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [
+        "Multi-GB external foundation weights not downloaded on CPU budget"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C117",
+      "title": "Adaptive 6-signal sensor reliability architecture & parameter-matched ablations",
+      "stage": "XII",
+      "dependencies": [
+        "C23",
+        "C115"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/adaptive_reliability.py",
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "3-seed ablations (2,559 params): clean full 0.4595 vs no_context 0.4545; SHIFTED no_context 0.3552 vs full 0.2522 (+0.1030 honest negative finding); all-missing UNKNOWN verified"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [
+        "Underfit at 2,559 params; raw context corrupted by noise/dropout"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C118",
+      "title": "Equipment-level domain generalization (CWRU LOLO vs LODO)",
+      "stage": "XII",
+      "dependencies": [
+        "C61"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "Spectral RF LOLO 0.9891-1.0000 (NOT unseen equipment); LODO held 0.007in=0.9560, held 0.014in=0.7465"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [
+        "Unseen physical bearing units require Paderborn/PHM2012/XJTU-SY"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C119",
+      "title": "Genuine longitudinal early-warning system (causal NASA C-MAPSS)",
+      "stage": "XII",
+      "dependencies": [
+        "C102"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/prognostics/early_warning.py",
+        "scripts/run_phase12_research.py"
+      ],
+      "checks": [
+        "Engine-disjoint FD001-4 (horizon=30): 100% detect, median lead 31.0-39.0 cycles, FA 0.0033-0.0073/healthy cycle (15-34% engines)"
+      ],
+      "evidence": [
+        "artifacts/runs/phase12_research/phase12_summary.json"
+      ],
+      "limitations": [
+        "Evaluated strictly on simulated NASA trajectories, NEVER hydraulic cycle-end data"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C120",
+      "title": "Gate G12: Phase XII research claims & negative findings audit",
+      "stage": "XII",
+      "dependencies": [
+        "C115",
+        "C116",
+        "C117",
+        "C118",
+        "C119"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G12.json",
+        "artifacts/gates/G12.md",
+        "docs/MODEL_CARD_V2.md"
+      ],
+      "checks": [
+        "All executed UCI/CWRU/C-MAPSS/sparse-PHM2012 runs & negative findings reported verbatim"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Full Paderborn/XJTU-SY/IMS archives & multi-GB foundation weights pending"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C121",
+      "title": "Modern React 18 + TypeScript + Vite frontend architecture",
+      "stage": "XIII",
+      "dependencies": [
+        "C18"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/package.json",
+        "frontend/vite.config.ts",
+        "frontend/src/App.tsx",
+        "frontend/src/styles.css"
+      ],
+      "checks": [
+        "tsc --noEmit && vite build PASS (0 errors); Streamlit app/dashboard.py preserved"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C122",
+      "title": "Fleet overview dashboard",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Headless Chrome verified KPIs, fleet table, status badges, safety banner"
+      ],
+      "evidence": [
+        "artifacts/ui_screenshots/fleet_overview.png"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C123",
+      "title": "Asset detail page with Digital-Twin what-if controls",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Selector, component states, origin badges, dropout>0.5->UNKNOWN verified in Chrome"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C124",
+      "title": "Interactive synchronized sensor visualization & CSV/JSON export",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Recharts synced line + quality area chart, window selector, CSV/JSON download verified"
+      ],
+      "evidence": [
+        "artifacts/ui_screenshots/sensor_explorer.png"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C125",
+      "title": "Fault investigation workspace (occlusion, probabilities, flags, digest)",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "BarChart occlusion sensitivity + non-causal note + sealed digest metadata rendered"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C126",
+      "title": "Alert management center (advisory-only ack/resolve/filter)",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Chrome E2E verified state filter + Ack -> ACKNOWLEDGED"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C127",
+      "title": "RUL and degradation workspace (NASA C-MAPSS conformal intervals)",
+      "stage": "XIII",
+      "dependencies": [
+        "C121",
+        "C102"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "ComposedChart band+pred+truth verified visually after fixing AreaChart defect"
+      ],
+      "evidence": [
+        "artifacts/ui_screenshots/rul_early_warning.png"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C128",
+      "title": "Model management console (registry & benchmark comparison)",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Verified UCI 447 table, active badge, governance promotion rule note"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C129",
+      "title": "Enterprise administration (tenants, roles, read-only devices)",
+      "stage": "XIII",
+      "dependencies": [
+        "C121"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "frontend/src/App.tsx"
+      ],
+      "checks": [
+        "Tenant selector, RBAC matrix, read-only MQTT/OPC-UA device table rendered"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C130",
+      "title": "Gate G13: browser E2E tests, screenshots & UI defect log",
+      "stage": "XIII",
+      "dependencies": [
+        "C122",
+        "C123",
+        "C124",
+        "C125",
+        "C126",
+        "C127",
+        "C128",
+        "C129"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G13.json",
+        "artifacts/gates/G13.md",
+        "artifacts/ui_screenshots/fleet_overview.png"
+      ],
+      "checks": [
+        "Headless Chrome E2E: 8/8 tabs, 0 overflow, 0 console errors; caught & fixed backticks + RUL ComposedChart"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Vite >500kB chunk warning; offline artifact fallback when unauthenticated against /v2"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C131",
+      "title": "PostgreSQL migration & dual SQLite/PG PlatformRepository",
+      "stage": "XIV",
+      "dependencies": [
+        "C43"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "migrations/postgres/001_core.sql",
+        "src/machinasense/storage/repository.py"
+      ],
+      "checks": [
+        "SQLite WAL parity + backup_to() verified live; versioned PG SQL schema authored"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Live PostgreSQL container execution test pending Docker Desktop startup"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C132",
+      "title": "Time-series storage schema (indexes, retention, TimescaleDB hypertable)",
+      "stage": "XIV",
+      "dependencies": [
+        "C131"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "migrations/postgres/002_timeseries.sql"
+      ],
+      "checks": [
+        "Portable 1m summary view + guarded TimescaleDB compression & 90d retention DDL"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Live TimescaleDB container test pending Docker Desktop startup"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C133",
+      "title": "Asynchronous outbox event worker (retries, backoff, dead-letter, idempotency)",
+      "stage": "XIV",
+      "dependencies": [
+        "C131"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/event_worker.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "Retry -> DEAD_LETTER + idempotent insert tests PASS (disclaims distributed exactly-once)"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C134",
+      "title": "Multi-tenant architecture & cross-tenant isolation tests",
+      "stage": "XIV",
+      "dependencies": [
+        "C131"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "Cross-tenant 403/404 regression tests across assets & alerts PASS"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C135",
+      "title": "Production authentication (scrypt, short-lived JWT, revocation, RBAC, OIDC hook)",
+      "stage": "XIV",
+      "dependencies": [
+        "C46"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/auth.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "Zero committed secrets; login/logout/revocation/401/403 RBAC tests PASS"
+      ],
+      "evidence": [],
+      "limitations": [
+        "External IdP JWKS fetch not exercised against live enterprise OIDC tenant"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C136",
+      "title": "Full observability (Prometheus /metrics, histograms, Grafana, scrape config)",
+      "stage": "XIV",
+      "dependencies": [
+        "C51"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "infra/observability/prometheus.yml",
+        "infra/observability/grafana_dashboard.json"
+      ],
+      "checks": [
+        "Prometheus /metrics text scrape verified live in TestClient"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C137",
+      "title": "Security hardening (Bandit scan, SBOM, Threat Model v2, weights_only=True)",
+      "stage": "XIV",
+      "dependencies": [
+        "C135"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/security/bandit_report.json",
+        "artifacts/security/sbom.cdx.json",
+        "docs/THREAT_MODEL_V2.md"
+      ],
+      "checks": [
+        "Bandit fixed 6 MEDIUM B614 -> 0 med/high findings (exit 0); CycloneDX 1.5 SBOM (141 components)"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Container Trivy/Grype scan requires registry/Docker daemon"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C138",
+      "title": "Scalable deployment (prod Compose + Kubernetes HPA manifests)",
+      "stage": "XIV",
+      "dependencies": [
+        "C131",
+        "C136"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "infra/docker-compose.prod.yml",
+        "infra/k8s/api-deployment.yaml"
+      ],
+      "checks": [
+        "Non-root, probes, rolling maxUnavailable=0, resource limits, HPA 2..6 authored"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Live cluster/Compose prod boot pending Docker daemon / k8s cluster"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C139",
+      "title": "Cloud staging manifest & runbook (no unauthorized spend)",
+      "stage": "XIV",
+      "dependencies": [
+        "C138"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "infra/staging/staging_manifest.yaml",
+        "docs/STAGING_DEPLOY.md"
+      ],
+      "checks": [
+        "Reproducible TLS/secret-injected staging template & rollback runbook ready"
+      ],
+      "evidence": [],
+      "limitations": [
+        "External cloud infra NOT provisioned without owner budget & authorization"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C140",
+      "title": "Gate G14: production backend, tenant isolation & security audit",
+      "stage": "XIV",
+      "dependencies": [
+        "C133",
+        "C134",
+        "C135",
+        "C136",
+        "C137"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G14.json",
+        "artifacts/gates/G14.md"
+      ],
+      "checks": [
+        "Platform integration tests PASS, Bandit=0, SBOM=141, Prometheus live"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Live PG/TimescaleDB container & authorized cloud staging pending"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C141",
+      "title": "ONNX Runtime export & parity verification (real cnn1d_uci447@1.1.0)",
+      "stage": "XV",
+      "dependencies": [
+        "C50"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_phase15_onnx.py",
+        "artifacts/benchmarks/phase15_onnx_benchmark.json"
+      ],
+      "checks": [
+        "onnx_fp32 178.7KB, exact F1=0.7616, max_diff=7.6e-6, missing-mask diff=2.0e-6, top-1 agree=True, p50=0.369ms (3.4x faster)"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C142",
+      "title": "Edge optimization comparison (PyTorch FP32 vs ONNX FP32 vs Dynamic INT8)",
+      "stage": "XV",
+      "dependencies": [
+        "C141"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/benchmarks/phase15_onnx_benchmark.json"
+      ],
+      "checks": [
+        "Selected onnx_fp32 (2,185/s); dynamic INT8 rejected on CPU (2.900ms, top-1 drift)"
+      ],
+      "evidence": [],
+      "limitations": [
+        "FP16 skipped on x86_64 CPU without AVX512-FP16"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C143",
+      "title": "Offline-first edge agent (WAL buffer, sealed audit, idempotent catch-up sync)",
+      "stage": "XV",
+      "dependencies": [
+        "C106"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/edge/offline_agent.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "Disconnect queueing, dedup & reconnect catch-up sync test PASS"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C144",
+      "title": "Digital-twin asset model (topology, measured vs simulated state separation)",
+      "stage": "XV",
+      "dependencies": [
+        "C105"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/digital_twin/asset_twin.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "Topology edges, maintenance log & simulated what-if strictly tagged state_origin=simulated"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C145",
+      "title": "Industrial fleet replay simulator (5 fault/shift scenarios, synthetic only)",
+      "stage": "XV",
+      "dependencies": [
+        "C105"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/digital_twin/fleet_simulator.py"
+      ],
+      "checks": [
+        "normal/sensor_failure/degradation_ramp/network_outage/distribution_shift tagged simulated_fleet"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Strictly for software testing \u2014 NOT predictive validity evidence"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C146",
+      "title": "CMMS/EAM advisory export contract (human review required)",
+      "stage": "XV",
+      "dependencies": [
+        "C134"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/integrations/cmms.py",
+        "schemas/cmms_advisory_export.v1.schema.json"
+      ],
+      "checks": [
+        "Blocks unreviewed exports (403); jsonschema verified auto_work_order_created=false"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C147",
+      "title": "Human feedback & model governance workflow (no auto-promotion)",
+      "stage": "XV",
+      "dependencies": [
+        "C134"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/governance/lifecycle.py",
+        "tests/integration/test_phase14_15_platform.py"
+      ],
+      "checks": [
+        "CANDIDATE->VALIDATED->APPROVED->ACTIVE; automated=true rejected with 403"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C148",
+      "title": "Private invention evidence dossier v2 (strictly local, excluded from origin/main)",
+      "stage": "XV",
+      "dependencies": [
+        "C117",
+        "C143"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/IP_EVIDENCE_DOSSIER_V2.md"
+      ],
+      "checks": [
+        "Documents 6-signal adaptive reliability & offline read-only sync; confidential practitioner review notice"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Excluded from public-main; patentability/FTO require qualified attorney"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C149",
+      "title": "Release candidate v0.2.0 & complete documentation suite",
+      "stage": "XV",
+      "dependencies": [
+        "C120",
+        "C130",
+        "C140",
+        "C142"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "README.md",
+        "CHANGELOG.md",
+        "docs/ARCHITECTURE_V2.md",
+        "docs/DATASET_CARDS.md",
+        "docs/MODEL_CARD_V2.md",
+        "docs/USER_MANUAL.md",
+        "docs/BENCHMARK_REPORT_V2.md",
+        "docs/RELEASE_NOTES_V0_2_0.md",
+        "artifacts/openapi_v2.json"
+      ],
+      "checks": [
+        "All guides, model/dataset cards, OpenAPI v2, architecture & release notes complete"
+      ],
+      "evidence": [],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C150",
+      "title": "Final independent qualification (C01-C150 audit & Gate G15)",
+      "stage": "XV",
+      "dependencies": [
+        "C149"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G15.json",
+        "artifacts/gates/G15.md",
+        "docs/TASK_REGISTER.md",
+        "docs/task_register.json"
+      ],
+      "checks": [
+        "150-ticket register validated; G1-G15 emitted with explicit 5-layer qualification separation"
+      ],
+      "evidence": [],
+      "limitations": [
+        "Physical ARM64/Jetson/PLC hardware, 24h soak, live PG/Mosquitto containers, full Paderborn/XJTU-SY/IMS & authorized cloud staging remain open"
       ],
       "commit": ""
     }

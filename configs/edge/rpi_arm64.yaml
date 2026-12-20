@@ -1,0 +1,9 @@
+target_profile: rpi_arm64
+arch: aarch64
+os: linux
+threads: 2
+expected_runtime: onnxruntime_cpu_or_torch_cpu
+budgets:
+  p95_latency_ms: 25.0
+  max_rss_mb: 512.0
+status: PENDING_PHYSICAL_DEVICE

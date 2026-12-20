@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://machinasense-x.local/schemas/cmms_advisory_export.v1.schema.json",
+  "title": "CMMSAdvisoryExportV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "export_id", "exported_at", "tenant_id", "asset_id",
+    "alert_id", "severity", "advisory_only", "auto_work_order_created",
+    "summary", "evidence_digest", "model_id", "human_review", "payload_sha256"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "export_id": { "type": "string" },
+    "exported_at": { "type": "string" },
+    "tenant_id": { "type": "string" },
+    "asset_id": { "type": "string" },
+    "alert_id": { "type": "string" },
+    "severity": { "type": "string" },
+    "advisory_only": { "const": true },
+    "auto_work_order_created": { "const": false },
+    "summary": { "type": "string" },
+    "evidence_digest": { "type": "string" },
+    "model_id": { "type": "string" },
+    "human_review": {
+      "type": "object",
+      "required": ["approved", "reviewed_by"],
+      "properties": {
+        "approved": { "const": true },
+        "reviewed_by": { "type": "string", "minLength": 1 }
+      }
+    },
+    "payload_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

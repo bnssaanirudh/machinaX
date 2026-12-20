@@ -141,7 +141,7 @@ def train_multitask_model(
     history: list[dict[str, Any]] = []
 
     if resume_from is not None and resume_from.is_file():
-        ckpt = torch.load(resume_from, map_location=dev, weights_only=False)
+        ckpt = torch.load(resume_from, map_location=dev, weights_only=True)
         model.load_state_dict(ckpt["model_state"])
         optimizer.load_state_dict(ckpt["optimizer_state"])
         start_epoch = int(ckpt["epoch"]) + 1
@@ -214,7 +214,7 @@ def train_multitask_model(
 
     # Restore best weights
     if best_path.is_file():
-        best_ckpt = torch.load(best_path, map_location=dev, weights_only=False)
+        best_ckpt = torch.load(best_path, map_location=dev, weights_only=True)
         model.load_state_dict(best_ckpt["model_state"])
 
     return TrainResult(

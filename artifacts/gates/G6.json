@@ -6,7 +6,7 @@
     "External field-fleet validation and safety certification not claimed."
   ],
   "gate": "G6",
-  "git_sha": "54dbc97",
+  "git_sha": "3cd855f",
   "matrix_summary_sha256": "14671c9a37b727e1334c53f434dcc45c97a10be4db512e862eba315800ac7e2f",
   "models_aggregated": {
     "cnn1d": {

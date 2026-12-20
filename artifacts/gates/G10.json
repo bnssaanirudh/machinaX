@@ -11,18 +11,18 @@
     "G1": "PASS",
     "G2": "PASS",
     "G3": "PASS",
-    "G4": "PARTIAL",
+    "G4": "PASS",
     "G5": "PASS",
     "G6": "PASS",
     "G7": "PASS",
     "G8": "PASS",
     "G9": "PARTIAL"
   },
-  "git_sha": "54dbc97",
+  "git_sha": "3cd855f",
   "register_counts": {
-    "BLOCKED": 2,
-    "DONE": 94,
-    "PARTIAL": 4
+    "BLOCKED": 1,
+    "DONE": 130,
+    "PARTIAL": 19
   },
   "release_profile": "measured_dual_lab_rig_research_prototype_and_docker_local_demo",
   "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918",

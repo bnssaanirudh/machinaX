@@ -118,7 +118,7 @@ def _utc_now() -> str:
 
 def _load_default_cnn_state(ckpt_path: Path, scaler_path: Path, model_id: str) -> LoadedModelState:
     model = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48, dropout=0.15)
-    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     model.load_state_dict(ckpt["model_state"])
     scaler = ChannelScaler.from_dict(json.loads(scaler_path.read_text(encoding="utf-8")))
     m_hash = hashlib.sha256(ckpt_path.read_bytes()).hexdigest()

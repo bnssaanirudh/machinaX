@@ -1,0 +1,62 @@
+# Production Docker Compose profile (C138): API + PostgreSQL/TimescaleDB + Mosquitto + Prometheus + Grafana.
+# Secrets MUST be injected via environment variables / external secret manager (NEVER commit values).
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: machinasense
+      POSTGRES_USER: ${POSTGRES_USER:-machina}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../migrations/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-machina} -d machinasense"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    user: "10001:10001"
+    environment:
+      MACHINASENSE_AUTH_MODE: "api_key_rbac"
+      MACHINASENSE_JWT_SECRET: ${MACHINASENSE_JWT_SECRET:?set MACHINASENSE_JWT_SECRET}
+      MACHINASENSE_DATABASE_URL: "postgresql://${POSTGRES_USER:-machina}:${POSTGRES_PASSWORD}@postgres:5432/machinasense"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - ./observability/grafana_dashboard.json:/var/lib/grafana/dashboards/machina.json:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

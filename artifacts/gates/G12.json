@@ -1,0 +1,35 @@
+{
+  "gate": "G12",
+  "tickets": ["C111", "C112", "C113", "C114", "C115", "C116", "C117", "C118", "C119", "C120"],
+  "status": "PARTIAL",
+  "summary_path": "artifacts/runs/phase12_research/phase12_summary.json",
+  "datasets": {
+    "paderborn_C111": "ADAPTER_AND_MANIFEST_TEMPLATE_PENDING_FULL_RAR_DOWNLOAD",
+    "xjtu_sy_C112": "ADAPTER_AND_CAUSAL_SPLITTER_PENDING_ARCHIVE_DOWNLOAD",
+    "femto_phm2012_C113": "VERIFIED_SPARSE_REAL_SUBSET_55_CSVS_3_BEARINGS",
+    "ims_C114": "ADAPTER_AND_SPLITTER_PENDING_1_06GB_ZIP"
+  },
+  "C115_3seed_uci447": {
+    "xgboost": 0.8365,
+    "compact_transformer_1d": 0.6615,
+    "inception_time_1d": 0.5487,
+    "retained_best_clean_classical": "logistic_regression (0.8737)"
+  },
+  "C116_patch_mae_ssl_frozen_probe": 0.6471,
+  "C117_negative_finding": "Raw input-side context features improved clean F1 slightly (0.4595 vs 0.4545) but HURT severely under 6-ch dropout + 0.5 noise shift (0.2522 vs 0.3552, -0.1030).",
+  "C118_cwru_spectral_rf": {
+    "lolo_range": "0.9891-1.0000 (NOT unseen equipment)",
+    "lodo_held_0_007": 0.956,
+    "lodo_held_0_014": 0.7465
+  },
+  "C119_cmapss_early_warning_median_lead_cycles": {
+    "FD001": 31.0,
+    "FD002": 34.5,
+    "FD003": 39.0,
+    "FD004": 39.0
+  },
+  "unresolved": [
+    "Full Paderborn (CC BY 4.0 multi-RAR), XJTU-SY, IMS (1.06 GB), and full PHM2012 archives not downloaded.",
+    "External multi-GB foundation models (Chronos/Moirai/TimesFM) audited by license only; not benchmarked locally."
+  ]
+}

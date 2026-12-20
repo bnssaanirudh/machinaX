@@ -1,0 +1,30 @@
+{
+  "gate": "G13",
+  "tickets": ["C121", "C122", "C123", "C124", "C125", "C126", "C127", "C128", "C129", "C130"],
+  "status": "PASS",
+  "stack": "React 18.3 + TypeScript 5.6 + Vite 5.4 + Recharts + Lucide Icons",
+  "build_check": "tsc --noEmit && vite build exit 0 (592.7 kB JS bundle, 3.8 kB CSS)",
+  "browser_e2e": {
+    "engine": "headless Google Chrome via Puppeteer MCP",
+    "url": "http://127.0.0.1:4173",
+    "tabs_tested": 8,
+    "all_headings_rendered": true,
+    "horizontal_overflow": false,
+    "literal_backticks_defect_caught_and_fixed": true,
+    "rul_composed_chart_defect_caught_and_fixed": true,
+    "safety_banner_verified": true,
+    "alert_ack_verified": true,
+    "digital_twin_dropout_unknown_verified": true,
+    "console_errors": 0
+  },
+  "screenshots": [
+    "artifacts/ui_screenshots/fleet_overview.png",
+    "artifacts/ui_screenshots/sensor_explorer.png",
+    "artifacts/ui_screenshots/rul_early_warning.png"
+  ],
+  "streamlit_preserved": "app/dashboard.py untouched",
+  "unresolved_ui_defects": [
+    "Bundle chunk warning (>500 kB minified JS); add route-based code splitting in future optimization.",
+    "Frontend defaults to offline verified artifacts + labeled demo replay when /v2 backend JWT session is absent."
+  ]
+}

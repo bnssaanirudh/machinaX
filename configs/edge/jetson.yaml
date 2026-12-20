@@ -1,0 +1,10 @@
+target_profile: jetson
+arch: aarch64
+os: linux
+gpu_optional: true
+threads: 2
+expected_runtime: onnxruntime_or_tensorrt_optional
+budgets:
+  p95_latency_ms: 10.0
+  max_rss_mb: 1024.0
+status: PENDING_PHYSICAL_DEVICE

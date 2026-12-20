@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://machinasense-x.local/schemas/telemetry_envelope.v2.schema.json",
+  "title": "TelemetryEnvelopeV2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_id",
+    "asset_id",
+    "sensor_id",
+    "source_protocol",
+    "acquisition_type",
+    "sequence",
+    "device_time_s",
+    "ingest_time_s",
+    "unit",
+    "quality_flags"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0.0" },
+    "tenant_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "asset_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sensor_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "source_protocol": {
+      "enum": ["mqtt", "opcua", "csv", "json", "replay", "simulated"]
+    },
+    "acquisition_type": {
+      "enum": [
+        "real_lab_rig",
+        "real_field_device",
+        "synthetic_fixture",
+        "simulated_trajectory",
+        "simulated_mqtt",
+        "simulated_opcua",
+        "simulated_fleet"
+      ]
+    },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "device_time_s": { "type": "number", "minimum": 0 },
+    "ingest_time_s": { "type": "number", "minimum": 0 },
+    "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+    "value": { "type": ["number", "null"] },
+    "quality_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "metadata": {
+      "type": "object"
+    }
+  }
+}

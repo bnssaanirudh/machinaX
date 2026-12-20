@@ -1,6 +1,6 @@
 {
   "gate": "G9",
-  "git_sha": "54dbc97",
+  "git_sha": "3cd855f",
   "qualification_levels": {
     "docker_container_runtime": "VERIFIED_LOCAL_COMPOSE_NON_ROOT_HEALTHY_REAL_BUNDLE",
     "dynamic_int8_quantization": "MEASURED_SLOWER_RETAIN_FP32",

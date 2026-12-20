@@ -17,7 +17,7 @@
       "exit_code": 0,
       "ok": true,
       "stdout_tail": [
-        "Success: no issues found in 61 source files"
+        "Success: no issues found in 84 source files"
       ],
       "stderr_tail": []
     },
@@ -26,7 +26,7 @@
       "exit_code": 0,
       "ok": true,
       "stdout_tail": [
-        "Register valid: 100 tickets."
+        "Register valid: 150 tickets."
       ],
       "stderr_tail": []
     },
@@ -37,7 +37,7 @@
       "stdout_tail": [
         "",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "33 passed, 20 warnings in 38.95s"
+        "41 passed, 20 warnings in 68.64s (0:01:08)"
       ],
       "stderr_tail": []
     },

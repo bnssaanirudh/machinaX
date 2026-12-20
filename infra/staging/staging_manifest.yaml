@@ -1,0 +1,9 @@
+# Staging deployment manifest (C139) — NOT provisioned externally without explicit budget & authorization.
+environment: staging
+tls_required: true
+auth_mode: jwt_hs256_plus_oidc_ready
+database: postgresql_timescaledb_pg16
+broker: eclipse_mosquitto_tls_auth_readonly
+estimated_monthly_budget_usd: null  # Owner authorization required before provisioning cloud infra
+cloud_provisioned: false
+status: READY_TEMPLATE_AWAITING_OWNER_AUTHORIZATION
