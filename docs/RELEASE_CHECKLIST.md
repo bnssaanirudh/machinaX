@@ -36,13 +36,14 @@ flowchart LR
 - [x] **VERIFIED:** Official CWRU 12 kHz bearing corpus (`28` `.mat` files, load-disjoint `0→3 HP`) + 3-seed `HYD VS1 → CWRU DE` transfer (`0.9340 → 0.9626`, `+0.0286`); unseen fault diameter `0.007"→0.014"` collapsed raw CNN (`0.4390`), recovered by RMS-normalized FFT/envelope RF (`0.7462`, `+0.3072`)
 - [x] **VERIFIED:** Protocol `v1.2` (`aug_prob=0.65`) & `v1.3` (`aug_prob=0.30`, 24 ep) quality-augmented 3-seed fusion (`qg` clean F1 `0.693 → 0.802`, `missing_6ch` AURC `0.352`, `compound_sev_0_8` `0.390` at `v1.2`)
 - [x] **VERIFIED:** Thread-safe SQLite audit (`check_same_thread=False` + `RLock`), single-thread 500-cycle sustained stream (`RSS +8.1 MB`, p99 `75.3 ms`), online WAL backup/restore, corrupt bundle rollback, JSONL tamper detection, and offline read-only MQTT security contract (`src/machinasense/replay/mqtt_adapter.py`)
-- [ ] **BLOCKED:** Live MQTT/OPC-UA industrial broker/PLC qualification (C82; offline contract tested) & external target edge device qualification (C87; local host CPU only)
-- [ ] **NOT VERIFIED:** Remote GitHub Actions CI run (no remote URL attached)
+- [x] **VERIFIED:** Remote GitHub Actions CI (`ubuntu-latest`, [run `50617655918`](https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918) on `43f93fc`): Ruff, mypy, 100-ticket register validation, offline `pytest`, independent Stage I `verify_evidence.py`, `pip-audit --local --skip-editable`, and non-root `docker build` all **PASS** (`docs/IP_EVIDENCE_DOSSIER.md` strictly excluded from `origin/main`)
+- [x] **VERIFIED:** Real-cycle UCI 447 ASGI smoke check (`scripts/smoke_docker.py --local-asgi` on `uci_hydraulic_447_c0000`, `abstain: false`, `joint_min_confidence: 0.7238`, sealed digest verified; flatline & all-missing abstain `UNKNOWN`)
+- [ ] **BLOCKED:** Live MQTT/OPC-UA industrial broker/PLC qualification (C82; offline contract hardened & tested) & external target edge device qualification (C87; local host CPU only)
 - [ ] **NOT VERIFIED:** Official `data.nasa.gov` checksum cross-verification (HTTP `403` on re-probe) & Paderborn multi-RAR download (Zenodo dropped after `27.4/173.9 MB`)
 - [ ] **NOT VERIFIED:** Legal patentability/FTO search & external industrial field-fleet validation
 
 ## Bug Backlog / Remaining Engineering Priorities
 
-1. **P0 (Optional Network/Auth):** Attach a private remote repository URL if remote GitHub Actions CI verification (`C59`) is authorized.
-2. **P1 (Optional Hardware/Protocol):** Connect an authorized isolated target edge device (`C87`) and/or live MQTT/OPC-UA broker (`C82`) if field-edge qualification is required.
-3. **P1 (Container & Research):** Move `COPY src`/`COPY app` below `pip install` in `Dockerfile` (and pin versions against `requirements.lock`) to speed rebuilds; cross-verify C-MAPSS SHA-256 against `data.nasa.gov` if access opens; optionally evaluate unseen-bearing-unit splits on Paderborn or neural FFT-envelope encoders on CWRU.
+1. **P1 (Optional Hardware/Protocol):** Connect an authorized isolated target edge device (`C87`) and/or live MQTT/OPC-UA broker (`C82`) if field-edge qualification is required.
+2. **P1 (Data Provenance):** Cross-verify C-MAPSS SHA-256 against `data.nasa.gov` if HTTP `403` lifts; optionally evaluate unseen-bearing-unit splits on Paderborn or neural FFT-envelope encoders on CWRU.
+3. **P2 (Container & IP):** Pin exact package versions in `Dockerfile` against `requirements.lock`, run `scripts/smoke_docker.py` in full Compose mode when Docker Desktop is running, and engage a qualified patent practitioner for private review of local `docs/IP_EVIDENCE_DOSSIER.md`.

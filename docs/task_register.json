@@ -1159,11 +1159,13 @@
       "status": "DONE",
       "files": [
         "Dockerfile",
-        "docker-compose.yml"
+        "docker-compose.yml",
+        "scripts/smoke_docker.py"
       ],
       "checks": [
-        "docker compose build exit 0 (rebuilt Round 4 with updated entrypoint.py & mqtt_adapter.py)",
-        "docker compose up -d --wait --wait-timeout 90 exit 0; live /v1/models & /v1/diagnose smoke PASS"
+        "docker compose build & up -d --wait PASS (Round 4, cnn1d_uci447@1.1.0 :ro, uid=10001)",
+        "Cache-optimized Dockerfile verified in remote CI run 50617655918 (docker build PASS)",
+        "scripts/smoke_docker.py --local-asgi PASS on real uci_hydraulic_447_c0000 + flatline/all-missing UNKNOWN"
       ],
       "evidence": [
         "machina-api-1 healthy (uid=10001, 127.0.0.1:8000) serving immutable cnn1d_uci447@1.1.0 (:ro mount, temp_scale_v1_1_reg, acquisition_type=real_lab_rig); /v1/diagnose returns 200 & UNKNOWN on flatline/all-missing; machina-dashboard-1 healthy (uid=10001, 127.0.0.1:8501/_stcore/health ok)"
@@ -1396,21 +1398,24 @@
         "C55"
       ],
       "priority": "P0",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "pyproject.toml",
         "requirements.lock",
         ".github/workflows/ci.yml",
+        "scripts/run_local_ci.py",
         "artifacts/benchmarks/pip_audit.json"
       ],
       "checks": [
-        "pytest upgraded 8.4.2->9.2.0; pip-audit exit 0 (0 vulns / 122 pkgs); local ruff=0, mypy=0, pytest=0"
+        "Remote GitHub Actions CI run 50608332181 (800e1b2) PASS",
+        "Upgraded remote CI run 50617655918 (43f93fc) PASS: ruff, mypy, register_validate, pytest_offline, offline Stage I verify_evidence.py, pip-audit --local --skip-editable, docker build",
+        "Local CI parity run_local_ci.py 6/6 PASS (33 passed pytest)"
       ],
       "evidence": [
-        "Zero runtime or dev advisories; Docker build/compose verified"
+        "https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918 (verify job completed/success across all 11 steps on ubuntu-latest)"
       ],
       "limitations": [
-        "No remote git URL configured; remote GitHub Actions CI run NOT executed"
+        "pip-audit skips editable machinasense and non-PyPI torch 2.16.0+cpu; no git tag created pending owner authorization"
       ],
       "commit": ""
     },
@@ -1425,7 +1430,7 @@
         "C59"
       ],
       "priority": "P0",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "docs/RELEASE_CHECKLIST.md",
         "docs/DEPLOYMENT.md",
@@ -1434,13 +1439,14 @@
         "artifacts/gates/G6.md"
       ],
       "checks": [
-        "Local CI parity + Docker Compose verified + dual lab-rig cohorts verified"
+        "All C53-C59 mandatory first-release MVP checks PASS including live Docker Compose and remote GitHub Actions CI (run 50617655918)",
+        "Real-cycle UCI 447 ASGI smoke check verified sealed PredictionRecord digest & UNKNOWN abstention"
       ],
       "evidence": [
-        "Local CI parity + live Docker Compose serving cnn1d_uci447@1.1.0 + v1.3 balanced fusion (qg clean 0.693->0.802) + backup/restore/tamper integration tests verified"
+        "Gate G6 PASS (MVP & research-prototype scope); sanitized public-main pushed to origin/main excluding local docs/IP_EVIDENCE_DOSSIER.md"
       ],
       "limitations": [
-        "Remote GitHub Actions CI (no remote URL attached), legal patentability review, and field-fleet validation remain unverified"
+        "Does NOT claim patentability, safety certification, external field-fleet validation, or qualification of optional blocked extensions C82/C87"
       ],
       "commit": ""
     },
@@ -1966,7 +1972,7 @@
       ],
       "checks": [
         "Optional extra industrial (paho-mqtt) declared uninstalled",
-        "Offline read-only MQTT security contract tests PASS (non-wildcard topics, TLS+auth outside loopback, forbidden publish(), strict finite JSON/unit validation, idempotent AssetStreamBuffer)"
+        "Offline read-only MQTT security contract tests PASS (non-wildcard topics, TLS+auth outside loopback, forbidden publish(), strict finite JSON/unit/dt/sequence bool rejection, idempotent AssetStreamBuffer)"
       ],
       "evidence": [
         "Hardened offline contract implemented & unit/integration tested; live broker/PLC hardware qualification remains BLOCKED"
@@ -2374,22 +2380,25 @@
         "C90"
       ],
       "priority": "P1",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "requirements.lock",
         "artifacts/benchmarks/pip_audit.json",
         "artifacts/runs/matrix_uci447_v12_aug/v12_aug_summary.json",
         "artifacts/runs/matrix_uci447_v13_bal/v13_summary.json",
-        "docs/MODEL_CARD.md"
+        "docs/MODEL_CARD.md",
+        "scripts/smoke_docker.py",
+        ".github/workflows/ci.yml"
       ],
       "checks": [
-        "0 pip-audit vulns, Docker verified serving cnn1d_uci447@1.1.0, v1.2/v1.3 augmented fusion & CWRU spectral comparator recorded, recovery/tamper tests PASS"
+        "Remote CI run 50617655918 PASS (lint, mypy, register, pytest, evidence verifier, pip-audit, docker build)",
+        "Sanitized public-main (43f93fc) excludes docs/IP_EVIDENCE_DOSSIER.md; local feat/machinasense-x-v1 preserved"
       ],
       "evidence": [
-        "No push/tag/public disclosure without owner authorization"
+        "Dependency-locked RC, immutable cnn1d_uci447@1.1.0 bundle, rollback/tamper tests, docs & changelog verified"
       ],
       "limitations": [
-        "Remote CI unverified (no remote URL attached)"
+        "No git release tag created without explicit owner authorization; optional blocked extensions C82/C87/C36 remain explicitly flagged in G10"
       ],
       "commit": ""
     },
@@ -2409,13 +2418,14 @@
         "docs/task_register.json"
       ],
       "checks": [
-        "91 DONE, 7 PARTIAL, 2 BLOCKED; local CI parity script PASS; 6/10 gates PASS"
+        "94 DONE, 4 PARTIAL (C36, C42, C90, C100), 2 BLOCKED (C82, C87); 7/10 gates PASS (G1-G3, G5-G8)",
+        "Remote GitHub Actions CI run 50617655918 PASS (all 11 steps on ubuntu-latest); local CI parity 6/6 PASS"
       ],
       "evidence": [
-        "Round 4: live Docker Compose cnn1d_uci447@1.1.0 (:ro), offline read-only MQTT security contract (C82 stays BLOCKED for live PLC), SQLite backup/restore + corrupt bundle rollback + JSONL tamper tests, CWRU spectral FFT/envelope recovery (0.4390 -> 0.7462), data.nasa.gov HTTP 403 re-probe recorded"
+        "Round 5: remote CI green (incl. offline Stage I verify_evidence & docker build), strict MQTT dt/seq bool checks, cache-optimized Dockerfile, real-cycle UCI 447 smoke script verified"
       ],
       "limitations": [
-        "Only C82 (live MQTT/OPC-UA broker/PLC) and C87 (external edge device) remain BLOCKED; remote CI URL & official data.nasa.gov hash cross-check (HTTP 403) pending"
+        "Only C82 (live MQTT/OPC-UA broker/PLC), C87 (external edge device), and C36/C42 (official data.nasa.gov HTTP 403 hash cross-check) prevent declaring 100% completion"
       ],
       "commit": ""
     }

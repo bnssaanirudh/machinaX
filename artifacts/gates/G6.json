@@ -1,8 +1,12 @@
 {
   "docker_model_bundle": "cnn1d_uci447@1.1.0",
   "docker_verified": true,
+  "external_not_qualified": [
+    "Formal patent/IP prior-art search (USPTO/Espacenet/WIPO) requires qualified practitioner.",
+    "External field-fleet validation and safety certification not claimed."
+  ],
   "gate": "G6",
-  "git_sha": "76a4c08",
+  "git_sha": "54dbc97",
   "matrix_summary_sha256": "14671c9a37b727e1334c53f434dcc45c97a10be4db512e862eba315800ac7e2f",
   "models_aggregated": {
     "cnn1d": {
@@ -173,14 +177,16 @@
   ],
   "pip_audit_vulns": 0,
   "protocol_hash": "17523f6b5ebd8cdc4a3dbc81978bfaff429cc00b65f19b7c0670b9f4c2bb4e09",
-  "release_profile": "measured_lab_rig_mvp_and_research_prototype_docker_local_verified",
-  "remote_ci_verified": false,
+  "release_profile": "measured_lab_rig_mvp_and_research_prototype_docker_and_remote_ci_verified",
+  "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918",
+  "remote_ci_sha": "43f93fc",
+  "remote_ci_verified": true,
   "seeds": [
     17,
     42,
     88
   ],
-  "status": "PARTIAL",
+  "status": "PASS",
   "tickets": [
     "C53",
     "C54",
@@ -191,10 +197,7 @@
     "C59",
     "C60"
   ],
-  "unresolved_blockers": [
-    "No remote git repository URL configured; .github/workflows/ci.yml authored but remote CI execution NOT verified.",
-    "Formal patent/IP prior-art search (USPTO/Espacenet/WIPO) requires qualified practitioner."
-  ],
+  "unresolved_blockers": [],
   "v12_aug_summary_sha256": "ab1937057ffc42a6bf655fd08c65c41872ef28f1e695da31f0b09174ee1e1d3f",
   "v13_bal_summary_sha256": "45a40f4903a82537c770f54be20372696e7898d85d30c5c225acb242534340ca"
 }
