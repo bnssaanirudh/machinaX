@@ -1,0 +1,61 @@
+{
+  "acquisition_type": "real_lab_rig",
+  "architecture": "CompactCNN1D(hidden=48,target_len=120)",
+  "bundle_digest": "7b318a7c0adbaffc6e07ae5529d49b5903c15b7cf8de757442752c3c62e03891",
+  "calibration_hash": "f058dfa653cd07c55998b053cd0b54e5612201b78a3314ebc5912916dd57d4e6",
+  "class_map": {
+    "cooler_condition": [
+      "3",
+      "20",
+      "100"
+    ],
+    "hydraulic_accumulator": [
+      "90",
+      "100",
+      "115",
+      "130"
+    ],
+    "pump_leakage": [
+      "0",
+      "1",
+      "2"
+    ],
+    "valve_condition": [
+      "73",
+      "80",
+      "90",
+      "100"
+    ]
+  },
+  "config_digest": "93e96eabca1790b31cba0d38b6cf3fa3f039a936320115a8880eeb788b95f964",
+  "created_at": "2026-12-20T08:32:44Z",
+  "dataset_id": "uci_hydraulic_447",
+  "environment": {
+    "torch": "2.16.0+cpu"
+  },
+  "files_sha256": {
+    "best.pt": "2f0d2a19fd8baaacd6c32949004411565e716c1318988de1b37ef8a326c33f8f",
+    "calibration.json": "8b852e06dea8ff1571f59264b6beb37543225bca89c87b29ff3fcfe280a9336d",
+    "quality_bounds.json": "b28f681b12f34263dd583c0a21e37b7c3c6928fee97cb85016d8bdf6af04a559",
+    "scaler.json": "4d787f602c042f83b9ff87f63a9201bf0abaf26dcd915fdbaa5870b40c297508"
+  },
+  "metrics": {
+    "cal_info": {
+      "achieved_target_risk_on_cal": false,
+      "cal_accepted_risk": 0.2941176470588235,
+      "cal_coverage": 0.45075757575757575,
+      "cal_threshold": 0.47701267670081826,
+      "min_coverage_constraint": 0.45,
+      "n_calibration": 264,
+      "target_risk": 0.05
+    },
+    "test_mean_macro_f1": 0.7616
+  },
+  "model_card_path": "docs/MODEL_CARD.md",
+  "model_id": "cnn1d_uci447",
+  "model_version": "1.1.0",
+  "preprocessing_hash": "b623ccfd1abecb46121ae0d386cbfeb83f2f301fa214158fbc5d37e1853a4d47",
+  "schema_version": "1.0.0",
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "task": "multicomponent_diagnosis"
+}

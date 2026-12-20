@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "AcquisitionType": {
+      "enum": [
+        "real_lab_rig",
+        "real_industrial_field",
+        "synthetic_dataset",
+        "simulated_trajectory",
+        "synthetic_fixture"
+      ],
+      "title": "AcquisitionType",
+      "type": "string"
+    }
+  },
+  "$id": "https://machinasense-x.local/schemas/model_bundle.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acquisition_type": {
+      "$ref": "#/$defs/AcquisitionType"
+    },
+    "architecture": {
+      "minLength": 1,
+      "title": "Architecture",
+      "type": "string"
+    },
+    "bundle_digest": {
+      "default": "",
+      "title": "Bundle Digest",
+      "type": "string"
+    },
+    "calibration_hash": {
+      "default": "",
+      "title": "Calibration Hash",
+      "type": "string"
+    },
+    "class_map": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "title": "Class Map",
+      "type": "object"
+    },
+    "config_digest": {
+      "maxLength": 64,
+      "minLength": 64,
+      "title": "Config Digest",
+      "type": "string"
+    },
+    "created_at": {
+      "minLength": 1,
+      "title": "Created At",
+      "type": "string"
+    },
+    "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+    },
+    "environment": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Environment",
+      "type": "object"
+    },
+    "files_sha256": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "Files Sha256",
+      "type": "object"
+    },
+    "metrics": {
+      "additionalProperties": true,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "model_card_path": {
+      "default": "",
+      "title": "Model Card Path",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_version": {
+      "minLength": 1,
+      "title": "Model Version",
+      "type": "string"
+    },
+    "preprocessing_hash": {
+      "default": "",
+      "title": "Preprocessing Hash",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "split_hash": {
+      "maxLength": 64,
+      "minLength": 64,
+      "title": "Split Hash",
+      "type": "string"
+    },
+    "task": {
+      "enum": [
+        "multicomponent_diagnosis",
+        "tabular_failure_mode",
+        "rul_regression"
+      ],
+      "title": "Task",
+      "type": "string"
+    }
+  },
+  "required": [
+    "model_id",
+    "model_version",
+    "task",
+    "dataset_id",
+    "acquisition_type",
+    "architecture",
+    "config_digest",
+    "split_hash",
+    "files_sha256",
+    "created_at"
+  ],
+  "title": "ModelBundle",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

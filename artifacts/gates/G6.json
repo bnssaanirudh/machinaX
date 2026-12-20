@@ -1,0 +1,200 @@
+{
+  "docker_model_bundle": "cnn1d_uci447@1.1.0",
+  "docker_verified": true,
+  "gate": "G6",
+  "git_sha": "76a4c08",
+  "matrix_summary_sha256": "14671c9a37b727e1334c53f434dcc45c97a10be4db512e862eba315800ac7e2f",
+  "models_aggregated": {
+    "cnn1d": {
+      "exact_acc_mean": 0.32387706855791965,
+      "exact_acc_std": 0.10291836667158508,
+      "family": "deep_mvp",
+      "macro_f1_max": 0.687285230235782,
+      "macro_f1_mean": 0.6420201769926402,
+      "macro_f1_min": 0.5598103341132066,
+      "macro_f1_std": 0.07131725174400473,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "fusion_concat": {
+      "exact_acc_mean": 0.5591016548463358,
+      "exact_acc_std": 0.028881304309386808,
+      "family": "fusion",
+      "macro_f1_max": 0.8324188164246186,
+      "macro_f1_mean": 0.8257957113522688,
+      "macro_f1_min": 0.8202139928448995,
+      "macro_f1_std": 0.006168694686585497,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "fusion_mask_only": {
+      "exact_acc_mean": 0.491725768321513,
+      "exact_acc_std": 0.02866277932147077,
+      "family": "fusion",
+      "macro_f1_max": 0.7598222813984765,
+      "macro_f1_mean": 0.7448629078089614,
+      "macro_f1_min": 0.7356012122144409,
+      "macro_f1_std": 0.01307718238021644,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "fusion_quality_gated": {
+      "exact_acc_mean": 0.4858156028368794,
+      "exact_acc_std": 0.03598897718117808,
+      "family": "fusion",
+      "macro_f1_max": 0.7746838227994566,
+      "macro_f1_mean": 0.6931815830687179,
+      "macro_f1_min": 0.6300838553932581,
+      "macro_f1_std": 0.07403601955442425,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "gradient_boosting": {
+      "exact_acc_mean": 0.6560283687943262,
+      "exact_acc_std": 0.0,
+      "family": "classical",
+      "macro_f1_max": 0.8532216144343576,
+      "macro_f1_mean": 0.8532216144343576,
+      "macro_f1_min": 0.8532216144343576,
+      "macro_f1_std": 0.0,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "gru": {
+      "exact_acc_mean": 0.35579196217494086,
+      "exact_acc_std": 0.06366540430021383,
+      "family": "deep_mvp",
+      "macro_f1_max": 0.6765623689365488,
+      "macro_f1_mean": 0.6402891532235212,
+      "macro_f1_min": 0.6162795672461574,
+      "macro_f1_std": 0.03195780821068387,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "logistic_regression": {
+      "exact_acc_mean": 0.7659574468085107,
+      "exact_acc_std": 1.3597399555105182e-16,
+      "family": "classical",
+      "macro_f1_max": 0.8736880501126646,
+      "macro_f1_mean": 0.8736880501126646,
+      "macro_f1_min": 0.8736880501126646,
+      "macro_f1_std": 0.0,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "majority": {
+      "exact_acc_mean": 0.1347517730496454,
+      "exact_acc_std": 0.0,
+      "family": "classical",
+      "macro_f1_max": 0.2076863216743971,
+      "macro_f1_mean": 0.20768632167439707,
+      "macro_f1_min": 0.2076863216743971,
+      "macro_f1_std": 3.3993498887762956e-17,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "random_forest": {
+      "exact_acc_mean": 0.648936170212766,
+      "exact_acc_std": 0.034925027665943645,
+      "family": "classical",
+      "macro_f1_max": 0.8594382957206501,
+      "macro_f1_mean": 0.8423233506996581,
+      "macro_f1_min": 0.830096962779202,
+      "macro_f1_std": 0.0152693139200531,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    },
+    "tcn": {
+      "exact_acc_mean": 0.34397163120567376,
+      "exact_acc_std": 0.052954555046340696,
+      "family": "deep_mvp",
+      "macro_f1_max": 0.5529389595737474,
+      "macro_f1_mean": 0.5082095497825035,
+      "macro_f1_min": 0.461258084172775,
+      "macro_f1_std": 0.04588081164950664,
+      "n_seeds": 3,
+      "seeds": [
+        17,
+        42,
+        88
+      ]
+    }
+  },
+  "negative_controls": [
+    {
+      "control": "shuffled_quality_channels_noise_0_5",
+      "mean_macro_f1": 0.57077111324674,
+      "model": "fusion_quality_gated",
+      "note": "Diagnostic-only perturbation control checking channel-quality alignment sensitivity.",
+      "seed": 17
+    },
+    {
+      "control": "shuffled_train_labels_logistic_regression",
+      "expected": "near_chance_macro_f1_lt_0_35",
+      "leakage_pass": true,
+      "observed_mean_macro_f1": 0.2269003152213603
+    }
+  ],
+  "pip_audit_vulns": 0,
+  "protocol_hash": "17523f6b5ebd8cdc4a3dbc81978bfaff429cc00b65f19b7c0670b9f4c2bb4e09",
+  "release_profile": "measured_lab_rig_mvp_and_research_prototype_docker_local_verified",
+  "remote_ci_verified": false,
+  "seeds": [
+    17,
+    42,
+    88
+  ],
+  "status": "PARTIAL",
+  "tickets": [
+    "C53",
+    "C54",
+    "C55",
+    "C56",
+    "C57",
+    "C58",
+    "C59",
+    "C60"
+  ],
+  "unresolved_blockers": [
+    "No remote git repository URL configured; .github/workflows/ci.yml authored but remote CI execution NOT verified.",
+    "Formal patent/IP prior-art search (USPTO/Espacenet/WIPO) requires qualified practitioner."
+  ],
+  "v12_aug_summary_sha256": "ab1937057ffc42a6bf655fd08c65c41872ef28f1e695da31f0b09174ee1e1d3f",
+  "v13_bal_summary_sha256": "45a40f4903a82537c770f54be20372696e7898d85d30c5c225acb242534340ca"
+}

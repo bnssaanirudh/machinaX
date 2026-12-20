@@ -1,0 +1,152 @@
+{
+  "$defs": {
+    "AcquisitionType": {
+      "enum": [
+        "real_lab_rig",
+        "real_industrial_field",
+        "synthetic_dataset",
+        "simulated_trajectory",
+        "synthetic_fixture"
+      ],
+      "title": "AcquisitionType",
+      "type": "string"
+    },
+    "ChannelSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "expected_length": {
+          "exclusiveMinimum": 0,
+          "title": "Expected Length",
+          "type": "integer"
+        },
+        "missing_value_convention": {
+          "default": "NaN",
+          "title": "Missing Value Convention",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sampling_rate_hz": {
+          "exclusiveMinimum": 0.0,
+          "title": "Sampling Rate Hz",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "unit",
+        "sampling_rate_hz",
+        "expected_length"
+      ],
+      "title": "ChannelSpec",
+      "type": "object"
+    }
+  },
+  "$id": "https://machinasense-x.local/schemas/dataset_manifest.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acquisition_type": {
+      "$ref": "#/$defs/AcquisitionType"
+    },
+    "downloaded_at": {
+      "minLength": 1,
+      "title": "Downloaded At",
+      "type": "string"
+    },
+    "file_hashes": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "File Hashes",
+      "type": "object"
+    },
+    "grouping_notes": {
+      "default": "",
+      "title": "Grouping Notes",
+      "type": "string"
+    },
+    "license": {
+      "minLength": 1,
+      "title": "License",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "missing_value_convention": {
+      "default": "NaN",
+      "title": "Missing Value Convention",
+      "type": "string"
+    },
+    "n_samples": {
+      "minimum": 0,
+      "title": "N Samples",
+      "type": "integer"
+    },
+    "schema": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ChannelSpec"
+      },
+      "title": "Schema",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_id": {
+      "title": "Source Id",
+      "type": "string"
+    },
+    "source_url": {
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    },
+    "units": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Units",
+      "type": "object"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_id",
+    "version",
+    "license",
+    "source_url",
+    "acquisition_type",
+    "downloaded_at",
+    "file_hashes",
+    "schema",
+    "n_samples"
+  ],
+  "title": "DatasetManifest",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

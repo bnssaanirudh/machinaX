@@ -1,0 +1,42 @@
+{
+  "explicitly_not_qualified": [
+    "Official data.nasa.gov C-MAPSS archive hash verification (WinError 10060 initially; HTTP 403 on re-probe; public GitHub mirror used)",
+    "Paderborn Zenodo multi-RAR corpus (RemoteProtocolError; replaced by official CWRU 12 kHz for C61/C65)",
+    "Industrial MQTT/OPC-UA live broker/PLC integration (C82; offline read-only security contract tested)",
+    "External target edge device thermal/power/streaming qualification (C87)",
+    "Remote GitHub Actions CI execution verification (no remote repo URL attached)",
+    "Legal patentability/FTO/certification or field-fleet industrial validation"
+  ],
+  "gate": "G10",
+  "gates_g1_g9": {
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PARTIAL",
+    "G5": "PASS",
+    "G6": "PARTIAL",
+    "G7": "PASS",
+    "G8": "PASS",
+    "G9": "PARTIAL"
+  },
+  "git_sha": "76a4c08",
+  "register_counts": {
+    "BLOCKED": 2,
+    "DONE": 91,
+    "PARTIAL": 7
+  },
+  "release_profile": "measured_dual_lab_rig_research_prototype_and_docker_local_demo",
+  "status": "PARTIAL",
+  "tickets": [
+    "C91",
+    "C92",
+    "C93",
+    "C94",
+    "C95",
+    "C96",
+    "C97",
+    "C98",
+    "C99",
+    "C100"
+  ]
+}

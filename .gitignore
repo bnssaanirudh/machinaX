@@ -1,0 +1,56 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw / restricted datasets (never commit by default)
+data/raw/
+data/downloads/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Local runtime artifacts, databases, and scratch outputs
+artifacts/runs/
+artifacts/tmp/
+artifacts/models/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.pt
+*.pth
+*.onnx
+*.pkl
+*.joblib
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

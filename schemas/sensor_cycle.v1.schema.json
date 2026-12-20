@@ -1,0 +1,85 @@
+{
+  "$id": "https://machinasense-x.local/schemas/sensor_cycle.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Input-only cycle container. Targets MUST be stored in a separate table.",
+  "properties": {
+    "channels": {
+      "additionalProperties": {
+        "items": {
+          "type": "number"
+        },
+        "type": "array"
+      },
+      "title": "Channels",
+      "type": "object"
+    },
+    "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+    },
+    "group_id": {
+      "minLength": 1,
+      "title": "Group Id",
+      "type": "string"
+    },
+    "masks": {
+      "additionalProperties": {
+        "items": {
+          "type": "boolean"
+        },
+        "type": "array"
+      },
+      "title": "Masks",
+      "type": "object"
+    },
+    "observed_until": {
+      "description": "Cycle end time in seconds.",
+      "minimum": 0.0,
+      "title": "Observed Until",
+      "type": "number"
+    },
+    "quality_flags": {
+      "additionalProperties": true,
+      "title": "Quality Flags",
+      "type": "object"
+    },
+    "sample_id": {
+      "minLength": 1,
+      "title": "Sample Id",
+      "type": "string"
+    },
+    "sampling_rates": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Sampling Rates",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "units": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Units",
+      "type": "object"
+    }
+  },
+  "required": [
+    "sample_id",
+    "dataset_id",
+    "group_id",
+    "observed_until",
+    "channels",
+    "sampling_rates",
+    "masks",
+    "units"
+  ],
+  "title": "SensorCycle",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

@@ -1,0 +1,30 @@
+{
+  "docker_build_verified": true,
+  "docker_compose_api_healthy": true,
+  "docker_compose_dashboard_healthy": true,
+  "docker_non_root_uid": 10001,
+  "dynamic_int8_p50_ms": 1.9675500006997027,
+  "fp32_p50_ms": 0.39725000533508137,
+  "fp32_p95_ms": 0.7226649955555331,
+  "fp32_p99_ms": 1.1245679999410645,
+  "fp32_size_kb": 183.640625,
+  "gate": "G5",
+  "git_sha": "76a4c08",
+  "local_cpu_benchmark_sha256": "d8d9ec5a6b674bd2b2fe85f293fb0d9318896452dcbe6130331c29271bc0ffa1",
+  "status": "PASS",
+  "tickets": [
+    "C43",
+    "C44",
+    "C45",
+    "C46",
+    "C47",
+    "C48",
+    "C49",
+    "C50",
+    "C51",
+    "C52"
+  ],
+  "torch_export_parity_1e5": true,
+  "torch_export_status": "OK",
+  "unresolved_blockers": []
+}

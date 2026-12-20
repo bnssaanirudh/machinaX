@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "AcquisitionType": {
+      "enum": [
+        "real_lab_rig",
+        "real_industrial_field",
+        "synthetic_dataset",
+        "simulated_trajectory",
+        "synthetic_fixture"
+      ],
+      "title": "AcquisitionType",
+      "type": "string"
+    }
+  },
+  "$id": "https://machinasense-x.local/schemas/rul_record.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Independent remaining-useful-life record for longitudinal trajectory datasets only.",
+  "properties": {
+    "acquisition_type": {
+      "$ref": "#/$defs/AcquisitionType",
+      "default": "simulated_trajectory"
+    },
+    "coverage_target": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Coverage Target"
+    },
+    "cycle": {
+      "minimum": 1,
+      "title": "Cycle",
+      "type": "integer"
+    },
+    "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+    },
+    "interval_high": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval High"
+    },
+    "interval_low": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Interval Low"
+    },
+    "model_hash": {
+      "default": "",
+      "title": "Model Hash",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "observed_until": {
+      "minimum": 0.0,
+      "title": "Observed Until",
+      "type": "number"
+    },
+    "point_estimate": {
+      "title": "Point Estimate",
+      "type": "number"
+    },
+    "provenance": {
+      "additionalProperties": true,
+      "title": "Provenance",
+      "type": "object"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "unit_id": {
+      "minLength": 1,
+      "title": "Unit Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dataset_id",
+    "unit_id",
+    "cycle",
+    "observed_until",
+    "point_estimate",
+    "model_id"
+  ],
+  "title": "RULRecord",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

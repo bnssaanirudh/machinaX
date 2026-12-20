@@ -1,0 +1,101 @@
+{
+  "$id": "https://machinasense-x.local/schemas/split_manifest.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "calibration_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Calibration Ids",
+      "type": "array"
+    },
+    "dataset_id": {
+      "title": "Dataset Id",
+      "type": "string"
+    },
+    "dataset_manifest_hash": {
+      "maxLength": 64,
+      "minLength": 64,
+      "title": "Dataset Manifest Hash",
+      "type": "string"
+    },
+    "group_assignments": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Group Assignments",
+      "type": "object"
+    },
+    "group_policy": {
+      "minLength": 1,
+      "title": "Group Policy",
+      "type": "string"
+    },
+    "guard_gap": {
+      "minimum": 0,
+      "title": "Guard Gap",
+      "type": "integer"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "sha256": {
+      "default": "",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "test_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Test Ids",
+      "type": "array"
+    },
+    "train_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Train Ids",
+      "type": "array"
+    },
+    "validation_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Validation Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dataset_id",
+    "dataset_manifest_hash",
+    "group_policy",
+    "guard_gap",
+    "seed",
+    "train_ids",
+    "validation_ids",
+    "calibration_ids",
+    "test_ids"
+  ],
+  "title": "SplitManifest",
+  "type": "object",
+  "x-schema-version": "1.0.0"
+}

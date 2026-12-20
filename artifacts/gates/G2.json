@@ -1,0 +1,35 @@
+{
+  "gate": "G2",
+  "tickets": [
+    "C11",
+    "C12",
+    "C13",
+    "C14",
+    "C15",
+    "C16",
+    "C17",
+    "C18",
+    "C19",
+    "C20"
+  ],
+  "status": "PASS",
+  "acquisition_type": "real_lab_rig",
+  "dataset_id": "uci_hydraulic_447",
+  "git_sha": "ddd3ee6",
+  "python": "3.12.13",
+  "seed": 42,
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "summary_sha256": "5229c72363c8cbecdd3ba8511866f7999702ee8f14f3509e73423aa8f4b64d0c",
+  "deep_test_mean_macro_f1": {
+    "cnn1d": 0.7615837024205188,
+    "gru": 0.6184105164741759,
+    "tcn": 0.64496368703071
+  },
+  "classical_test_mean_macro_f1": {
+    "gradient_boosting": 0.8532216144343576,
+    "logistic_regression": 0.8736880501126646,
+    "majority": 0.2076863216743971,
+    "random_forest": 0.8374347935991222
+  },
+  "note": "Neural superiority over classical baselines is NOT required to declare a working MVP."
+}

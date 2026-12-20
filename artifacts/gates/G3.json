@@ -1,0 +1,31 @@
+{
+  "gate": "G3",
+  "tickets": [
+    "C21",
+    "C22",
+    "C23",
+    "C24",
+    "C25",
+    "C26",
+    "C27",
+    "C28",
+    "C29",
+    "C30",
+    "C31",
+    "C32"
+  ],
+  "status": "PASS",
+  "dataset_id": "uci_hydraulic_447",
+  "acquisition_type": "real_lab_rig",
+  "git_sha": "ddd3ee6",
+  "seed": 42,
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "summary_sha256": "dc122470cd583fc44a7e4592610eeb6450abdab2a70b8b2cdfc20d57b127e889",
+  "fusion_clean_f1": {
+    "concat": 0.8202139928448995,
+    "equal_pool": 0.7672139911969267,
+    "mask_only": 0.7598222813984765,
+    "quality_gated": 0.6747770710134394
+  },
+  "note": "Single seed reported here; 3-seed matched benchmark matrix executed in Stage VI (C54)."
+}

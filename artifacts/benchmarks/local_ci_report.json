@@ -1,0 +1,58 @@
+{
+  "scope": "local_ci_parity_NOT_remote_github_actions",
+  "workflow_yaml_valid": true,
+  "all_passed": true,
+  "steps": [
+    {
+      "step": "ruff",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "All checks passed!"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "mypy",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "Success: no issues found in 61 source files"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "register_validate",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "Register valid: 100 tickets."
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "pytest_offline",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "",
+        "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
+        "33 passed, 20 warnings in 41.00s"
+      ],
+      "stderr_tail": []
+    },
+    {
+      "step": "pip_audit",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "------------ -------------------------------------------------------------------------",
+        "machinasense distribution marked as editable",
+        "torch        Dependency not found on PyPI and could not be audited: torch (2.16.0+cpu)"
+      ],
+      "stderr_tail": [
+        "No known vulnerabilities found"
+      ]
+    }
+  ]
+}

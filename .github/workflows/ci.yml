@@ -1,0 +1,40 @@
+name: MachinaSense-X CI
+
+on:
+  push:
+    branches: ["main", "feat/*"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv and locked dev dependencies (CPU PyTorch)
+        run: |
+          pip install uv
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[dev]"
+
+      - name: Lint (Ruff)
+        run: .venv/bin/python -m ruff check src tests scripts app
+
+      - name: Type check (mypy)
+        run: .venv/bin/python -m mypy src/machinasense
+
+      - name: Validate 100-ticket register
+        run: .venv/bin/python scripts/register_tool.py validate
+
+      - name: Unit & integration tests (offline fixture profile)
+        run: .venv/bin/python -m pytest -m "not real_data and not network" -q
+
+      - name: Dependency audit (informational non-blocking on upstream advisories)
+        run: .venv/bin/pip-audit || echo "Review pip-audit findings"

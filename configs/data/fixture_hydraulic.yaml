@@ -1,0 +1,35 @@
+schema_version: "1.0.0"
+config_id: "data_fixture_hydraulic_v1"
+dataset_id: "fixture_hydraulic"
+task: "multicomponent_diagnosis"
+seed: 42
+seeds: [17, 42, 88]
+units:
+  PS1: "bar"
+  PS2: "bar"
+  PS3: "bar"
+  PS4: "bar"
+  PS5: "bar"
+  PS6: "bar"
+  EPS1: "W"
+  FS1: "l/min"
+  FS2: "l/min"
+  TS1: "C"
+  TS2: "C"
+  TS3: "C"
+  TS4: "C"
+  VS1: "mm/s"
+  CE: "%"
+  CP: "kW"
+  SE: "%"
+params:
+  n_cycles: 120
+  rate_scale: 0.1
+  block_size: 10
+  guard_gap: 1
+  ratios:
+    train: 0.55
+    validation: 0.15
+    calibration: 0.15
+    test: 0.15
+  notes: "SYNTHETIC FIXTURE ONLY for deterministic CPU smoke/unit tests."

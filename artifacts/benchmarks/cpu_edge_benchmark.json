@@ -1,0 +1,49 @@
+{
+  "benchmark_scope": "local_host_cpu_only_not_external_edge_device",
+  "checkpoint": "artifacts\\runs\\stage2_uci447_seed42\\checkpoints\\cnn1d_seed42\\best.pt",
+  "dynamic_int8": {
+    "max_abs_diff_vs_fp32": 0.06277990341186523,
+    "mean_ms": 2.0633360007195733,
+    "note": "Dynamic INT8 on Linear layers only; retain FP32 if latency does not improve or parity drifts.",
+    "p50_ms": 1.9675500006997027,
+    "p95_ms": 3.1684749970736448,
+    "p99_ms": 3.823947000346381,
+    "status": "OK",
+    "throughput_samples_per_s": 482.7825267474532,
+    "top1_agreement": true
+  },
+  "edge_device_qualification": "BLOCKED_NO_EXTERNAL_TARGET_DEVICE",
+  "fp32": {
+    "mean_ms": 0.4485929991642479,
+    "p50_ms": 0.39725000533508137,
+    "p95_ms": 0.7226649955555331,
+    "p99_ms": 1.1245679999410645,
+    "throughput_samples_per_s": 2221.1166000233798
+  },
+  "fp32_size_kb": 183.640625,
+  "hardware": {
+    "logical_cpus": 12,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "torch_threads": 1,
+    "torch_version": "2.16.0+cpu"
+  },
+  "param_count": 44030,
+  "rss_after_mb": 331.05859375,
+  "rss_before_mb": 206.25390625,
+  "target_len": 120,
+  "timed_iters": 100,
+  "torchscript": {
+    "format": "torch.export.pt2",
+    "max_abs_diff_vs_fp32": 0.0,
+    "mean_ms": 3.2754109996312764,
+    "p50_ms": 2.856799997971393,
+    "p95_ms": 6.007990003854501,
+    "p99_ms": 7.093808012723457,
+    "parity_pass_1e5": true,
+    "size_kb": 257.4052734375,
+    "status": "OK",
+    "throughput_samples_per_s": 304.6390742840754
+  },
+  "warmup_iters": 20
+}

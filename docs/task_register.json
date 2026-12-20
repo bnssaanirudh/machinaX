@@ -1,0 +1,2423 @@
+{
+  "project": "MachinaSense-X",
+  "schema_version": "1.0.0",
+  "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
+  "baseline_audit_file": "docs/BASELINE_AUDIT.md",
+  "total_tickets": 100,
+  "tasks": [
+    {
+      "id": "C01",
+      "title": "Repository bootstrap: pyproject, provisional license, README, src-layout, Ruff, pytest",
+      "stage": "I",
+      "dependencies": [],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "pyproject.toml",
+        "LICENSE",
+        "README.md",
+        ".gitignore",
+        "requirements.lock",
+        "src/machinasense/__init__.py",
+        "src/machinasense/cli.py"
+      ],
+      "checks": [
+        "uv pip install -e .[dev] exit 0",
+        "ruff check exit 0",
+        "machinasense-verify --version exit 0"
+      ],
+      "evidence": [
+        "CPython 3.12.13 .venv created, 122 packages locked in requirements.lock"
+      ],
+      "limitations": [
+        "Provisional private All Rights Reserved license pending owner IP/license decision"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C02",
+      "title": "Config and manifest schemas with typed validation and deterministic digest",
+      "stage": "I",
+      "dependencies": [
+        "C01"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/schemas.py",
+        "src/machinasense/hashing.py",
+        "schemas/",
+        "configs/data/uci_hydraulic_447.yaml",
+        "configs/data/fixture_hydraulic.yaml"
+      ],
+      "checks": [
+        "pytest tests/unit/test_schemas.py PASS"
+      ],
+      "evidence": [
+        "7 versioned draft-2020-12 JSON schemas exported under schemas/"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C03",
+      "title": "UCI hydraulic downloader: idempotent fetch, SHA256, safe extraction, offline fixture",
+      "stage": "I",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/safe_extract.py",
+        "src/machinasense/data/hydraulic_download.py",
+        "scripts/fetch_data.py"
+      ],
+      "checks": [
+        "fetch_data.py --dataset uci_hydraulic_447 exit 0",
+        "fetch_data.py --dataset fixture_hydraulic exit 0"
+      ],
+      "evidence": [
+        "Real UCI Hydraulic 447 downloaded & SHA-256 manifested (2205 cycles, digest 13ed927bf9f8...)"
+      ],
+      "limitations": [
+        "Verify exact CC BY 4.0 license terms on UCI landing page before redistribution"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C04",
+      "title": "Hydraulic parser: native-rate sensor files, profile targets, cycle alignment, masks",
+      "stage": "I",
+      "dependencies": [
+        "C03"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/hydraulic_spec.py",
+        "src/machinasense/data/hydraulic_parser.py",
+        "src/machinasense/data/hydraulic_cache.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_data_quality.py PASS",
+        "description.txt/documentation.txt verified"
+      ],
+      "evidence": [
+        "All 17 native-rate channels (100/10/1 Hz) + profile.txt aligned across 2205 cycles"
+      ],
+      "limitations": [
+        "stable_flag isolated in target table only"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C05",
+      "title": "Exploratory audit: distributions, rates, class counts, correlations, stability, duplicates",
+      "stage": "I",
+      "dependencies": [
+        "C04"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/audit.py"
+      ],
+      "checks": [
+        "N01 full mode executed cleanly via nbclient"
+      ],
+      "evidence": [
+        "artifacts/runs/stage1_uci447_seed42/data_audit.json: 0 exact dups, 263 near-dup adj pairs, max lag-1 r=0.999934, cooler=3 macro-runs"
+      ],
+      "limitations": [
+        "Dataset lacks explicit independent physical rig-run IDs"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C06",
+      "title": "Deterministic split registry: blocked/grouped splits, guard gaps, disjointness assertions",
+      "stage": "I",
+      "dependencies": [
+        "C04"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/splits.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_splits_and_features.py PASS"
+      ],
+      "evidence": [
+        "split_manifest.json SHA-256 f87d7eb20655... (block_size=20, guard_gap=2; train=1128, val=263, cal=264, test=282; 268 guard cycles dropped)"
+      ],
+      "limitations": [
+        "Sub-block splitting of cooler 3 macro-runs cannot prove independent macro-run generalization"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C07",
+      "title": "Feature/preprocess pipeline: train-only scaling, stats, slope, RMS, missing indicators",
+      "stage": "I",
+      "dependencies": [
+        "C06"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/features/preprocess.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_splits_and_features.py PASS (target-mutation & leakage guards)"
+      ],
+      "evidence": [
+        "Train-only ChannelScaler + 238 statistical/missing features (17x14) with fit_hash recorded"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C08",
+      "title": "Classical baselines: majority, logistic regression, random forest, gradient boosting",
+      "stage": "I",
+      "dependencies": [
+        "C07"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/classical.py"
+      ],
+      "checks": [
+        "run_stage1.py real UCI 447 exit 0"
+      ],
+      "evidence": [
+        "Test mean macro-F1 (seed 42): majority=0.2077, LR=0.8737, RF=0.8374, HGB=0.8532"
+      ],
+      "limitations": [
+        "Single seed 42 at Stage I; 3-seed matrix executed at Stage VI (C54)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C09",
+      "title": "Dataset quality tests: corrupt files, unsafe zip paths, invalid timestamps, leakage",
+      "stage": "I",
+      "dependencies": [
+        "C04",
+        "C06",
+        "C07"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "tests/unit/test_data_quality.py",
+        "tests/unit/test_schemas.py",
+        "tests/unit/test_splits_and_features.py"
+      ],
+      "checks": [
+        "pytest -q exit 0 (13/13 passed)"
+      ],
+      "evidence": [
+        "ZipSlip/symlink/drive-prefix, hash tampering, bad labels, NaN mask, raw dup leakage, and target-mutation tests pass"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C10",
+      "title": "Stage I gate: N01/N02 reproducible CPU run, saved manifests and baseline predictions",
+      "stage": "I",
+      "dependencies": [
+        "C05",
+        "C08",
+        "C09"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_stage1.py",
+        "scripts/verify_evidence.py",
+        "notebooks/N01_data_audit.ipynb",
+        "notebooks/N02_splits_and_baselines.ipynb",
+        "artifacts/gates/G1.json",
+        "artifacts/gates/G1.md"
+      ],
+      "checks": [
+        "N01 full & N02 fixture executed via nbclient exit 0",
+        "verify_evidence.py --stage1-dir exit 0 (12/12 files, 0 mismatches)"
+      ],
+      "evidence": [
+        "Gate G1 PASS on real_lab_rig uci_hydraulic_447"
+      ],
+      "limitations": [
+        "No remote CI attached; local verification only"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C11",
+      "title": "Tensor adapter: native-rate tensors or anti-aliased resampling, masks, deterministic loaders",
+      "stage": "II",
+      "dependencies": [
+        "C06",
+        "C07"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/tensor_adapter.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage2_models.py PASS"
+      ],
+      "evidence": [
+        "Polyphase anti-aliased resampling, conservative mask resampling, deterministic DataLoader"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C12",
+      "title": "Compact 1D-CNN baseline: temporal conv, pooling, independent component heads",
+      "stage": "II",
+      "dependencies": [
+        "C11"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/cnn1d.py"
+      ],
+      "checks": [
+        "run_stage2.py real UCI 447 exit 0"
+      ],
+      "evidence": [
+        "CompactCNN1D 44,030 params; seed-42 20ep test F1=0.7616, exact=0.4823, p50=1.536 ms"
+      ],
+      "limitations": [
+        "Single seed in Stage II; 3-seed matched 12ep matrix in C54"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C13",
+      "title": "GRU or TCN comparator: modest size, matched budget, latency measurements",
+      "stage": "II",
+      "dependencies": [
+        "C11"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/temporal.py"
+      ],
+      "checks": [
+        "run_stage2.py real UCI 447 exit 0"
+      ],
+      "evidence": [
+        "GRU (16,574 params, F1=0.6184, 4.014 ms) & causal dilated TCN (34,814 params, F1=0.6450, 4.033 ms)"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C14",
+      "title": "Multi-task loss and class map: legal severity mappings, label masks, per-head logging",
+      "stage": "II",
+      "dependencies": [
+        "C11"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/losses.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage2_models.py PASS"
+      ],
+      "evidence": [
+        "Legal severity mapping, IGNORE_LABEL_INDEX=-100 masking, blocks stable_flag, train-only weights"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C15",
+      "title": "Trainer: seeded training, val macro-F1 early stopping, checkpoint/restart, best export",
+      "stage": "II",
+      "dependencies": [
+        "C12",
+        "C14"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/trainer.py",
+        "src/machinasense/models/stage2_runner.py"
+      ],
+      "checks": [
+        "run_stage2.py real UCI 447 exit 0"
+      ],
+      "evidence": [
+        "Seeded trainer, finite-loss guard, val macro-F1 early stopping, best/last checkpoints + scaler.json"
+      ],
+      "limitations": [
+        "CPU-only environment; CUDA codepath unexercised locally"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C16",
+      "title": "Evaluator: macro-F1, balanced acc, P/R, confusion matrix, exact multi-comp acc, PR-AUC",
+      "stage": "II",
+      "dependencies": [
+        "C15"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/metrics.py"
+      ],
+      "checks": [
+        "verify2 independent audit PASS (9/9 JSONL files, 0 mismatches)"
+      ],
+      "evidence": [
+        "Macro-F1, balanced acc, per-class P/R/F1/support, confusion matrix, exact acc, fault-vs-optimal PR-AUC"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C17",
+      "title": "Error analysis: stratify by severity, condition group, stability status with support",
+      "stage": "II",
+      "dependencies": [
+        "C16"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/error_analysis.py"
+      ],
+      "checks": [
+        "N04 executed cleanly via nbclient"
+      ],
+      "evidence": [
+        "artifacts/runs/stage2_uci447_seed42/error_analysis_{cnn1d,gru,tcn}_seed42.json"
+      ],
+      "limitations": [
+        "stable_flag used strictly for post-hoc stratification"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C18",
+      "title": "Basic REST endpoint: /health, /v1/models, /v1/diagnose with model hash and flags",
+      "stage": "II",
+      "dependencies": [
+        "C15"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/api.py",
+        "src/machinasense/serving/entrypoint.py"
+      ],
+      "checks": [
+        "pytest tests/integration/test_api_and_dashboard.py PASS"
+      ],
+      "evidence": [
+        "/health, /ready, /v1/models, /v1/diagnose, /v1/metrics with model hash, advisory flags, all-missing UNKNOWN"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C19",
+      "title": "Streamlit local dashboard: replay/upload demo, traces, diagnosis, abstention state",
+      "stage": "II",
+      "dependencies": [
+        "C18"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "app/dashboard.py"
+      ],
+      "checks": [
+        "ruff check app/dashboard.py PASS"
+      ],
+      "evidence": [
+        "Streamlit replay/fixture/upload dashboard displaying diagnosis, probs, abstention, artifact links"
+      ],
+      "limitations": [
+        "Live interactive browser UI session not manually screenshot-captured"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C20",
+      "title": "MVP gate (G2): clean replay, physical-data model run, baselines, API, demo",
+      "stage": "II",
+      "dependencies": [
+        "C13",
+        "C16",
+        "C17",
+        "C18",
+        "C19"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G2.json",
+        "artifacts/gates/G2.md",
+        "scripts/run_stage2.py"
+      ],
+      "checks": [
+        "Gate G2 PASS on real_lab_rig uci_hydraulic_447; verify2 9/9 PASS"
+      ],
+      "evidence": [
+        "Classical LR 0.8737 > CNN1D 0.7616 > TCN 0.6450 > GRU 0.6184 honestly reported"
+      ],
+      "limitations": [
+        "No neural superiority claimed over classical baselines"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C21",
+      "title": "Independent calibration: calibration-only temperature scaling, reliability, ECE, NLL, Brier",
+      "stage": "III",
+      "dependencies": [
+        "C16"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/calibration/temperature.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS",
+        "matrix 3-seed v1.1 cal verified"
+      ],
+      "evidence": [
+        "v1.0 collapse (cooler T=0.05 NLL 0.189->1.426) caught and fixed in v1.1 (t_min=0.35, reg_lambda=0.01); cnn1d NLL 0.863->0.758, ECE 0.132->0.108"
+      ],
+      "limitations": [
+        "Historical stage3 seed42 artifact preserved unmodified for audit trail"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C22",
+      "title": "Quality metrics: missingness, clipping, flatlines, timestamp jitter, saturation, range",
+      "stage": "III",
+      "dependencies": [
+        "C07"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/features/quality.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS"
+      ],
+      "evidence": [
+        "Train-only calibrated bounds for missingness, clipping, flatline, OOR, timestamp jitter"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C23",
+      "title": "Quality-conditioned fusion: per-sensor encoders, mask-aware gating, all-missing abstains",
+      "stage": "III",
+      "dependencies": [
+        "C11",
+        "C22"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/fusion.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS",
+        "run_stage3.py exit 0"
+      ],
+      "evidence": [
+        "All-missing input yields zero weights & must_abstain=True (282/282 across all 3 seeds)"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C24",
+      "title": "Fusion comparators: concat, equal pool, mask-only, quality-gated under matched budget",
+      "stage": "III",
+      "dependencies": [
+        "C23"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/fusion.py",
+        "src/machinasense/models/stage3_runner.py"
+      ],
+      "checks": [
+        "run_stage3.py exit 0",
+        "matrix 3-seed exit 0"
+      ],
+      "evidence": [
+        "Matched 4-way comparators: concat (39,182), equal_pool (26,894), mask_only (26,894), quality_gated (27,279)"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C25",
+      "title": "Selective diagnostics: confidence/quality gate, UNKNOWN, risk-coverage and AURC",
+      "stage": "III",
+      "dependencies": [
+        "C21",
+        "C22"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/calibration/selective.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS"
+      ],
+      "evidence": [
+        "Cal-only threshold tuning, explicit reason codes, UNKNOWN, AURC never treating abstentions as correct"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C26",
+      "title": "Conformal prediction option: component split conformal sets on disjoint calibration",
+      "stage": "III",
+      "dependencies": [
+        "C21"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/calibration/conformal.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS",
+        "run_stage3.py exit 0"
+      ],
+      "evidence": [
+        "Per-component split conformal prediction sets with empty_set_rate & exchangeability caveat"
+      ],
+      "limitations": [
+        "No shifted-data or conditional per-group coverage guarantee"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C27",
+      "title": "Sensor corruption suite: deterministic drop, noise, clip, drift, timestamp faults",
+      "stage": "III",
+      "dependencies": [
+        "C22"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/robustness/corruptions.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS"
+      ],
+      "evidence": [
+        "12 deterministic corruptions labeled artificial_corruption=True"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C28",
+      "title": "Operating-condition evaluation: held-out blocks/conditions, covariate shift vs unseen",
+      "stage": "III",
+      "dependencies": [
+        "C25",
+        "C27"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage3_runner.py"
+      ],
+      "checks": [
+        "run_stage3.py exit 0"
+      ],
+      "evidence": [
+        "Subgroup evaluation stable_flag=0 (0.175 acc, n=137) vs stable_flag=1 (0.766 acc, n=145)"
+      ],
+      "limitations": [
+        "Unseen fault classes not present in UCI 447 split; shift only"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C29",
+      "title": "Evidence attribution: per-sensor occlusion, faithfulness ablation, perturbation consistency",
+      "stage": "III",
+      "dependencies": [
+        "C23",
+        "C25"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/attribution.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage3_trustworthy.py PASS"
+      ],
+      "evidence": [
+        "Single-channel mask occlusion, faithfulness gap, Spearman consistency, causal_claim=False"
+      ],
+      "limitations": [
+        "Associative sensitivity only, not causal proof"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C30",
+      "title": "Unified decision record: digest-bound canonical serialization and tamper tests",
+      "stage": "III",
+      "dependencies": [
+        "C21",
+        "C25",
+        "C29"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/schemas.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_schemas.py PASS"
+      ],
+      "evidence": [
+        "Canonical sorted-JSON SHA-256 PredictionRecord sealed with tamper rejection"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C31",
+      "title": "Controlled ablation: remove quality gate, calibration, masks, multi-task individually",
+      "stage": "III",
+      "dependencies": [
+        "C24",
+        "C25",
+        "C27"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage3_runner.py",
+        "src/machinasense/models/stage6_benchmark.py"
+      ],
+      "checks": [
+        "matrix 3-seed exit 0"
+      ],
+      "evidence": [
+        "Controlled ablations: no-cal, no-quality-gate, mask_only vs quality_gated vs concat, paired block bootstrap"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C32",
+      "title": "Research gate (G3): frozen protocol, 3+ seeds, per-sample evidence, negative findings",
+      "stage": "III",
+      "dependencies": [
+        "C26",
+        "C28",
+        "C30",
+        "C31"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G3.json",
+        "artifacts/gates/G3.md",
+        "artifacts/runs/stage3_uci447_seed42/stage3_summary.json"
+      ],
+      "checks": [
+        "Gate G3 PASS; N05 & N06 executed cleanly"
+      ],
+      "evidence": [
+        "Honest findings: concat wins clean (0.8258); quality_gated wins missing_6ch AURC (0.504 vs 0.654); mask_only wins compound_sev_0_8 (0.574 vs 0.885)"
+      ],
+      "limitations": [
+        "Single seed in G3; 3-seed stats reported in matrix_uci447_3seed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C33",
+      "title": "AI4I downloader/schema: synthetic designation and fault-flag leakage tests",
+      "stage": "IV",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/ai4i.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage4_5_7_8.py PASS",
+        "real AI4I 10,000 rows fetched"
+      ],
+      "evidence": [
+        "Excludes UDI/Product ID/Machine failure/TWF/HDF/PWF/OSF/RNF; labeled synthetic_dataset"
+      ],
+      "limitations": [
+        "Synthetic dataset only"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C34",
+      "title": "AI4I baselines: calibrated logistic, RF/GBM, small MLP with PR-AUC/recall/false alarms",
+      "stage": "IV",
+      "dependencies": [
+        "C33"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/ai4i.py",
+        "artifacts/runs/stage4_ai4i/ai4i_summary.json",
+        "artifacts/runs/stage4_ai4i/ai4i_summary_v1_historical.json"
+      ],
+      "checks": [
+        "Real AI4I 10,000-row run exit 0"
+      ],
+      "evidence": [
+        "balanced_pytorch_mlp PR-AUC=0.7974 (F1=0.7385, 14 FA) vs HGB=0.7776 (21 FA), RF=0.7178 (10 FA), cal LR=0.4185 (37 FA); historical unweighted sklearn MLP=0.0274 (1922 FA) preserved"
+      ],
+      "limitations": [
+        "Synthetic dataset only"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C35",
+      "title": "AI4I adapter and UI mode: independent task, no artificial sequences or pooled scores",
+      "stage": "IV",
+      "dependencies": [
+        "C34",
+        "C19"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "app/dashboard.py",
+        "tests/integration/test_dashboard_and_bundle.py"
+      ],
+      "checks": [
+        "pytest tests/integration/test_dashboard_and_bundle.py PASS (Streamlit AppTest)"
+      ],
+      "evidence": [
+        "Interactive AI4I 2020 (SYNTHETIC) tabular predictor widget + C-MAPSS RUL & CWRU views strictly separated with zero pooled metrics"
+      ],
+      "limitations": [
+        "No live interactive browser screenshot capture"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C36",
+      "title": "NASA C-MAPSS availability audit and parser: provenance, terms, engine IDs/sensors",
+      "stage": "IV",
+      "dependencies": [
+        "C02"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "src/machinasense/data/cmapss.py",
+        "scripts/run_v12_and_cmapss.py"
+      ],
+      "checks": [
+        "All 13 FD001-FD004 files fetched & SHA-256 hashed; verbatim readme.txt verified"
+      ],
+      "evidence": [
+        "data/raw/nasa_cmapss/manifest.json (707 test engines across FD001-FD004)"
+      ],
+      "limitations": [
+        "Fetched from public GitHub mirror because official data.nasa.gov timed out (WinError 10060) initially and returned HTTP 403 on Round 4 re-probe; cross-verify checksums when official host permits access"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C37",
+      "title": "Engine-level splits: train-only scaling, non-crossing windows, train/test RUL labels",
+      "stage": "IV",
+      "dependencies": [
+        "C36"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/cmapss.py",
+        "scripts/run_v12_and_cmapss.py"
+      ],
+      "checks": [
+        "run_v12_and_cmapss.py --task cmapss exit 0"
+      ],
+      "evidence": [
+        "Engine-level disjoint fit/cal splits + official test_FD00x/RUL_FD00x; train-only scaling; non-crossing causal windows"
+      ],
+      "limitations": [
+        "Public mirror provenance (see C36)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C38",
+      "title": "RUL baselines: mean/median, regression, optional LSTM/TCN; uncapped evaluation",
+      "stage": "IV",
+      "dependencies": [
+        "C37"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "artifacts/runs/stage4_cmapss/cmapss_summary.json"
+      ],
+      "checks": [
+        "FD001-FD004 real run exit 0"
+      ],
+      "evidence": [
+        "Unit-final RMSE (HGBR / Ridge): FD001 19.86/20.34, FD002 29.87/31.95, FD003 20.90/20.68, FD004 30.69/34.92; uncapped eval"
+      ],
+      "limitations": [
+        "Optional LSTM/TCN RUL not added"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C39",
+      "title": "RUL uncertainty: quantile/conformal intervals, MAE/RMSE/coverage/width by engine",
+      "stage": "IV",
+      "dependencies": [
+        "C38"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/cmapss.py",
+        "artifacts/runs/stage4_cmapss/cmapss_advanced.json"
+      ],
+      "checks": [
+        "FD001-FD004 scaled vs unscaled conformal run exit 0"
+      ],
+      "evidence": [
+        "Locally-weighted capped145 conformal cut widths 49%-80%: FD001 190.7->77.8 (cov 0.950), FD002 153.9->71.0 (0.857), FD003 370.3->74.2 (0.940), FD004 178.1->91.3 (0.883); FD001 GRU (6,113 params) RMSE=20.58"
+      ],
+      "limitations": [
+        "Scaled regime assumes test truncation RUL <= 145"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C40",
+      "title": "RUL evaluation: per-unit final and per-cycle separately, verified score formula",
+      "stage": "IV",
+      "dependencies": [
+        "C38",
+        "C39"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "artifacts/runs/stage4_cmapss/cmapss_summary.json"
+      ],
+      "checks": [
+        "PHM08 asymmetric formula exact unit test + FD001-FD004 run exit 0"
+      ],
+      "evidence": [
+        "HGBR PHM08: FD001=1650.8, FD002=12253.3, FD003=2308.3, FD004=9556.9; per-unit final & per-cycle separate"
+      ],
+      "limitations": [
+        "Public mirror provenance (see C36)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C41",
+      "title": "Replay for RUL: chronological causal windows, simulated provenance, no actuation",
+      "stage": "IV",
+      "dependencies": [
+        "C40"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/cmapss.py",
+        "notebooks/N08_cmapss_rul.ipynb"
+      ],
+      "checks": [
+        "N08 executed cleanly; RULRecord schema validated"
+      ],
+      "evidence": [
+        "Causal windows, simulated trajectory provenance labeled, no_auto_maintenance=True"
+      ],
+      "limitations": [
+        "Public mirror provenance (see C36)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C42",
+      "title": "Extension gate (G4): per-source report, blocked unavailable assets explicitly marked",
+      "stage": "IV",
+      "dependencies": [
+        "C35",
+        "C41"
+      ],
+      "priority": "P2",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G4.json",
+        "artifacts/gates/G4.md"
+      ],
+      "checks": [
+        "Gate G4 updated with real AI4I + mirror C-MAPSS FD001-FD004"
+      ],
+      "evidence": [
+        "Zero cross-source pooling"
+      ],
+      "limitations": [
+        "C-MAPSS official NASA host hash cross-verification still pending (HTTP 403 on re-probe, C36)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C43",
+      "title": "Persistent SQLite audit: transactional inserts, migrations, uniqueness, crash recovery",
+      "stage": "V",
+      "dependencies": [
+        "C30"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/storage/sqlite_audit.py",
+        "tests/unit/test_stage4_5_7_8.py"
+      ],
+      "checks": [
+        "6-thread concurrent write test + 500-cycle sustained stream bench PASS (500/500 rows, intact chain)"
+      ],
+      "evidence": [
+        "Fixed check_same_thread=False + RLock after catching FastAPI worker-thread audit drops"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C44",
+      "title": "Replay service: time-ordered, configurable speed, deterministic, late/dup/missing handling",
+      "stage": "V",
+      "dependencies": [
+        "C43"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/replay/gateway.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage4_5_7_8.py PASS"
+      ],
+      "evidence": [
+        "Time-ordered deterministic replay, duplicate/late/missing flags, synthetic_or_recorded label"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C45",
+      "title": "Model registry: immutable bundles, checksums, hash checks, rollback, corrupt rejection",
+      "stage": "V",
+      "dependencies": [
+        "C30"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/storage/model_registry.py",
+        "src/machinasense/serving/entrypoint.py"
+      ],
+      "checks": [
+        "Real cnn1d_uci447@1.1.0 exported, promoted, verified & loaded by entrypoint.py"
+      ],
+      "evidence": [
+        "artifacts/registry/bundle digest 7b318a7c0adb... with v1.1 temperatures & quality bounds"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C46",
+      "title": "API security: size limits, schema/range checks, auth profile, local-only mode, rate limit",
+      "stage": "V",
+      "dependencies": [
+        "C18",
+        "C45"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/api.py"
+      ],
+      "checks": [
+        "pytest tests/integration/test_api_and_dashboard.py PASS"
+      ],
+      "evidence": [
+        "Size limit (413), rate limit (429), RBAC api_key mode (401/403), local_only mode, sanitized 422"
+      ],
+      "limitations": [
+        "Single-process in-memory rate limiter"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C47",
+      "title": "Operational dashboard: fleet demo, severity, uncertainty, quality, alarms, accessibility",
+      "stage": "V",
+      "dependencies": [
+        "C19",
+        "C44",
+        "C46"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "app/dashboard.py"
+      ],
+      "checks": [
+        "ruff check app/dashboard.py PASS"
+      ],
+      "evidence": [
+        "Overview metrics, component severity/probs, abstention banner, alarm history, artifact links, channel audit"
+      ],
+      "limitations": [
+        "Visual browser screenshot capture not executed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C48",
+      "title": "Alert policy: persistence/debounce/hysteresis, false-alert rate, ack, no actuation",
+      "stage": "V",
+      "dependencies": [
+        "C43",
+        "C44"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/alerts.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage4_5_7_8.py PASS",
+        "stage8 C77 run exit 0"
+      ],
+      "evidence": [
+        "Persistence 3/2 reduced false alerts from 7 (0.0248/cyc) to 2 (0.0071/cyc) vs pointwise; actuation=False"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C49",
+      "title": "Deployment: Dockerfile, compose healthchecks calling API, pinned deps, non-root user",
+      "stage": "V",
+      "dependencies": [
+        "C46",
+        "C47"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "Dockerfile",
+        "docker-compose.yml"
+      ],
+      "checks": [
+        "docker compose build exit 0 (rebuilt Round 4 with updated entrypoint.py & mqtt_adapter.py)",
+        "docker compose up -d --wait --wait-timeout 90 exit 0; live /v1/models & /v1/diagnose smoke PASS"
+      ],
+      "evidence": [
+        "machina-api-1 healthy (uid=10001, 127.0.0.1:8000) serving immutable cnn1d_uci447@1.1.0 (:ro mount, temp_scale_v1_1_reg, acquisition_type=real_lab_rig); /v1/diagnose returns 200 & UNKNOWN on flatline/all-missing; machina-dashboard-1 healthy (uid=10001, 127.0.0.1:8501/_stcore/health ok)"
+      ],
+      "limitations": [
+        "Uses loopback bindings and local_only demo profile; switch to api_key_rbac for networked deploys"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C50",
+      "title": "Edge benchmark: CPU batch-1 p50/p95/p99, throughput, RSS, size, warmup, hardware",
+      "stage": "V",
+      "dependencies": [
+        "C45"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage5_benchmark.py",
+        "artifacts/benchmarks/cpu_edge_benchmark.json"
+      ],
+      "checks": [
+        "Real cnn1d_seed42 benchmark exit 0 (20 warmup, 100 reps, 1 thread)"
+      ],
+      "evidence": [
+        "FP32 183.6 KB: p50=0.397 ms, p95=0.723 ms, p99=1.125 ms; torch.export exact parity (diff=0.0); INT8 p50=1.968 ms (slower)"
+      ],
+      "limitations": [
+        "Local host CPU only, not external target edge device"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C51",
+      "title": "Observability: structured logs, latency, quality, drift indicator, alert counts, redaction",
+      "stage": "V",
+      "dependencies": [
+        "C46",
+        "C48"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/api.py"
+      ],
+      "checks": [
+        "pytest tests/integration/test_api_and_dashboard.py PASS"
+      ],
+      "evidence": [
+        "Structured JSON request logs, /v1/metrics latency/abstain counts, raw_payload_exposed=False"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C52",
+      "title": "Reliability gate (G5): malformed input, missing sensor, corrupt bundle, rollback, replay",
+      "stage": "V",
+      "dependencies": [
+        "C49",
+        "C50",
+        "C51"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G5.json",
+        "artifacts/gates/G5.md"
+      ],
+      "checks": [
+        "Gate G5 PASS: SQLite, replay, registry, RBAC, alerts, CPU bench, and live Docker Compose verified"
+      ],
+      "evidence": [
+        "All local deployment & reliability tests pass"
+      ],
+      "limitations": [
+        "No external industrial hardware qualification claimed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C53",
+      "title": "Formal experimental protocol: RQs, budgets, split hashes, metrics, aggregation, CIs",
+      "stage": "VI",
+      "dependencies": [
+        "C32"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "docs/EXPERIMENT_PROTOCOL.md"
+      ],
+      "checks": [
+        "SHA-256 recorded in matrix_summary.json"
+      ],
+      "evidence": [
+        "MSX-PROTO-2026-12-20-v1.1 documents RQs, frozen split, matched budgets, v1.0->v1.1 cal fix"
+      ],
+      "limitations": [
+        "Seed 42 was inspected during development; labeled exploratory-to-confirmatory"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C54",
+      "title": "Benchmark matrix: 3+ seeds, matched resources, paired block bootstrap, full tables",
+      "stage": "VI",
+      "dependencies": [
+        "C53"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage6_benchmark.py",
+        "artifacts/runs/matrix_uci447_3seed/matrix_summary.json"
+      ],
+      "checks": [
+        "matrix 3-seed exit 0; verify_matrix_directory 30/30 PASS"
+      ],
+      "evidence": [
+        "Seeds 17/42/88, paired block bootstrap (17 blocks), Holm-Bonferroni, negative controls"
+      ],
+      "limitations": [
+        "Only 17 test blocks; cooler_condition has 3 macro-runs overall"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C55",
+      "title": "Independent evidence audit: recompute metrics from predictions, verify hashes/counts",
+      "stage": "VI",
+      "dependencies": [
+        "C54"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/independent_audit.py",
+        "scripts/verify_evidence.py",
+        "tests/integration/test_recovery_and_tamper.py"
+      ],
+      "checks": [
+        "verify_evidence Stage I (12/12), verify2 Stage II (9/9), verify_matrix Stage VI (30/30) PASS",
+        "test_independent_verifier_catches_tampered_prediction_jsonl PASS"
+      ],
+      "evidence": [
+        "51 prediction JSONLs independently recomputed without importing metrics.py (0 mismatches)"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C56",
+      "title": "Notebook execution: N01-N10 runnable smoke/full wrappers preserving full evidence",
+      "stage": "VI",
+      "dependencies": [
+        "C55"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "scripts/build_notebooks.py",
+        "scripts/run_notebook.py",
+        "notebooks/"
+      ],
+      "checks": [
+        "N01-N16 executed into artifacts/notebooks/ exit 0"
+      ],
+      "evidence": [
+        "Separate output dir prevents overwriting historical artifacts"
+      ],
+      "limitations": [
+        "N08 uses fixture mode because real C-MAPSS is blocked"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C57",
+      "title": "Technical report and model cards: dataset type, failures, shifts, rejects, risks, limits",
+      "stage": "VI",
+      "dependencies": [
+        "C55"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "docs/MODEL_CARD.md",
+        "docs/PROVENANCE.md",
+        "docs/THREAT_MODEL.md"
+      ],
+      "checks": [
+        "All failure modes, negative results, shifts, rejects, privacy/safety documented"
+      ],
+      "evidence": [
+        "Covers cooler T=0.05 fix, AI4I small_mlp, INT8 slowdown, LR>CNN1D, block coverage drop"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C58",
+      "title": "Literature/prior-art review: closest methods, distinctions, confidential IP note",
+      "stage": "VI",
+      "dependencies": [
+        "C53"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/LITERATURE_PRIOR_ART.md"
+      ],
+      "checks": [
+        "8 verified primary references via web search (DOIs / arXiv IDs)"
+      ],
+      "evidence": [
+        "Helwig 2015 I2MTC/SENSOR, Guo 2017, Geifman 2017, Romano 2020, Matzka 2020, Saxena 2008, Zenodo Paderborn"
+      ],
+      "limitations": [
+        "Formal patent-database search (USPTO/Espacenet/WIPO) requires qualified practitioner"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C59",
+      "title": "Release CI: lint, types, tests, dep audit, container/evidence checks, verified status",
+      "stage": "VI",
+      "dependencies": [
+        "C52",
+        "C55"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "pyproject.toml",
+        "requirements.lock",
+        ".github/workflows/ci.yml",
+        "artifacts/benchmarks/pip_audit.json"
+      ],
+      "checks": [
+        "pytest upgraded 8.4.2->9.2.0; pip-audit exit 0 (0 vulns / 122 pkgs); local ruff=0, mypy=0, pytest=0"
+      ],
+      "evidence": [
+        "Zero runtime or dev advisories; Docker build/compose verified"
+      ],
+      "limitations": [
+        "No remote git URL configured; remote GitHub Actions CI run NOT executed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C60",
+      "title": "First-release acceptance (G6): checklist, diagram, demo, runbook, matrix, backlog, limits",
+      "stage": "VI",
+      "dependencies": [
+        "C56",
+        "C57",
+        "C58",
+        "C59"
+      ],
+      "priority": "P0",
+      "status": "PARTIAL",
+      "files": [
+        "docs/RELEASE_CHECKLIST.md",
+        "docs/DEPLOYMENT.md",
+        "CHANGELOG.md",
+        "artifacts/gates/G6.json",
+        "artifacts/gates/G6.md"
+      ],
+      "checks": [
+        "Local CI parity + Docker Compose verified + dual lab-rig cohorts verified"
+      ],
+      "evidence": [
+        "Local CI parity + live Docker Compose serving cnn1d_uci447@1.1.0 + v1.3 balanced fusion (qg clean 0.693->0.802) + backup/restore/tamper integration tests verified"
+      ],
+      "limitations": [
+        "Remote GitHub Actions CI (no remote URL attached), legal patentability review, and field-fleet validation remain unverified"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C61",
+      "title": "Independent measured machinery dataset adapter: verify source, license, group split",
+      "stage": "VII",
+      "dependencies": [
+        "C02",
+        "C06"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/data/cwru.py",
+        "artifacts/runs/stage7_cwru_transfer/cwru_severity_disjoint.json",
+        "scripts/run_cwru_spectral_check.py",
+        "artifacts/runs/stage7_cwru_transfer/cwru_severity_spectral.json"
+      ],
+      "checks": [
+        "Load-disjoint (0->3 HP), severity-disjoint raw 1D-CNN (0.007in->0.014in, 3 seeds), AND spectral FFT/envelope comparator evaluated"
+      ],
+      "evidence": [
+        "Load-disjoint F1=0.9340+/-0.0595 vs unseen fault-diameter raw CNN 0.4390+/-0.0344 vs RMS-normalized FFT+envelope spectral_logistic 0.5662 (+0.1272) & spectral_rf 0.7462 (+0.3072)"
+      ],
+      "limitations": [
+        "Stark empirical proof that load-disjoint CWRU splits do NOT establish unseen-bearing/severity generalization"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C62",
+      "title": "Multirate encoder comparison: per-rate stems, antialias resampling, masked pooling",
+      "stage": "VII",
+      "dependencies": [
+        "C11",
+        "C24"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/advanced.py",
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "stage7 real UCI 447 run exit 0"
+      ],
+      "evidence": [
+        "Native 100/10/1 Hz stems (11,038 params): F1=0.6711, 1.10 ms vs resampled CNN1D (44,030 params): F1=0.6262"
+      ],
+      "limitations": [
+        "Single seed 42, 8 epochs exploratory"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C63",
+      "title": "Compact self-supervised pretraining: train-only masked/contrastive, linear vs finetune",
+      "stage": "VII",
+      "dependencies": [
+        "C11",
+        "C15"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/advanced.py",
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "stage7 real UCI 447 run exit 0"
+      ],
+      "evidence": [
+        "Train-only SSL loss 0.303->0.020: frozen=0.4545, finetuned=0.5161, random_init=0.4870"
+      ],
+      "limitations": [
+        "Single seed 42 exploratory"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C64",
+      "title": "Label-efficiency protocol: frozen group-level fractions (10/25/50/100%), fixed seeds",
+      "stage": "VII",
+      "dependencies": [
+        "C63"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "stage7 real UCI 447 run exit 0"
+      ],
+      "evidence": [
+        "Group fractions with hashed subsets: 10%=0.363, 25%=0.424, 50%=0.556, 100%=0.586"
+      ],
+      "limitations": [
+        "Single seed 42"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C65",
+      "title": "Cross-domain representation study: task-specific heads, target-train-only calibration",
+      "stage": "VII",
+      "dependencies": [
+        "C61",
+        "C63"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "scripts/run_cwru_and_transfer.py",
+        "artifacts/runs/stage7_cwru_transfer/cwru_transfer_summary.json"
+      ],
+      "checks": [
+        "3-seed transfer run exit 0 (seeds 17, 42, 88)"
+      ],
+      "evidence": [
+        "No-transfer F1=0.9340+/-0.0595 (NLL 0.195, ECE 0.033) vs HYD VS1->CWRU DE F1=0.9626+/-0.0238 (NLL 0.111, ECE 0.016), delta=+0.0286 (positive_transfer); seed 42 dipped (0.9430 vs 0.9797)"
+      ],
+      "limitations": [
+        "Independent head + target-train-only scaling/cal; load-disjoint split caveat"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C66",
+      "title": "Sensor-graph hypothesis: topology/heuristic adjacency, mask-aware message passing",
+      "stage": "VII",
+      "dependencies": [
+        "C23"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/advanced.py",
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "Exact permutation invariance diff=1.19e-7; stage7 run exit 0"
+      ],
+      "evidence": [
+        "Heuristic subsystem adjacency (NOT causal); tiny 990-param model underfit (F1=0.3820)"
+      ],
+      "limitations": [
+        "Honest negative result; shared encoder drops channel identity"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C67",
+      "title": "Context-conditioned reliability: decision-time context, learned reliability head",
+      "stage": "VII",
+      "dependencies": [
+        "C23",
+        "C27"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/advanced.py",
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "stage7 real UCI 447 run exit 0"
+      ],
+      "evidence": [
+        "Decision-time-only context reliability head evaluated on held-out quality targets"
+      ],
+      "limitations": [
+        "Clean lab data has low natural missingness"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C68",
+      "title": "Temporal consistency research: no memory vs causal EMA vs recurrent state, run resets",
+      "stage": "VII",
+      "dependencies": [
+        "C13",
+        "C06"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/advanced.py",
+        "src/machinasense/models/stage7_advanced_runner.py"
+      ],
+      "checks": [
+        "pytest block reset check PASS; stage7 run exit 0"
+      ],
+      "evidence": [
+        "no_memory=0.6262, ema_0.7=0.6306, ema_0.5=0.6212 with strict block boundary resets"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C69",
+      "title": "Representation and robustness audit: domain/group probes, matched ablations, overhead",
+      "stage": "VII",
+      "dependencies": [
+        "C62",
+        "C63",
+        "C66",
+        "C67"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/runs/stage7_uci447_seed42/stage7_summary.json"
+      ],
+      "checks": [
+        "Unified parameter/time/F1 audit generated"
+      ],
+      "evidence": [
+        "No plots mistaken for quantitative proof"
+      ],
+      "limitations": [
+        "Single seed 42; multi-seed replication recommended for C62/C63"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C70",
+      "title": "Research-extension gate (G7): replication/blocked record, frozen protocol, claims",
+      "stage": "VII",
+      "dependencies": [
+        "C64",
+        "C65",
+        "C68",
+        "C69"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G7.json",
+        "artifacts/gates/G7.md"
+      ],
+      "checks": [
+        "Gate G7 PASS on dual measured test-rig corpora (UCI 447 + CWRU 12 kHz)"
+      ],
+      "evidence": [
+        "C61-C69 complete; negative graph underfit & seed-42 transfer dip reported honestly"
+      ],
+      "limitations": [
+        "Both corpora are lab test rigs, not field fleets"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C71",
+      "title": "Formal selective-risk policy: per-head/joint estimands, frozen thresholds, sensitivity",
+      "stage": "VIII",
+      "dependencies": [
+        "C25"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/calibration/selective.py",
+        "src/machinasense/robustness/stage8_reliability_runner.py"
+      ],
+      "checks": [
+        "stage8 run exit 0"
+      ],
+      "evidence": [
+        "Sensitivity sweep: r=0.02->cov 0.337/err 0.042; r=0.05->0.454/0.094; r=0.10->0.628/0.136"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C72",
+      "title": "Group-aware uncertainty qualification: empirical group-wise calibration/coverage limits",
+      "stage": "VIII",
+      "dependencies": [
+        "C26",
+        "C71"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/stats_audit.py",
+        "src/machinasense/robustness/stage8_reliability_runner.py"
+      ],
+      "checks": [
+        "stage8 run exit 0"
+      ],
+      "evidence": [
+        "Marginal cov 0.89-0.915 vs worst block 0.000 (cooler blk_0000), 0.056 (accum), 0.222 (valve), 0.375 (pump)"
+      ],
+      "limitations": [
+        "Demonstrates marginal != conditional group coverage under shift"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C73",
+      "title": "Shift detector evaluation: training-reference checks, val/cal thresholds, delay/power",
+      "stage": "VIII",
+      "dependencies": [
+        "C27",
+        "C28"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/robustness/drift.py"
+      ],
+      "checks": [
+        "stage8 run exit 0"
+      ],
+      "evidence": [
+        "Artificial +2.5 sigma shift: FA=0.40 (5 clean test windows), power=1.00, delay=0 windows"
+      ],
+      "limitations": [
+        "Artificial shift labeled explicitly; high FA reflects real block-to-block shift"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C74",
+      "title": "Drift-aware advisory state machine: NORMAL/WATCH/DEGRADED/UNKNOWN/RECOVERY",
+      "stage": "VIII",
+      "dependencies": [
+        "C73",
+        "C22"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/robustness/state_machine.py"
+      ],
+      "checks": [
+        "pytest + stage8 run exit 0"
+      ],
+      "evidence": [
+        "All 5 states NORMAL/WATCH/DEGRADED/UNKNOWN/RECOVERY reached; auto_retrain=False, actuation=False"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C75",
+      "title": "Correlated and compound sensor failure suite: multi-drop, bias, stuck, burst, jitter",
+      "stage": "VIII",
+      "dependencies": [
+        "C27"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/robustness/corruptions.py"
+      ],
+      "checks": [
+        "pytest + matrix 3-seed exit 0"
+      ],
+      "evidence": [
+        "Multi-channel drop, bias drift, stuck, burst loss, jitter, compound failure, all-missing"
+      ],
+      "limitations": [
+        "All labeled artificial_corruption=True"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C76",
+      "title": "Adversarial data-contract tests: oversized, NaN/Inf, time order, units, valid masks",
+      "stage": "VIII",
+      "dependencies": [
+        "C09",
+        "C46"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/api.py",
+        "tests/integration/test_api_and_dashboard.py"
+      ],
+      "checks": [
+        "pytest adversarial contracts PASS"
+      ],
+      "evidence": [
+        "Oversized (413), NaN/Inf sanitized (422), forbidden keys (422), partial valid channels accepted (200)"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C77",
+      "title": "Sequential advisory policy: pointwise vs persistence/hysteresis on ordered cycles",
+      "stage": "VIII",
+      "dependencies": [
+        "C48",
+        "C74"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/alerts.py",
+        "src/machinasense/robustness/stage8_reliability_runner.py"
+      ],
+      "checks": [
+        "stage8 run exit 0"
+      ],
+      "evidence": [
+        "Persistence 3/2 cuts false alerts 71% (7->2) with +1.26 cycle delay; early_warning_claim=False"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C78",
+      "title": "Outcome-feedback pipeline: reviewed/confirmed/rejected records separated from evidence",
+      "stage": "VIII",
+      "dependencies": [
+        "C43",
+        "C30"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/storage/sqlite_audit.py"
+      ],
+      "checks": [
+        "pytest + stage8 run exit 0"
+      ],
+      "evidence": [
+        "Isolated operator_feedback table, duplicate & contradiction flags, frozen predictions untouched"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C79",
+      "title": "Failure-mode red-team matrix: missing model, stale cal, skew, corrupt manifest, spikes",
+      "stage": "VIII",
+      "dependencies": [
+        "C74",
+        "C75",
+        "C76"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/robustness/stage8_reliability_runner.py"
+      ],
+      "checks": [
+        "stage8 all_red_team_safe=True"
+      ],
+      "evidence": [
+        "RT-01..RT-05: missing model 503, all-missing UNKNOWN, NaN 422, oversized 413, stale FSM UNKNOWN"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C80",
+      "title": "Decision reliability gate (G8): fault replay invariants, coverage, remaining hazards",
+      "stage": "VIII",
+      "dependencies": [
+        "C72",
+        "C77",
+        "C78",
+        "C79"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G8.json",
+        "artifacts/gates/G8.md",
+        "artifacts/runs/stage8_uci447_seed42/stage8_summary.json"
+      ],
+      "checks": [
+        "Gate G8 PASS (lab scope)"
+      ],
+      "evidence": [
+        "N13 & N14 executed cleanly via nbclient"
+      ],
+      "limitations": [
+        "Lab reliability gate does not certify industrial safety"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C81",
+      "title": "Hardware-agnostic sensor gateway: read-only interface, clock, sequence, CSV/JSON replay",
+      "stage": "IX",
+      "dependencies": [
+        "C44"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/replay/gateway.py"
+      ],
+      "checks": [
+        "pytest tests/unit/test_stage4_5_7_8.py PASS"
+      ],
+      "evidence": [
+        "Read-only hardware-agnostic TelemetryEvent gateway with unit conflict & asset isolation guards"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C82",
+      "title": "Optional industrial read-only adapter: isolated MQTT/OPC-UA path if authorized",
+      "stage": "IX",
+      "dependencies": [
+        "C81"
+      ],
+      "priority": "P2",
+      "status": "BLOCKED",
+      "files": [
+        "pyproject.toml",
+        "src/machinasense/replay/mqtt_adapter.py",
+        "tests/integration/test_recovery_and_tamper.py"
+      ],
+      "checks": [
+        "Optional extra industrial (paho-mqtt) declared uninstalled",
+        "Offline read-only MQTT security contract tests PASS (non-wildcard topics, TLS+auth outside loopback, forbidden publish(), strict finite JSON/unit validation, idempotent AssetStreamBuffer)"
+      ],
+      "evidence": [
+        "Hardened offline contract implemented & unit/integration tested; live broker/PLC hardware qualification remains BLOCKED"
+      ],
+      "limitations": [
+        "No authorized live MQTT/OPC-UA broker or PLC available; offline contract tests are NOT hardware/PLC validation"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C83",
+      "title": "Bounded streaming windows: per-asset ring buffers, late/dup/reorder, backpressure",
+      "stage": "IX",
+      "dependencies": [
+        "C81"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/replay/gateway.py"
+      ],
+      "checks": [
+        "pytest AssetStreamBuffer PASS"
+      ],
+      "evidence": [
+        "Bounded ring buffer, late/dup/backpressure handling, future watermark rejection"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C84",
+      "title": "Transactional idempotent event pipeline: unique keys, atomic audit/outbox, crash tests",
+      "stage": "IX",
+      "dependencies": [
+        "C43",
+        "C83"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/storage/sqlite_audit.py"
+      ],
+      "checks": [
+        "pytest crash-before-commit rollback & idempotency PASS"
+      ],
+      "evidence": [
+        "Atomic prediction + outbox insert with UNIQUE event_key"
+      ],
+      "limitations": [
+        "Single-node durable atomicity; not network-wide exactly-once"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C85",
+      "title": "Edge artifact export: ONNX/TorchScript parity under masks and abstention agreement",
+      "stage": "IX",
+      "dependencies": [
+        "C45",
+        "C50"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage5_benchmark.py",
+        "artifacts/benchmarks/cpu_edge_benchmark.json"
+      ],
+      "checks": [
+        "torch.export.pt2 roundtrip parity PASS (max_abs_diff=0.0)"
+      ],
+      "evidence": [
+        "257.4 KB exported artifact; noted PyTorch 2.16 removed torch.jit.trace"
+      ],
+      "limitations": [
+        "ONNX optional extra uninstalled"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C86",
+      "title": "Quantization/optimization: FP32 vs reduced precision on train-only cal inputs",
+      "stage": "IX",
+      "dependencies": [
+        "C85"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage5_benchmark.py",
+        "artifacts/benchmarks/cpu_edge_benchmark.json"
+      ],
+      "checks": [
+        "Measured FP32 vs dynamic INT8 on trained cnn1d_seed42"
+      ],
+      "evidence": [
+        "top1_agreement=True; INT8 p50=1.968 ms vs FP32 p50=0.397 ms (~5x slower) -> retain FP32"
+      ],
+      "limitations": [
+        "Linear-layer dynamic INT8 only; static QAT not justified for 184 KB model"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C87",
+      "title": "Device qualification: target CPU/edge p50/p95/p99, RSS, sustained stream or blocked",
+      "stage": "IX",
+      "dependencies": [
+        "C50",
+        "C85"
+      ],
+      "priority": "P2",
+      "status": "BLOCKED",
+      "files": [
+        "artifacts/benchmarks/sustained_stream_bench.json",
+        "artifacts/benchmarks/cpu_edge_benchmark.json"
+      ],
+      "checks": [
+        "Local host 500-cycle sustained stream bench PASS: 17.1 cyc/s, p50=62.8ms, p95=71.4ms, p99=75.3ms, RSS +8.1MB, 500/500 DB chain OK"
+      ],
+      "evidence": [
+        "Fixed multi-thread allocator arena bloat (+609.9MB -> +8.1MB) via torch.set_num_threads(1)"
+      ],
+      "limitations": [
+        "External target edge device (ARM/Jetson/PLC) still not attached; thermal/power unmeasured"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C88",
+      "title": "Access control and audit integrity: viewer/operator/admin RBAC, hash chain, rotation",
+      "stage": "IX",
+      "dependencies": [
+        "C46",
+        "C43"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/api.py",
+        "src/machinasense/storage/sqlite_audit.py"
+      ],
+      "checks": [
+        "pytest RBAC & DB tamper tests PASS"
+      ],
+      "evidence": [
+        "viewer/operator/admin RBAC, hmac.compare_digest, hash chain verifies indexed cols + JSON"
+      ],
+      "limitations": [
+        "Logical digest detects accidental tampering; does not prove human authorization without PKI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C89",
+      "title": "Deployment hardening: readiness, backup/restore, rollback, graceful shutdown, scan",
+      "stage": "IX",
+      "dependencies": [
+        "C49",
+        "C88"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "Dockerfile",
+        "docker-compose.yml",
+        "docs/DEPLOYMENT.md",
+        "tests/integration/test_recovery_and_tamper.py"
+      ],
+      "checks": [
+        "docker compose build + up -d --wait exit 0; non-root uid=10001; real :ro ModelBundle loaded; pip-audit 0 vulns",
+        "test_sqlite_online_backup_restore_and_corrupt_rollback PASS (WAL backup(), tamper rejection, corrupt promoted bundle rollback)"
+      ],
+      "evidence": [
+        "Both api and dashboard containers healthy, loopback-only ports, clean teardown"
+      ],
+      "limitations": [
+        "No cloud provisioning performed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C90",
+      "title": "Operational qualification gate (G9): local vs sim vs device vs site separation",
+      "stage": "IX",
+      "dependencies": [
+        "C82",
+        "C84",
+        "C86",
+        "C87",
+        "C89"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G9.json",
+        "artifacts/gates/G9.md"
+      ],
+      "checks": [
+        "Offline replay, local CPU bench, torch.export parity, Docker Compose serving cnn1d_uci447@1.1.0, backup/restore/tamper, & offline MQTT contract all verified"
+      ],
+      "evidence": [
+        "G9 cleanly separates local/container vs blocked MQTT/device/site"
+      ],
+      "limitations": [
+        "C82 live MQTT/OPC-UA broker/PLC and C87 external edge target device remain BLOCKED"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C91",
+      "title": "Preregister advanced experiments: protocol ID/hash, hypotheses, budgets, stop criteria",
+      "stage": "X",
+      "dependencies": [
+        "C70",
+        "C80"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/EXPERIMENT_PROTOCOL.md"
+      ],
+      "checks": [
+        "Protocol SHA-256 recorded inside matrix_summary.json"
+      ],
+      "evidence": [
+        "Honest exploratory vs multi-seed labeling + v1.0->v1.1 calibration change log"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C92",
+      "title": "Execute benchmark matrix: multi-seed feasible baselines + proposed, keep failed runs",
+      "stage": "X",
+      "dependencies": [
+        "C91"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/runs/matrix_uci447_3seed/matrix_summary.json"
+      ],
+      "checks": [
+        "3 seeds (17,42,88) x 10 models = 30 runs completed, exit 0"
+      ],
+      "evidence": [
+        "All seeds reported (no cherry-picking); failed/weak runs preserved"
+      ],
+      "limitations": [
+        "Real C-MAPSS and Paderborn cohorts blocked"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C93",
+      "title": "Ablation and negative controls: shuffled mask/label diagnostic-only leakage controls",
+      "stage": "X",
+      "dependencies": [
+        "C92"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/models/stage6_benchmark.py"
+      ],
+      "checks": [
+        "Shuffled-label control = 0.2269 (<0.35, leakage_pass=True)"
+      ],
+      "evidence": [
+        "Shuffled quality-channel control under noise_0_5 = 0.5708; full ablation table"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C94",
+      "title": "Independent evaluator: separate metric recomputation, denominators, tamper detection",
+      "stage": "X",
+      "dependencies": [
+        "C92",
+        "C55"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/independent_audit.py",
+        "scripts/verify_evidence.py",
+        "tests/integration/test_recovery_and_tamper.py"
+      ],
+      "checks": [
+        "51/51 prediction JSONLs independently recomputed (0 mismatches)",
+        "Tampered prediction JSONL detection integration test PASS"
+      ],
+      "evidence": [
+        "Stage I (12), Stage II (9), Matrix (30) verified against SHA-256 manifests"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C95",
+      "title": "Statistical and limitations audit: unit-count CIs, multi-comparison, honest claims table",
+      "stage": "X",
+      "dependencies": [
+        "C93",
+        "C94"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/evaluation/stats_audit.py",
+        "docs/MODEL_CARD.md"
+      ],
+      "checks": [
+        "17-block paired bootstrap + Holm-Bonferroni p-values computed"
+      ],
+      "evidence": [
+        "cnn1d vs LR Holm p=0.0000; qgated vs concat/mask_only overlap zero honestly reported"
+      ],
+      "limitations": [
+        "Limited independent block count (17 test blocks, 3 cooler macro-runs)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C96",
+      "title": "Notebook/reproducibility completion: N01-N16 smoke/full links and replay checks",
+      "stage": "X",
+      "dependencies": [
+        "C94"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "notebooks/",
+        "scripts/run_notebook.py"
+      ],
+      "checks": [
+        "All 16 notebooks N01-N16 executed cleanly into artifacts/notebooks/"
+      ],
+      "evidence": [
+        "Smoke/fixture vs full artifact modes clearly labeled"
+      ],
+      "limitations": [
+        "N08 uses synthetic fixture while real C-MAPSS is blocked"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C97",
+      "title": "Literature and prior-art map: verified papers/patents, distinctions, open questions",
+      "stage": "X",
+      "dependencies": [
+        "C58",
+        "C95"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/LITERATURE_PRIOR_ART.md"
+      ],
+      "checks": [
+        "8 verified DOIs/arXiv references + unverified patent search gaps"
+      ],
+      "evidence": [
+        "Private working review; no novelty assertions"
+      ],
+      "limitations": [
+        "Formal USPTO/Espacenet/WIPO search requires qualified practitioner"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C98",
+      "title": "Invention/evidence dossier: private mechanism specs, pseudocode, tradeoffs, boundaries",
+      "stage": "X",
+      "dependencies": [
+        "C95",
+        "C97"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/IP_EVIDENCE_DOSSIER.md"
+      ],
+      "checks": [
+        "Private confidential package created separating conventional vs candidate mechanisms"
+      ],
+      "evidence": [
+        "Empirical tradeoffs, failure boundaries, and open review questions documented"
+      ],
+      "limitations": [
+        "Does NOT assert patentability, ownership, or filing readiness"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C99",
+      "title": "Final release candidate: locked deps, verifiable bundle, CI, docs, rollback, changelog",
+      "stage": "X",
+      "dependencies": [
+        "C96",
+        "C98",
+        "C90"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "requirements.lock",
+        "artifacts/benchmarks/pip_audit.json",
+        "artifacts/runs/matrix_uci447_v12_aug/v12_aug_summary.json",
+        "artifacts/runs/matrix_uci447_v13_bal/v13_summary.json",
+        "docs/MODEL_CARD.md"
+      ],
+      "checks": [
+        "0 pip-audit vulns, Docker verified serving cnn1d_uci447@1.1.0, v1.2/v1.3 augmented fusion & CWRU spectral comparator recorded, recovery/tamper tests PASS"
+      ],
+      "evidence": [
+        "No push/tag/public disclosure without owner authorization"
+      ],
+      "limitations": [
+        "Remote CI unverified (no remote URL attached)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C100",
+      "title": "Final independent acceptance (G10): per-ticket audit, recomputation, explicit status",
+      "stage": "X",
+      "dependencies": [
+        "C99"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "artifacts/gates/G10.json",
+        "artifacts/gates/G10.md",
+        "docs/TASK_REGISTER.md",
+        "docs/task_register.json"
+      ],
+      "checks": [
+        "91 DONE, 7 PARTIAL, 2 BLOCKED; local CI parity script PASS; 6/10 gates PASS"
+      ],
+      "evidence": [
+        "Round 4: live Docker Compose cnn1d_uci447@1.1.0 (:ro), offline read-only MQTT security contract (C82 stays BLOCKED for live PLC), SQLite backup/restore + corrupt bundle rollback + JSONL tamper tests, CWRU spectral FFT/envelope recovery (0.4390 -> 0.7462), data.nasa.gov HTTP 403 re-probe recorded"
+      ],
+      "limitations": [
+        "Only C82 (live MQTT/OPC-UA broker/PLC) and C87 (external edge device) remain BLOCKED; remote CI URL & official data.nasa.gov hash cross-check (HTTP 403) pending"
+      ],
+      "commit": ""
+    }
+  ]
+}

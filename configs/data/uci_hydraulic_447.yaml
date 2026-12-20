@@ -1,0 +1,33 @@
+schema_version: "1.0.0"
+config_id: "data_uci_hydraulic_447_v1"
+dataset_id: "uci_hydraulic_447"
+task: "multicomponent_diagnosis"
+seed: 42
+seeds: [17, 42, 88]
+units:
+  PS1: "bar"
+  PS2: "bar"
+  PS3: "bar"
+  PS4: "bar"
+  PS5: "bar"
+  PS6: "bar"
+  EPS1: "W"
+  FS1: "l/min"
+  FS2: "l/min"
+  TS1: "C"
+  TS2: "C"
+  TS3: "C"
+  TS4: "C"
+  VS1: "mm/s"
+  CE: "%"
+  CP: "kW"
+  SE: "%"
+params:
+  block_size: 20
+  guard_gap: 2
+  ratios:
+    train: 0.55
+    validation: 0.15
+    calibration: 0.15
+    test: 0.15
+  notes: "Primary measured hydraulic test-rig cohort; ordered 60s cycles without run IDs."

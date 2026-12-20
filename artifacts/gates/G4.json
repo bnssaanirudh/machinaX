@@ -1,0 +1,176 @@
+{
+  "caveat": "C-MAPSS fetched from public GitHub mirror because official data.nasa.gov timed out initially and returned HTTP 403 on re-probe; cross-verify SHA-256 against official archive when reachable. AI4I is synthetic and C-MAPSS is simulated \u2014 neither is field validation.",
+  "cohorts": {
+    "nasa_cmapss": {
+      "acquisition_type": "simulated_trajectory",
+      "provenance_note": "Fetched from public mirror (hankroark/Turbofan-Engine-Degradation) matching Saxena et al. (2008) FD001-FD004 schemas; official data.nasa.gov timed out from this host. Cross-verify SHA-256 against official archive when reachable. Simulated data \u2014 NEVER call field validation.",
+      "status": "VERIFIED_VIA_PUBLIC_MIRROR",
+      "subsets": {
+        "FD001": {
+          "hist_gbr_unit_final": {
+            "cal_engines": 30,
+            "conformal_coverage": 1.0,
+            "conformal_width": 190.657596897888,
+            "mae": 14.751773915903435,
+            "n_engines": 100,
+            "phm08_score": 1650.7876103793606,
+            "rmse": 19.864842462600436
+          },
+          "n_test_engines": 100,
+          "ridge_unit_final": {
+            "cal_engines": 30,
+            "conformal_coverage": 1.0,
+            "conformal_width": 197.25338745117188,
+            "mae": 15.961681327819825,
+            "n_engines": 100,
+            "phm08_score": 1014.0517181661589,
+            "rmse": 20.335572271757037
+          }
+        },
+        "FD002": {
+          "hist_gbr_unit_final": {
+            "cal_engines": 78,
+            "conformal_coverage": 0.9613899613899614,
+            "conformal_width": 153.85122947323504,
+            "mae": 20.995160583715748,
+            "n_engines": 259,
+            "phm08_score": 12253.263460964947,
+            "rmse": 29.871942608200264
+          },
+          "n_test_engines": 259,
+          "ridge_unit_final": {
+            "cal_engines": 78,
+            "conformal_coverage": 0.9613899613899614,
+            "conformal_width": 165.2762451171875,
+            "mae": 23.3807116328059,
+            "n_engines": 259,
+            "phm08_score": 18928.833212375794,
+            "rmse": 31.946871312896338
+          }
+        },
+        "FD003": {
+          "hist_gbr_unit_final": {
+            "cal_engines": 30,
+            "conformal_coverage": 1.0,
+            "conformal_width": 370.3066676300073,
+            "mae": 15.355521094984578,
+            "n_engines": 100,
+            "phm08_score": 2308.264335122017,
+            "rmse": 20.898148913176293
+          },
+          "n_test_engines": 100,
+          "ridge_unit_final": {
+            "cal_engines": 30,
+            "conformal_coverage": 1.0,
+            "conformal_width": 344.5575866699219,
+            "mae": 16.722401161193847,
+            "n_engines": 100,
+            "phm08_score": 1171.873688622169,
+            "rmse": 20.675172074361466
+          }
+        },
+        "FD004": {
+          "hist_gbr_unit_final": {
+            "cal_engines": 75,
+            "conformal_coverage": 0.9959677419354839,
+            "conformal_width": 178.09423106532714,
+            "mae": 23.1613311544957,
+            "n_engines": 248,
+            "phm08_score": 9556.863602604186,
+            "rmse": 30.68514956296139
+          },
+          "n_test_engines": 248,
+          "ridge_unit_final": {
+            "cal_engines": 75,
+            "conformal_coverage": 1.0,
+            "conformal_width": 182.77096557617188,
+            "mae": 28.15866147318194,
+            "n_engines": 248,
+            "phm08_score": 12586.975321797672,
+            "rmse": 34.920839971814615
+          }
+        }
+      },
+      "summary_sha256": "2089274cf744941bca2314c577150fc2587be80bbb502b5c1587929a7ceac803"
+    },
+    "uci_ai4i_601": {
+      "acquisition_type": "synthetic_dataset",
+      "csv_sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+      "models": {
+        "balanced_pytorch_mlp": {
+          "f1": 0.7384615384615385,
+          "false_alarms": 14,
+          "pr_auc": 0.797434185877707,
+          "recall": 0.7058823529411765,
+          "test_support": {
+            "negative": 1932,
+            "positive": 68,
+            "total": 2000
+          }
+        },
+        "calibrated_logistic": {
+          "f1": 0.5,
+          "false_alarms": 37,
+          "pr_auc": 0.41849494179453706,
+          "recall": 0.5147058823529411,
+          "test_support": {
+            "negative": 1932,
+            "positive": 68,
+            "total": 2000
+          }
+        },
+        "gradient_boosting": {
+          "f1": 0.7375886524822695,
+          "false_alarms": 21,
+          "pr_auc": 0.7776223127640481,
+          "recall": 0.7647058823529411,
+          "test_support": {
+            "negative": 1932,
+            "positive": 68,
+            "total": 2000
+          }
+        },
+        "random_forest": {
+          "f1": 0.6890756302521008,
+          "false_alarms": 10,
+          "pr_auc": 0.7177912289577459,
+          "recall": 0.6029411764705882,
+          "test_support": {
+            "negative": 1932,
+            "positive": 68,
+            "total": 2000
+          }
+        },
+        "small_mlp": {
+          "f1": 0.06514341273699563,
+          "false_alarms": 1922,
+          "pr_auc": 0.027418540653896258,
+          "recall": 0.9852941176470589,
+          "test_support": {
+            "negative": 1932,
+            "positive": 68,
+            "total": 2000
+          }
+        }
+      },
+      "n_rows": 10000,
+      "summary_sha256": "b3fddfe77fbf3b109a2408ca4c285fb6b40f42c58851decde4bb74715c2375c8"
+    }
+  },
+  "gate": "G4",
+  "git_sha": "76a4c08",
+  "pooled_headline_score": false,
+  "status": "PARTIAL",
+  "tickets": [
+    "C33",
+    "C34",
+    "C35",
+    "C36",
+    "C37",
+    "C38",
+    "C39",
+    "C40",
+    "C41",
+    "C42"
+  ]
+}

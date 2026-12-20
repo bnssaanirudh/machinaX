@@ -1,0 +1,31 @@
+{
+  "gate": "G1",
+  "tickets": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+  ],
+  "status": "PASS",
+  "acquisition_type": "real_lab_rig",
+  "dataset_id": "uci_hydraulic_447",
+  "git_sha": "uncommitted",
+  "python": "3.12.13",
+  "seed": 42,
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "summary_path": "artifacts\\runs\\stage1_uci447_seed42\\stage1_summary.json",
+  "summary_sha256": "2f8c49789045fee9011e78470b3f580b0f6a96e5fcea8e076dc59d61d5235a2a",
+  "unresolved_blockers": [],
+  "test_mean_macro_f1": {
+    "majority": 0.2076863216743971,
+    "logistic_regression": 0.8736880501126646,
+    "random_forest": 0.8374347935991222,
+    "gradient_boosting": 0.8532216144343576
+  }
+}

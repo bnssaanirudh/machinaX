@@ -1,0 +1,192 @@
+{
+  "acquisition_type": "synthetic_fixture",
+  "downloaded_at": "2026-12-20T00:00:00Z",
+  "file_hashes": {
+    "CE.txt": "52061b80a5c9599fb3abd0dc7c9c44923e3e0a26826a383b50f6315857e6c8c2",
+    "CP.txt": "6e90b92e4a35ade4a72535b7a61d2df1ae7f8ec0191518c003effe7fb5b6da20",
+    "EPS1.txt": "accf1fc8a9f5c487b749a94c805dc7ef5e9dab209d6b449980565137c538acfd",
+    "FS1.txt": "ea87e4bea7e10c54cf9759006890beb7e47f158a31b85dbae55854c5f0387415",
+    "FS2.txt": "bdfc8d88a639f6f037acc220f975e29bd9a45ced482502d5a4ad3ed33b6babda",
+    "PS1.txt": "c3d26d3854debfd0634e0b6dba358dd5549880ecee39aa05504c1d4ab33f83b8",
+    "PS2.txt": "e403f3be4665e5add2d7f3e53d2d340391f53cd677f4dd37adce92aeb1586991",
+    "PS3.txt": "0789316a7580303798c1e2e2849c96a82336b7f45083cbe1dedd66f50adea10e",
+    "PS4.txt": "7e969a8d8bc0550191c5258b2a25f519f4480f94c38d803d5de272f07ee82178",
+    "PS5.txt": "400b02f42dd2ada9b9cf878b1fbe5b64836350f6ae36af4a38066b99948a2442",
+    "PS6.txt": "58ddb365b88fe40d8633016ee2543b84d3aa67f304acea576ce9fe4049dffebf",
+    "SE.txt": "bf01d47c5d4fcf4d111f8cf3084611ffca87b11ba6d553a91e0e9abf35f30c9d",
+    "TS1.txt": "0f5e230757b816bb13f0ee4a848c13bb31e944e636e4cb86f6acd60d4466b4b2",
+    "TS2.txt": "4dc388c0db752d312eae381869a0ca5d0a9d6b5a12764e8ac5eabca94c49279e",
+    "TS3.txt": "c0d6045e379cb0297dd049a1922c63dabbf711b17f0ff586f8ede3c84840add9",
+    "TS4.txt": "bc8bb4f3ca910980c94cf1bb49e5232c5a57fbb62b907224338581b867e5f19c",
+    "VS1.txt": "523893d67dd61c586f3802128a7e96fc5e94f36df7be80e712bc469f670ef3aa",
+    "profile.txt": "d50610b33452041f9e4fea61ff1cedfb86eda152cb464265e3f1353a306aecd0"
+  },
+  "grouping_notes": "Synthetic ordered cycle blocks for deterministic pipeline/unit testing only.",
+  "license": "Internal synthetic test fixture (no external raw data)",
+  "limitations": [
+    "SYNTHETIC FIXTURE ONLY \u2014 never report fixture metrics as measured hydraulic results."
+  ],
+  "missing_value_convention": "NaN",
+  "n_samples": 120,
+  "schema": {
+    "CE": {
+      "description": "[SYNTHETIC FIXTURE] Cooling efficiency CE (virtual, 1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "CE",
+      "sampling_rate_hz": 0.1,
+      "unit": "%"
+    },
+    "CP": {
+      "description": "[SYNTHETIC FIXTURE] Cooling power CP (virtual, 1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "CP",
+      "sampling_rate_hz": 0.1,
+      "unit": "kW"
+    },
+    "EPS1": {
+      "description": "[SYNTHETIC FIXTURE] Motor power EPS1 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "EPS1",
+      "sampling_rate_hz": 10.0,
+      "unit": "W"
+    },
+    "FS1": {
+      "description": "[SYNTHETIC FIXTURE] Volume flow FS1 (10 Hz)",
+      "expected_length": 60,
+      "missing_value_convention": "NaN",
+      "name": "FS1",
+      "sampling_rate_hz": 1.0,
+      "unit": "l/min"
+    },
+    "FS2": {
+      "description": "[SYNTHETIC FIXTURE] Volume flow FS2 (10 Hz)",
+      "expected_length": 60,
+      "missing_value_convention": "NaN",
+      "name": "FS2",
+      "sampling_rate_hz": 1.0,
+      "unit": "l/min"
+    },
+    "PS1": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS1 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS1",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "PS2": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS2 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS2",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "PS3": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS3 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS3",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "PS4": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS4 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS4",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "PS5": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS5 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS5",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "PS6": {
+      "description": "[SYNTHETIC FIXTURE] Pressure sensor PS6 (100 Hz)",
+      "expected_length": 600,
+      "missing_value_convention": "NaN",
+      "name": "PS6",
+      "sampling_rate_hz": 10.0,
+      "unit": "bar"
+    },
+    "SE": {
+      "description": "[SYNTHETIC FIXTURE] Efficiency factor SE (virtual, 1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "SE",
+      "sampling_rate_hz": 0.1,
+      "unit": "%"
+    },
+    "TS1": {
+      "description": "[SYNTHETIC FIXTURE] Temperature sensor TS1 (1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "TS1",
+      "sampling_rate_hz": 0.1,
+      "unit": "C"
+    },
+    "TS2": {
+      "description": "[SYNTHETIC FIXTURE] Temperature sensor TS2 (1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "TS2",
+      "sampling_rate_hz": 0.1,
+      "unit": "C"
+    },
+    "TS3": {
+      "description": "[SYNTHETIC FIXTURE] Temperature sensor TS3 (1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "TS3",
+      "sampling_rate_hz": 0.1,
+      "unit": "C"
+    },
+    "TS4": {
+      "description": "[SYNTHETIC FIXTURE] Temperature sensor TS4 (1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "TS4",
+      "sampling_rate_hz": 0.1,
+      "unit": "C"
+    },
+    "VS1": {
+      "description": "[SYNTHETIC FIXTURE] Vibration sensor VS1 (1 Hz)",
+      "expected_length": 6,
+      "missing_value_convention": "NaN",
+      "name": "VS1",
+      "sampling_rate_hz": 0.1,
+      "unit": "mm/s"
+    }
+  },
+  "schema_version": "1.0.0",
+  "source_id": "fixture_hydraulic",
+  "source_url": "local://synthetic_fixture/hydraulic",
+  "units": {
+    "CE": "%",
+    "CP": "kW",
+    "EPS1": "W",
+    "FS1": "l/min",
+    "FS2": "l/min",
+    "PS1": "bar",
+    "PS2": "bar",
+    "PS3": "bar",
+    "PS4": "bar",
+    "PS5": "bar",
+    "PS6": "bar",
+    "SE": "%",
+    "TS1": "C",
+    "TS2": "C",
+    "TS3": "C",
+    "TS4": "C",
+    "VS1": "mm/s"
+  },
+  "version": "fixture-seed42-n120"
+}

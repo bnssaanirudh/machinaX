@@ -1,0 +1,7 @@
+{
+  "dataset_id": "fixture_cmapss",
+  "acquisition_type": "synthetic_fixture",
+  "subset": "FD001_fixture",
+  "train_sha256": "37fcbf287a358e404ae07b632aaa68b577cb1d0ec54e4018bc8202a810c892c5",
+  "n_engines": 16
+}

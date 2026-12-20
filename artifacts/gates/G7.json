@@ -1,0 +1,131 @@
+{
+  "C62_multirate_comparison": {
+    "native_multirate_stems": {
+      "infer_ms_per_sample": 1.0957404255292358,
+      "params": 11038,
+      "test_exact_acc": 0.4397163120567376,
+      "test_mean_macro_f1": 0.671130983056441,
+      "train_time_s": 17.6808616000053
+    },
+    "resampled_cnn1d_matched": {
+      "params": 44030,
+      "test_exact_acc": 0.43617021276595747,
+      "test_mean_macro_f1": 0.6261977535885926,
+      "train_time_s": 6.146396099997219
+    }
+  },
+  "C63_ssl_pretraining": {
+    "finetuned_ssl_encoder": {
+      "exact_acc": 0.2695035460992908,
+      "mean_macro_f1": 0.5160779173797398,
+      "train_time_s": 2.4585555999947246,
+      "trainable_params": 12703
+    },
+    "frozen_linear_probe": {
+      "exact_acc": 0.2695035460992908,
+      "mean_macro_f1": 0.4545235249377856,
+      "train_time_s": 1.3783632000122452,
+      "trainable_params": 4127
+    },
+    "pretrain_epochs": 10,
+    "pretrain_loss_end": 0.01965996033201615,
+    "pretrain_loss_start": 0.30326489586797023,
+    "pretrain_only_train_split_hash": "7b42d2d085e033194694e5d0e9ae27311e58553356b86a242b616999cc1176b2",
+    "pretrain_time_s": 4.451097400000435,
+    "random_init_encoder": {
+      "exact_acc": 0.2730496453900709,
+      "mean_macro_f1": 0.4870482587896898,
+      "train_time_s": 3.835324400002719,
+      "trainable_params": 12703
+    }
+  },
+  "C64_label_efficiency": {
+    "100pct": {
+      "n_groups": 61,
+      "n_samples": 1128,
+      "subset_ids_hash": "7b42d2d085e033194694e5d0e9ae27311e58553356b86a242b616999cc1176b2",
+      "test_exact_acc": 0.1595744680851064,
+      "test_mean_macro_f1": 0.5862043652756723
+    },
+    "10pct": {
+      "n_groups": 6,
+      "n_samples": 110,
+      "subset_ids_hash": "a0455ae5a938797f4f27826cbd13ea368870116540594c60c380fdb3861c0b3a",
+      "test_exact_acc": 0.02127659574468085,
+      "test_mean_macro_f1": 0.3633939467787513
+    },
+    "25pct": {
+      "n_groups": 15,
+      "n_samples": 280,
+      "subset_ids_hash": "51877dd09bcb9f77e6f3f95d24bb4aaedefbdd383ded539c69d15a30564d7ec9",
+      "test_exact_acc": 0.02127659574468085,
+      "test_mean_macro_f1": 0.42443058134656647
+    },
+    "50pct": {
+      "n_groups": 30,
+      "n_samples": 564,
+      "subset_ids_hash": "5cabb067b1b8fb4bba440e0dda02a0ef0ae4c2c4b9078ded33518b02a2c4bea4",
+      "test_exact_acc": 0.1879432624113475,
+      "test_mean_macro_f1": 0.5555516478694418
+    }
+  },
+  "C66_sensor_graph": {
+    "adjacency_type": "heuristic_rig_subsystem_NOT_causal_graph",
+    "permutation_invariance_max_abs_diff": 1.1920928955078125e-07,
+    "test_exact_acc": 0.0,
+    "test_mean_macro_f1": 0.381984429912265,
+    "train_time_s": 4.2894681000034325,
+    "trainable_params": 990
+  },
+  "C68_temporal_consistency": {
+    "causal_ema_0_5": {
+      "block_reset_enforced": true,
+      "test_exact_acc": 0.42907801418439717,
+      "test_mean_macro_f1": 0.6212437841760634
+    },
+    "causal_ema_0_7": {
+      "block_reset_enforced": true,
+      "test_exact_acc": 0.4397163120567376,
+      "test_mean_macro_f1": 0.6306133741897993
+    },
+    "no_memory_1_0": {
+      "block_reset_enforced": true,
+      "test_exact_acc": 0.43617021276595747,
+      "test_mean_macro_f1": 0.6261977535885926
+    }
+  },
+  "caveat": "CWRU splits are load-disjoint (0->1->2->3 HP), NOT unseen physical bearing units; Paderborn Zenodo RAR download failed (RemoteProtocolError after 27.4/173.9 MB).",
+  "cross_domain_transfer_status": "positive_transfer",
+  "cwru_hyd_transfer_f1_mean": 0.9626199254469708,
+  "cwru_no_transfer_f1_mean": 0.9340244824241566,
+  "cwru_severity_spectral": {
+    "spectral_logistic": {
+      "balanced_acc": 0.5671875000000001,
+      "macro_f1": 0.5662365213911869
+    },
+    "spectral_rf": {
+      "balanced_acc": 0.7546875,
+      "macro_f1": 0.7461766127485574
+    }
+  },
+  "cwru_severity_spectral_sha256": "1bdba51f15edd7983c686cb628908eb14cc592f82caee898998843d0b5357b7f",
+  "cwru_summary_sha256": "c22e80ab36ba48adc7232959364d0672a08ed19f0075ea76bfa2f217341eb5aa",
+  "cwru_transfer_delta": 0.02859544302281425,
+  "external_corpus_status": "VERIFIED_REAL_CWRU_28_FILES",
+  "gate": "G7",
+  "git_sha": "76a4c08",
+  "status": "PASS",
+  "summary_sha256": "f792adcb159d43a253179fd37ec89c085e9af31a09940ce60590e90fefde79f2",
+  "tickets": [
+    "C61",
+    "C62",
+    "C63",
+    "C64",
+    "C65",
+    "C66",
+    "C67",
+    "C68",
+    "C69",
+    "C70"
+  ]
+}

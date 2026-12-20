@@ -1,0 +1,16 @@
+{
+  "abstained_count": 7,
+  "e2e_p50_ms": 62.81204998958856,
+  "e2e_p95_ms": 71.4446550096909,
+  "e2e_p99_ms": 75.30998600079327,
+  "n_cycles": 500,
+  "rss_delta_mb": 8.12890625,
+  "rss_end_mb": 356.35546875,
+  "rss_start_mb": 348.2265625,
+  "scope": "local_host_cpu_sustained_api_plus_sqlite_stream_NOT_external_edge_device",
+  "sqlite_chain_msg": "OK (500 records verified)",
+  "sqlite_chain_ok": true,
+  "sqlite_rows": 500,
+  "throughput_cycles_per_s": 17.09393673790466,
+  "total_s": 29.250137499999255
+}
