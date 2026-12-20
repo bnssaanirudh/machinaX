@@ -37,9 +37,24 @@
       "stdout_tail": [
         "",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "33 passed, 20 warnings in 41.00s"
+        "33 passed, 20 warnings in 38.95s"
       ],
       "stderr_tail": []
+    },
+    {
+      "step": "evidence_verify_fixture",
+      "exit_code": 0,
+      "ok": true,
+      "stdout_tail": [
+        "  \"hash_mismatches\": [],",
+        "  \"metric_mismatches\": []",
+        "}"
+      ],
+      "stderr_tail": [
+        "  warnings.warn(\"y_pred contains classes not in y_true\")",
+        "C:\\Users\\aniru\\Downloads\\machina\\.venv\\Lib\\site-packages\\sklearn\\metrics\\_classification.py:2945: UserWarning: y_pred contains classes not in y_true",
+        "  warnings.warn(\"y_pred contains classes not in y_true\")"
+      ]
     },
     {
       "step": "pip_audit",

@@ -117,16 +117,23 @@ class ReadOnlyMQTTAdapter:
         else:
             val = None
 
-        dt = float(data["device_time_s"])
+        dt_raw = data["device_time_s"]
+        if isinstance(dt_raw, bool) or not isinstance(dt_raw, (int, float)):
+            self._reject("INVALID_DEVICE_TIME")
+        dt = float(dt_raw)
         if not math.isfinite(dt) or dt < 0.0:
             self._reject("INVALID_DEVICE_TIME")
+
+        seq_raw = data["sequence"]
+        if isinstance(seq_raw, bool) or not isinstance(seq_raw, int) or seq_raw < 0:
+            self._reject("INVALID_SEQUENCE")
 
         asset_id = str(data["asset_id"])
         channel = str(data["channel"])
         ev = TelemetryEvent(
             asset_id=asset_id,
             channel=channel,
-            sequence=int(data["sequence"]),
+            sequence=seq_raw,
             device_time_s=dt,
             ingest_time_s=float(ingest_time_s),
             value=val,

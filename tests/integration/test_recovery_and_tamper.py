@@ -52,6 +52,20 @@ def test_mqtt_read_only_security_contracts() -> None:
     with pytest.raises(MQTTContractError, match="INVALID_JSON"):
         adapter.handle_message("machinasense/readonly/r1", bad_nan, ingest_time_s=1.0)
 
+    # Bool / non-numeric device_time_s and sequence MUST raise MQTTContractError (not ValueError/coercion)
+    bad_dt_bool = b'{"asset_id":"r1","channel":"PS1","sequence":2,"device_time_s":true,"unit":"bar","value":1.0}'
+    with pytest.raises(MQTTContractError, match="INVALID_DEVICE_TIME"):
+        adapter.handle_message("machinasense/readonly/r1", bad_dt_bool, ingest_time_s=1.3)
+    bad_dt_str = b'{"asset_id":"r1","channel":"PS1","sequence":2,"device_time_s":"bad","unit":"bar","value":1.0}'
+    with pytest.raises(MQTTContractError, match="INVALID_DEVICE_TIME"):
+        adapter.handle_message("machinasense/readonly/r1", bad_dt_str, ingest_time_s=1.3)
+    bad_seq_bool = b'{"asset_id":"r1","channel":"PS1","sequence":true,"device_time_s":2.0,"unit":"bar","value":1.0}'
+    with pytest.raises(MQTTContractError, match="INVALID_SEQUENCE"):
+        adapter.handle_message("machinasense/readonly/r1", bad_seq_bool, ingest_time_s=1.3)
+    bad_seq_float = b'{"asset_id":"r1","channel":"PS1","sequence":2.5,"device_time_s":2.0,"unit":"bar","value":1.0}'
+    with pytest.raises(MQTTContractError, match="INVALID_SEQUENCE"):
+        adapter.handle_message("machinasense/readonly/r1", bad_seq_float, ingest_time_s=1.3)
+
     # Valid telemetry accepted & duplicate handled idempotently
     good = json.dumps(
         {
@@ -66,7 +80,7 @@ def test_mqtt_read_only_security_contracts() -> None:
     ).encode("utf-8")
     assert adapter.handle_message("machinasense/readonly/r1", good, ingest_time_s=1.1) == "ACCEPTED"
     assert adapter.handle_message("machinasense/readonly/r1", good, ingest_time_s=1.2) == "DUPLICATE"
-    assert adapter.accepted_count == 2 and adapter.rejected_count == 2
+    assert adapter.accepted_count == 2 and adapter.rejected_count == 6
 
 
 def test_sqlite_online_backup_restore_and_corrupt_rollback(tmp_path: Path) -> None:

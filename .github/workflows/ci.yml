@@ -36,5 +36,24 @@ jobs:
       - name: Unit & integration tests (offline fixture profile)
         run: .venv/bin/python -m pytest -m "not real_data and not network" -q
 
-      - name: Dependency audit (informational non-blocking on upstream advisories)
-        run: .venv/bin/pip-audit || echo "Review pip-audit findings"
+      - name: Independent evidence & tamper-detection check (offline fixture)
+        run: |
+          .venv/bin/python -c "
+          from pathlib import Path
+          import tempfile, subprocess, sys
+          from machinasense.data.hydraulic_download import build_hydraulic_fixture
+          from machinasense.data.stage1_runner import run_stage1_pipeline
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              fix_dir, _ = build_hydraulic_fixture(root / 'fix', n_cycles=60, seed=7, rate_scale=0.1)
+              run_dir = root / 'run'
+              run_stage1_pipeline(fix_dir, run_dir, block_size=10, guard_gap=1, seed=7)
+              rc = subprocess.call([sys.executable, 'scripts/verify_evidence.py', '--stage1-dir', str(run_dir)])
+              raise SystemExit(rc)
+          "
+
+      - name: Dependency audit (local installed packages; skips editable & non-PyPI torch+cpu)
+        run: .venv/bin/python -m pip_audit --local --skip-editable
+
+      - name: Container image build check (non-root runtime Dockerfile)
+        run: docker build -t machina-api:ci .

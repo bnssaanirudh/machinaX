@@ -21,6 +21,23 @@ def main() -> int:
         ("mypy", [py, "-m", "mypy", "src/machinasense"]),
         ("register_validate", [py, "scripts/register_tool.py", "validate"]),
         ("pytest_offline", [py, "-m", "pytest", "-m", "not real_data and not network", "-q"]),
+        (
+            "evidence_verify_fixture",
+            [
+                py,
+                "-c",
+                (
+                    "import subprocess, sys, tempfile; from pathlib import Path; "
+                    "from machinasense.data.hydraulic_download import build_hydraulic_fixture; "
+                    "from machinasense.data.stage1_runner import run_stage1_pipeline; "
+                    "td=tempfile.TemporaryDirectory(); root=Path(td.name); "
+                    "fx,_=build_hydraulic_fixture(root/'fix', n_cycles=60, seed=7, rate_scale=0.1); "
+                    "run_stage1_pipeline(fx, root/'run', block_size=10, guard_gap=1, seed=7); "
+                    "rc=subprocess.call([sys.executable, 'scripts/verify_evidence.py', '--stage1-dir', str(root/'run')]); "
+                    "td.cleanup(); raise SystemExit(rc)"
+                ),
+            ],
+        ),
         ("pip_audit", [py, "-m", "pip_audit", "--local", "--skip-editable"]),
     ]
     results = []

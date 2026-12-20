@@ -12,17 +12,18 @@ RUN groupadd --gid 10001 machina && \
 WORKDIR /app
 
 COPY pyproject.toml README.md requirements.lock ./
+# Install core runtime dependencies BEFORE copying app source so code edits hit Docker cache
+RUN pip install --upgrade pip && \
+    pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+        numpy pandas scipy scikit-learn pydantic pyyaml httpx fastapi uvicorn streamlit \
+        "torch>=2.4,<3.0"
+
 COPY src ./src
 COPY app ./app
 COPY schemas ./schemas
 COPY configs ./configs
 
-# Install core runtime dependencies (CPU PyTorch index; note pip does not use uv's index-strategy flag)
-RUN pip install --upgrade pip && \
-    pip install --extra-index-url https://download.pytorch.org/whl/cpu \
-        numpy pandas scipy scikit-learn pydantic pyyaml httpx fastapi uvicorn streamlit \
-        "torch>=2.4,<3.0" && \
-    pip install --no-deps -e . && \
+RUN pip install --no-deps -e . && \
     chown -R machina:machina /app
 
 USER machina
