@@ -221,8 +221,16 @@ jobs:
           post_json('http://127.0.0.1:8000/v2/telemetry', {'tenant_id': 'demo_org', 'asset_id': 'hyd_rig_01', 'sensor_id': 'PS1', 'source_protocol': 'json', 'acquisition_type': 'synthetic_fixture', 'sequence': 777001, 'device_time_s': now_s, 'ingest_time_s': now_s, 'unit': 'bar', 'value': 161.25}, hdr)
           metrics = urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=10).read().decode()
           assert 'machinasense_v2_requests_total' in metrics
-          graf = get_json('http://127.0.0.1:3000/api/health')
-          assert graf.get('database') == 'ok', graf
+          graf = None
+          for _ in range(15):
+              try:
+                  graf = get_json('http://127.0.0.1:3000/api/health')
+                  if graf.get('database') == 'ok':
+                      break
+              except Exception:
+                  pass
+              time.sleep(2.0)
+          assert graf and graf.get('database') == 'ok', f'Grafana not healthy: {graf}'
           # Wait for one Prometheus scrape
           prom_ok = False
           for _ in range(12):
@@ -242,7 +250,7 @@ jobs:
           import json, urllib.request
           req = urllib.request.Request('http://127.0.0.1:8000/v2/auth/login', data=json.dumps({'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'}).encode(), headers={'Content-Type': 'application/json'}, method='POST')
           tok = json.loads(urllib.request.urlopen(req, timeout=10).read().decode())['access_token']
-          req2 = urllib.request.Request('http://127.0.0.1:8000/v2/telemetry?asset_id=hyd_rig_01&sensor_id=PS1&limit=100', headers={'Authorization': f'Bearer {tok}'})
+          req2 = urllib.request.Request('http://127.0.0.1:8000/v2/telemetry/hyd_rig_01?sensor_id=PS1&limit=100', headers={'Authorization': f'Bearer {tok}'})
           rows = json.loads(urllib.request.urlopen(req2, timeout=10).read().decode())['points']
           assert any(r['sequence'] == 777001 and abs(r['value'] - 161.25) < 1e-9 for r in rows), rows[:5]
           print('FULL_5_SERVICE_API_RESTART_PERSISTENCE_PASS')
