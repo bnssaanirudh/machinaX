@@ -2487,13 +2487,13 @@
         "Real TCP loopback MQTT 3.1.1 broker test PASS (auth, reconnect, dup, NaN, topic, bad pw)"
       ],
       "evidence": [
-        "Remote GitHub Actions Live Service Integration CI run 50746356265 (c2f4df6): eclipse-mosquitto:2.0.20 live TCP auth + ACL + ReadOnlyMQTTSubscriber -> IndustrialGateway PASS (accepted_total == 1)",
+        "Remote GitHub Actions Live Service Integration CI run 50759997117 (555d070): eclipse-mosquitto:2.0.20 live anonymous-connect rejection, ACL publish-block for machina_reader, authenticated TCP subscribe & ReadOnlyMQTTSubscriber -> IndustrialGateway PASS (accepted_total == 1)",
         "Local real TCP loopback paho-mqtt 2.2.0 auth, bad-password reject, duplicate, NaN, unexpected topic, reconnect & forbidden publish() PASS"
       ],
       "limitations": [
         "Simulated MQTT publisher only \u2014 NOT physical PLC or plant broker validation (C82 remains PARTIAL)"
       ],
-      "commit": "c2f4df6"
+      "commit": "555d070"
     },
     {
       "id": "C104",
@@ -3106,7 +3106,7 @@
         "C43"
       ],
       "priority": "P0",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "migrations/postgres/001_core.sql",
         "src/machinasense/storage/repository.py",
@@ -3117,12 +3117,13 @@
         "SQLite WAL parity + backup_to() verified live; parameterized psycopg v3 PostgresPlatformRepository & SQL migrations unit-tested via fake cursor"
       ],
       "evidence": [
-        "Remote GitHub Actions Live Service Integration CI run 50746356265 (c2f4df6): timescale/timescaledb:2.17.2-pg16 live idempotent migrations (001_core.sql, 002_timeseries.sql), insert_telemetry_idempotent True->False, tenant isolation & authenticated /v2 API (backend_kind == postgres) PASS"
+        "Remote GitHub Actions Live Service Integration CI run 50759997117 (555d070): timescale/timescaledb:2.17.2-pg16 live idempotent migrations (001_core.sql, 002_timeseries.sql), insert_telemetry_idempotent True->False, tenant isolation & authenticated /v2 API (backend_kind == postgres) PASS",
+        "Live TimescaleDB pg_dump/pg_restore round-trip PASS using PostgresPlatformRepository.pg_dump_command() and pg_restore_command(..., clean=False) into clean machinasense_restore DB (rows, values, users, 1m view & tenant isolation verified)"
       ],
       "limitations": [
-        "Live pg_dump/pg_restore round-trip against PostgreSQL container not yet exercised in CI"
+        "Backup/restore exercised on compact CI dataset; multi-GB point-in-time recovery (WAL archiving) remains deployment-site work"
       ],
-      "commit": "c2f4df6"
+      "commit": "555d070"
     },
     {
       "id": "C132",
@@ -3270,11 +3271,13 @@
       "checks": [
         "Non-root, probes, rolling maxUnavailable=0, resource limits, HPA 2..6 authored"
       ],
-      "evidence": [],
+      "evidence": [
+        "infra/docker-compose.prod.yml fixed (pinned timescale/timescaledb:2.17.2-pg16, Mosquitto passwords.txt mount + loopback port + healthcheck, API healthcheck) and validated via docker compose config --quiet in CI run 50759997117 (555d070)"
+      ],
       "limitations": [
         "Live cluster/Compose prod boot pending Docker daemon / k8s cluster"
       ],
-      "commit": ""
+      "commit": "555d070"
     },
     {
       "id": "C139",
@@ -3319,12 +3322,12 @@
         "Platform integration tests PASS, Bandit=0, SBOM=141, Prometheus live"
       ],
       "evidence": [
-        "Remote GitHub Actions CI run 50746356283 (c2f4df6) & Live Service Integration CI run 50746356265 (c2f4df6) both completed / success"
+        "Remote GitHub Actions Live Service Integration CI run 50759997117 (555d070) PASS: live TimescaleDB migrations/isolation/API v2, pg_dump/pg_restore round-trip, Mosquitto auth/ACL/anon-reject, prod Compose config validation"
       ],
       "limitations": [
-        "Live pg_dump/pg_restore round-trip, full prod Compose/k8s boot & authorized cloud staging (C139) pending"
+        "Full 5-service prod Compose / Kubernetes cluster boot (C138) & authorized cloud staging (C139) pending"
       ],
-      "commit": "c2f4df6"
+      "commit": "555d070"
     },
     {
       "id": "C141",
