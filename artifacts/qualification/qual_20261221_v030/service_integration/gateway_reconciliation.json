@@ -1,0 +1,26 @@
+{
+  "sent": 8,
+  "accounted": 8,
+  "persisted_sqlite": 5,
+  "gateway_health": {
+    "status": "ok",
+    "read_only": true,
+    "actuation_enabled": false,
+    "uptime_s": 0.03,
+    "assets_active": 1,
+    "queued_total": 0,
+    "accepted_total": 5,
+    "duplicates_total": 1,
+    "dropped_backpressure_total": 0,
+    "rejected_total": 2,
+    "clock_skew_events_total": 2,
+    "out_of_order_events_total": 1,
+    "connections": {}
+  },
+  "statuses": {
+    "ACCEPTED": 5,
+    "DUPLICATE": 1,
+    "REJECTED_BACKPRESSURE": 2
+  },
+  "zero_undocumented_loss": true
+}

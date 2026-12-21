@@ -1,0 +1,91 @@
+# MachinaSense-X Qualification Profiles (W04)
+
+# Each profile fails closed if required prerequisites are absent — never converts missing services to fake PASS.
+profiles:
+  offline:
+    description: Fast required offline CI profile (no external network, no Docker, no hardware)
+    requires_network: false
+    requires_docker: false
+    requires_hardware: false
+    requires_cloud_auth: false
+    timeout_s: 600
+    max_memory_mb: 4096
+    secrets_env: []
+    checks:
+      - ruff
+      - mypy_linux_and_win32
+      - register_validate_150
+      - pytest_offline
+      - evidence_verify_fixture
+      - bandit_med_high
+      - frontend_typecheck_and_build
+    blocker_codes: []
+
+  live_local_service:
+    description: Loopback/container multi-service profile (Mosquitto, PostgreSQL/TimescaleDB, API v2, Prometheus, UI)
+    requires_network: false
+    requires_docker: true
+    requires_hardware: false
+    requires_cloud_auth: false
+    timeout_s: 900
+    max_memory_mb: 8192
+    secrets_env:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - MACHINASENSE_JWT_SECRET
+    checks:
+      - docker_compose_prod_config
+      - live_postgres_migrations_and_rls
+      - live_timescaledb_summary_and_retention
+      - live_mosquitto_acl_and_reconnect
+      - live_api_v2_auth_and_telemetry_roundtrip
+      - backup_restore_drill
+    blocker_codes:
+      - DOCKER_DAEMON_UNAVAILABLE
+
+  dedicated_host_soak:
+    description: Dedicated uninterrupted 24-hour multi-asset reliability soak (C108)
+    requires_network: false
+    requires_docker: false
+    requires_hardware: false
+    requires_cloud_auth: false
+    timeout_s: 90000
+    min_elapsed_s: 86400
+    max_memory_mb: 4096
+    secrets_env: []
+    slos:
+      p95_latency_ms_max: 50.0
+      p99_latency_ms_max: 100.0
+      dropped_events_rate_max: 0.0
+      rss_growth_mb_per_hour_max: 2.0
+      sqlite_hash_chain_valid: true
+    blocker_codes:
+      - DEDICATED_24H_WINDOW_UNAVAILABLE
+
+  physical_device:
+    description: Real ARM64 Raspberry Pi / Jetson / Linux IPC hardware qualification (C87/C107)
+    requires_network: false
+    requires_docker: false
+    requires_hardware: true
+    requires_cloud_auth: false
+    timeout_s: 3600
+    secrets_env: []
+    blocker_codes:
+      - NO_PHYSICAL_EDGE_DEVICE_ATTACHED
+      - NO_AUTHORIZED_PLANT_PLC
+
+  authorized_staging:
+    description: External TLS staging deployment (strictly owner-approved account, region, and budget)
+    requires_network: true
+    requires_docker: true
+    requires_hardware: false
+    requires_cloud_auth: true
+    timeout_s: 1800
+    secrets_env:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - MACHINASENSE_JWT_SECRET
+      - GRAFANA_ADMIN_PASSWORD
+      - MACHINASENSE_OIDC_ISSUER
+    blocker_codes:
+      - CLOUD_BUDGET_AND_AUTHORIZATION_REQUIRED

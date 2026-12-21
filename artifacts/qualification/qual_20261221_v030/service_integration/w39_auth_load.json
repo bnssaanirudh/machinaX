@@ -1,0 +1,10 @@
+{
+  "n_requests": 120,
+  "total_s": 1.603,
+  "rps": 74.8,
+  "p50_ms": 12.696,
+  "p95_ms": 19.803,
+  "p99_ms": 21.423,
+  "db_rows": 120,
+  "note": "In-process TestClient + SQLite authenticated load (not multi-worker network benchmark)."
+}

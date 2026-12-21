@@ -1,0 +1,18 @@
+{
+  "authorized_plc_available": false,
+  "cloud_staging_authorized": false,
+  "disk_free_gb": 46.86,
+  "docker_daemon_running": false,
+  "gpu_available": false,
+  "local_branch": "feat/machinasense-x-v1",
+  "local_head": "57019598a3890b65ce48c2385572fdabb50e14a8",
+  "machine": "AMD64",
+  "node": "v22.13.0",
+  "npm": "8.19.4",
+  "os": "Windows-11-10.0.26300-SP0",
+  "physical_edge_device_attached": false,
+  "public_main_head": "8234031d3c93c50cbdc3d6c182da8305e3f1bbf5",
+  "python": "3.12.13 (main, Jun 11 2026, 04:05:29) [MSC v.1944 64 bit (AMD64)]",
+  "run_id": "qual_20261221_v030",
+  "timestamp_utc": "2026-12-21T06:21:00Z"
+}

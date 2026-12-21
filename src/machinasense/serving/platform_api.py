@@ -355,15 +355,26 @@ def build_platform_router(
 def create_platform_app(
     *,
     db_path: Path | str = "artifacts/platform.db",
+    environment: str | None = None,
+    dsn: str | None = None,
     jwt_secret: str | None = None,
     seed_demo_tenant: bool = True,
     demo_admin_password: str | None = None,
 ) -> FastAPI:
-    """Create full standalone v2 platform FastAPI app with CORS & Prometheus /metrics."""
-    app = FastAPI(title="MachinaSense-X Industrial Intelligence Platform", version="0.2.0")
+    """Create full standalone v2 platform FastAPI app with CORS & Prometheus /metrics.
+
+    In ``environment='production'``, missing ``MACHINASENSE_DATABASE_URL`` fails closed
+    (refuses silent SQLite fallback).
+    """
+    from machinasense.storage.pg_repository import PostgresPlatformRepository
+
+    app = FastAPI(title="MachinaSense-X Industrial Intelligence Platform", version="0.3.0-rc1")
     origins = os.environ.get("MACHINASENSE_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
-    repo = PlatformRepository(db_path)
+    env_name = environment or os.environ.get("MACHINASENSE_ENV", "local")
+    backend_kind, repo = PostgresPlatformRepository.select_backend(environment=env_name, db_path=db_path, dsn=dsn)
+    if backend_kind == "postgres":
+        repo.apply_migrations()
     auth = JWTAuthService(secret_key=jwt_secret, oidc_issuer_url=os.environ.get("MACHINASENSE_OIDC_ISSUER"))
     gov = ModelGovernanceWorkflow()
     twins: dict[tuple[str, str], DigitalTwinAsset] = {}
@@ -388,6 +399,7 @@ def create_platform_app(
             for env in simulate_fleet_telemetry(FleetSimConfig(tenant_id="demo_org", n_assets=1, n_steps=20, seed=42, scenario="degradation_ramp")):
                 repo.insert_telemetry_idempotent(env.model_copy(update={"asset_id": "hyd_rig_01"}))
 
+    app.state.backend_kind = backend_kind
     app.state.repo = repo
     app.state.auth = auth
     app.state.governance = gov

@@ -1,0 +1,191 @@
+{
+  "baseline_local_head": "57019598a3890b65ce48c2385572fdabb50e14a8",
+  "baseline_public_head": "8234031d3c93c50cbdc3d6c182da8305e3f1bbf5",
+  "counts": {
+    "C01_C100": {
+      "BLOCKED": 1,
+      "DONE": 96,
+      "PARTIAL": 3
+    },
+    "C01_C150": {
+      "BLOCKED": 1,
+      "DONE": 130,
+      "PARTIAL": 19
+    },
+    "C01_C60": {
+      "DONE": 60
+    },
+    "C101_C150": {
+      "DONE": 34,
+      "PARTIAL": 16
+    }
+  },
+  "defects_found_at_w01": [
+    "G10.md header says C01-C100 while table shows C01-C150 totals (130/19/1)",
+    "G10.md/G10.json still say official NASA archive hash cross-check unresolved despite C36/C42/G4 PASS",
+    "G13.json unresolved_ui_defects still says 592.7kB single bundle (Round 6 split app chunk to 26.16kB + vendor-recharts 554.73kB)",
+    "platform_api.py is still wired only to SQLite PlatformRepository (PostgresPlatformRepository not wired via backend factory / fail-closed DSN check)",
+    "pg_dump_command/pg_restore_command return literal $MACHINASENSE_DATABASE_URL placeholders instead of safe runtime env expansion",
+    "C104 OPC-UA tested loopback unencrypted only (no X.509 cert/trust rejection test yet)"
+  ],
+  "gates": {
+    "G1": "PASS",
+    "G10": "PARTIAL",
+    "G11": "PARTIAL",
+    "G12": "PARTIAL",
+    "G13": "PASS",
+    "G14": "PARTIAL",
+    "G15": "PARTIAL",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS",
+    "G9": "PARTIAL"
+  },
+  "open_tickets": [
+    {
+      "id": "C82",
+      "limitations": [
+        "No physical PLC / TLS-cert plant broker tested; Docker Mosquitto container live run pending Docker Desktop startup"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C87",
+      "limitations": [
+        "External target edge device (ARM/Jetson/PLC) still not attached; thermal/power unmeasured"
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "id": "C90",
+      "limitations": [
+        "C82 live plant PLC/Mosquitto container and C87 external edge target device remain open"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C100",
+      "limitations": [
+        "C36/C42/G4 resolved (official NASA 13/13 SHA-256 verified); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), Docker daemon for live PG/Mosquitto (C103/C131/C132/C138), full multi-GB bearing corpora (C111-C114), and authorized cloud staging (C139)"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C103",
+      "limitations": [
+        "Docker Mosquitto container live run pending Docker Desktop startup"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C104",
+      "limitations": [
+        "Live plant PLC with X.509 mutual TLS cert validation not attached"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C107",
+      "limitations": [
+        "Physical ARM64/Jetson/Linux IPC devices not attached"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C108",
+      "limitations": [
+        "24-hour sustained soak not completed on dedicated host"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C110",
+      "limitations": [
+        "Physical PLC/hardware & 24h soak open"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C111",
+      "limitations": [
+        "Full multi-RAR download (~162-174MB/bearing) deferred after earlier Zenodo protocol drop"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C112",
+      "limitations": [
+        "Full multi-GB XJTU-SY archive not downloaded"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C113",
+      "limitations": [
+        "Sparse 20-file/bearing sample from first 1,000 files; full archive needed for PHM12 RUL score"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C114",
+      "limitations": [
+        "1.06 GB full zip download deferred"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C120",
+      "limitations": [
+        "Full Paderborn/XJTU-SY/IMS archives & multi-GB foundation weights pending"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C131",
+      "limitations": [
+        "Live PostgreSQL container execution test pending Docker Desktop startup"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C132",
+      "limitations": [
+        "Live TimescaleDB container test pending Docker Desktop startup"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C138",
+      "limitations": [
+        "Live cluster/Compose prod boot pending Docker daemon / k8s cluster"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C139",
+      "limitations": [
+        "External cloud infra NOT provisioned without owner budget & authorization"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C140",
+      "limitations": [
+        "Live PG/TimescaleDB container & authorized cloud staging pending"
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "id": "C150",
+      "limitations": [
+        "Physical ARM64/Jetson/PLC hardware, 24h soak, live PG/Mosquitto containers, full Paderborn/XJTU-SY/IMS & authorized cloud staging remain open"
+      ],
+      "status": "PARTIAL"
+    }
+  ],
+  "run_id": "qual_20261221_v030"
+}

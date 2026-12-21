@@ -16,8 +16,13 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
-.layout { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sidebar { border-right: none; border-bottom: 1px solid var(--border); } }
+.layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  .main { padding: 14px 12px 32px; }
+  .safety-banner { flex-wrap: wrap; }
+}
 
 .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
@@ -39,7 +44,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; li
 
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 18px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; min-width: 0; }
 .card h2, .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--text); }
 .kpi-val { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0; }
 .kpi-sub { font-size: 12px; color: var(--muted); }

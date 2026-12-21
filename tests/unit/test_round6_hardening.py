@@ -69,9 +69,14 @@ def test_postgres_repository_migrations_and_tenant_scoping() -> None:
         acquisition_type="simulated_mqtt", sequence=1, device_time_s=1.0, ingest_time_s=1.1, unit="bar", value=160.0,
     )
     assert repo.insert_telemetry_idempotent(env) is True
+    assert any("to_timestamp(%s)" in s and "ingest_time" in s for s, _ in conn.log)
     assert any("outbox_events" in s for s, _ in conn.log)
-    assert "pg_dump" in PostgresPlatformRepository.pg_dump_command()[0]
-    assert "pg_restore" in PostgresPlatformRepository.pg_restore_command()[0]
+    assert "pg_dump" in PostgresPlatformRepository.pg_dump_command(dsn="postgresql://u:p@h/db")[0]
+    assert "$MACHINASENSE" not in " ".join(PostgresPlatformRepository.pg_dump_command(dsn="postgresql://u:p@h/db"))
+    assert "pg_restore" in PostgresPlatformRepository.pg_restore_command(dsn="postgresql://u:p@h/db")[0]
+    import pytest
+    with pytest.raises(RuntimeError, match="Production environment requires MACHINASENSE_DATABASE_URL"):
+        PostgresPlatformRepository.select_backend(environment="production", dsn="")
     repo.close()
     assert conn.closed is True
 

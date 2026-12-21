@@ -9,7 +9,7 @@
   "fp32_p99_ms": 1.1245679999410645,
   "fp32_size_kb": 183.640625,
   "gate": "G5",
-  "git_sha": "3cd855f",
+  "git_sha": "5701959",
   "local_cpu_benchmark_sha256": "d8d9ec5a6b674bd2b2fe85f293fb0d9318896452dcbe6130331c29271bc0ffa1",
   "status": "PASS",
   "tickets": [

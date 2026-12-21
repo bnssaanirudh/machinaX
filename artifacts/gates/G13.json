@@ -3,7 +3,7 @@
   "tickets": ["C121", "C122", "C123", "C124", "C125", "C126", "C127", "C128", "C129", "C130"],
   "status": "PASS",
   "stack": "React 18.3 + TypeScript 5.6 + Vite 5.4 + Recharts + Lucide Icons",
-  "build_check": "tsc --noEmit && vite build exit 0 (592.7 kB JS bundle, 3.8 kB CSS)",
+  "build_check": "tsc --noEmit && vite build exit 0 (index.js 26.16 kB / 7.66 kB gzip, vendor-icons 13.98 kB, vendor-recharts 554.73 kB, index.css 3.81 kB)",
   "browser_e2e": {
     "engine": "headless Google Chrome via Puppeteer MCP",
     "url": "http://127.0.0.1:4173",
@@ -24,7 +24,7 @@
   ],
   "streamlit_preserved": "app/dashboard.py untouched",
   "unresolved_ui_defects": [
-    "Bundle chunk warning (>500 kB minified JS); add route-based code splitting in future optimization.",
-    "Frontend defaults to offline verified artifacts + labeled demo replay when /v2 backend JWT session is absent."
+    "Third-party vendor-recharts chunk is 554.73 kB (app chunk itself split to 26.16 kB).",
+    "Frontend falls back to visibly labeled offline verified artifacts + demo replay when /v2 backend JWT session is not active."
   ]
 }

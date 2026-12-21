@@ -26,6 +26,7 @@ class OPCUAAdapterConfig:
     allowed_node_ids: tuple[str, ...]
     node_sensor_map: dict[str, tuple[str, str, str]] = field(default_factory=dict)  # node_id -> (asset, sensor, unit)
     security_policy: str = "Basic256Sha256_SignAndEncrypt"
+    application_uri: str = "urn:machinasense:client"
     client_cert_path: str | None = None
     client_key_path: str | None = None
     server_cert_path: str | None = None
@@ -139,11 +140,15 @@ class ReadOnlyOPCUAAdapter:
 
         for attempt in range(self.config.max_reconnect_attempts):
             try:
-                async with Client(url=self.config.endpoint_url) as client:
-                    if not self.config.local_loopback_test:
-                        await client.set_security_string(
-                            f"{self.config.security_policy},{self.config.client_cert_path},{self.config.client_key_path},{self.config.server_cert_path}"
-                        )
+                client = Client(url=self.config.endpoint_url)
+                if not self.config.local_loopback_test:
+                    client.application_uri = self.config.application_uri
+                    # asyncua expects "Policy,Mode,client_cert,client_key,server_cert"
+                    policy_mode = self.config.security_policy.replace("_", ",", 1)
+                    await client.set_security_string(
+                        f"{policy_mode},{self.config.client_cert_path},{self.config.client_key_path},{self.config.server_cert_path}"
+                    )
+                async with client:
                     self.gateway.register_connection(
                         self.source_name, protocol="opcua", connected=True, detail=f"attempt={attempt + 1}"
                     )

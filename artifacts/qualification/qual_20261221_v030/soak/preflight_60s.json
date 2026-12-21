@@ -1,0 +1,67 @@
+{
+  "accepted": 5863,
+  "actual_elapsed_s": 60.0,
+  "all_slos_passed": true,
+  "cpu_time_s": 5.922,
+  "dropped": 0,
+  "duplicates": 0,
+  "end_utc": "2026-12-21T06:24:09.307435+00:00",
+  "events_sent": 5863,
+  "is_24h_soak": false,
+  "p50_ms": 1.547,
+  "p95_ms": 3.204,
+  "p99_ms": 4.621,
+  "rss_delta_mb": 7.2,
+  "rss_end_mb": 46.87,
+  "rss_start_mb": 39.67,
+  "slos": {
+    "hash_chain_valid": true,
+    "p95_le_50ms": true,
+    "p99_le_100ms": true,
+    "zero_dropped": true
+  },
+  "sqlite_chain_msg": "OK (5863 records verified)",
+  "sqlite_chain_ok": true,
+  "sqlite_rows": 5863,
+  "start_utc": "2026-12-21T06:23:09.073681+00:00",
+  "throughput_events_per_s": 97.72,
+  "ticket": "C108_W18_preflight",
+  "timeseries_snapshots": [
+    {
+      "elapsed_s": 10.0,
+      "events": 989,
+      "p95_ms_so_far": 2.657,
+      "rss_mb": 43.68
+    },
+    {
+      "elapsed_s": 20.0,
+      "events": 1965,
+      "p95_ms_so_far": 2.679,
+      "rss_mb": 45.66
+    },
+    {
+      "elapsed_s": 30.0,
+      "events": 2955,
+      "p95_ms_so_far": 2.895,
+      "rss_mb": 45.84
+    },
+    {
+      "elapsed_s": 40.0,
+      "events": 3935,
+      "p95_ms_so_far": 3.114,
+      "rss_mb": 46.13
+    },
+    {
+      "elapsed_s": 50.0,
+      "events": 4896,
+      "p95_ms_so_far": 3.16,
+      "rss_mb": 46.28
+    },
+    {
+      "elapsed_s": 60.0,
+      "events": 5863,
+      "p95_ms_so_far": 3.204,
+      "rss_mb": 46.82
+    }
+  ]
+}

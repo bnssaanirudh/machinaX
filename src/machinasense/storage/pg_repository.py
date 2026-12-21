@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -82,8 +81,8 @@ class PostgresPlatformRepository:
         with conn.cursor() as cur:
             cur.execute(
                 """INSERT INTO telemetry_points
-                   (tenant_id, asset_id, sensor_id, sequence, device_time_s, unit, value, source_protocol, acquisition_type, quality_flags_json)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                   (tenant_id, asset_id, sensor_id, sequence, device_time_s, ingest_time, unit, value, source_protocol, acquisition_type, quality_flags_json)
+                   VALUES (%s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s::jsonb)
                    ON CONFLICT DO NOTHING""",
                 (
                     env.tenant_id,
@@ -91,6 +90,7 @@ class PostgresPlatformRepository:
                     env.sensor_id,
                     env.sequence,
                     env.device_time_s,
+                    env.ingest_time_s,
                     env.unit,
                     env.value,
                     env.source_protocol,
@@ -123,12 +123,184 @@ class PostgresPlatformRepository:
             return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
     @staticmethod
-    def pg_dump_command(db_url_env: str = "MACHINASENSE_DATABASE_URL", out_file: str = "backup.dump") -> Sequence[str]:
-        return ("pg_dump", "--format=custom", f"--dbname=${db_url_env}", f"--file={out_file}")
+    def pg_dump_command(out_file: str = "backup.dump", *, dsn: str | None = None, db_url_env: str = "MACHINASENSE_DATABASE_URL") -> list[str]:
+        """Build safe argv list for subprocess.run(..., shell=False) expanding env var safely (no literal $VAR)."""
+        resolved = dsn if dsn is not None else os.environ.get(db_url_env, "")
+        if not resolved:
+            raise ValueError(f"Missing PostgreSQL DSN (env {db_url_env} unset)")
+        return ["pg_dump", "--format=custom", f"--dbname={resolved}", f"--file={out_file}"]
 
     @staticmethod
-    def pg_restore_command(db_url_env: str = "MACHINASENSE_DATABASE_URL", dump_file: str = "backup.dump") -> Sequence[str]:
-        return ("pg_restore", "--clean", "--if-exists", f"--dbname=${db_url_env}", dump_file)
+    def pg_restore_command(dump_file: str = "backup.dump", *, dsn: str | None = None, db_url_env: str = "MACHINASENSE_DATABASE_URL") -> list[str]:
+        """Build safe argv list for subprocess.run(..., shell=False) expanding env var safely (no literal $VAR)."""
+        resolved = dsn if dsn is not None else os.environ.get(db_url_env, "")
+        if not resolved:
+            raise ValueError(f"Missing PostgreSQL DSN (env {db_url_env} unset)")
+        return ["pg_restore", "--clean", "--if-exists", f"--dbname={resolved}", dump_file]
+
+    @staticmethod
+    def select_backend(*, environment: str = "local", db_path: Path | str = "artifacts/platform.db", dsn: str | None = None) -> tuple[str, Any]:
+        """Explicit backend factory: production MUST have PostgreSQL DSN (fails closed)."""
+        from machinasense.storage.repository import PlatformRepository
+
+        resolved_dsn = dsn or os.environ.get("MACHINASENSE_DATABASE_URL", "")
+        if environment.lower() == "production":
+            if not resolved_dsn:
+                raise RuntimeError("Production environment requires MACHINASENSE_DATABASE_URL (refusing SQLite fallback)")
+            return "postgres", PostgresPlatformRepository(dsn=resolved_dsn)
+        if resolved_dsn.startswith(("postgres://", "postgresql://")):
+            return "postgres", PostgresPlatformRepository(dsn=resolved_dsn)
+        return "sqlite", PlatformRepository(db_path)
+
+    def create_user(self, tenant_id: str, username: str, password: str, role: str) -> dict[str, Any]:
+        import uuid
+
+        from machinasense.serving.auth import hash_password
+
+        uid = f"usr_{uuid.uuid4().hex[:12]}"
+        pw_hash = hash_password(password)
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO users(user_id, tenant_id, username, role, password_hash, active) VALUES (%s, %s, %s, %s, %s, TRUE)",
+                (uid, tenant_id, username, role, pw_hash),
+            )
+        conn.commit()
+        return {"user_id": uid, "tenant_id": tenant_id, "username": username, "role": role, "active": True}
+
+    def get_user_by_username(self, tenant_id: str, username: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id, tenant_id, username, role, password_hash, active FROM users WHERE tenant_id = %s AND username = %s AND active = TRUE",
+                (tenant_id, username),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            cols = [d[0] for d in (cur.description or ())]
+            return dict(zip(cols, row, strict=True))
+
+    def list_orgs(self, *, tenant_id: str, is_global_admin: bool = False) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if is_global_admin:
+                cur.execute("SELECT tenant_id, name, active FROM organizations ORDER BY tenant_id")
+            else:
+                cur.execute("SELECT tenant_id, name, active FROM organizations WHERE tenant_id = %s", (tenant_id,))
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def list_users(self, tenant_id: str) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT user_id, tenant_id, username, role, active FROM users WHERE tenant_id = %s ORDER BY username", (tenant_id,))
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def upsert_asset(self, tenant_id: str, asset_id: str, asset_type: str, display_name: str, *, location: str = "", status: str = "NORMAL", metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+        conn = self._get_conn()
+        mj = json.dumps(metadata or {}, sort_keys=True)
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO assets(tenant_id, asset_id, asset_type, display_name, location, status, metadata_json)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
+                   ON CONFLICT (tenant_id, asset_id) DO UPDATE SET display_name = EXCLUDED.display_name, location = EXCLUDED.location, status = EXCLUDED.status, metadata_json = EXCLUDED.metadata_json""",
+                (tenant_id, asset_id, asset_type, display_name, location, status, mj),
+            )
+        conn.commit()
+        return {"tenant_id": tenant_id, "asset_id": asset_id, "asset_type": asset_type, "display_name": display_name, "location": location, "status": status, "metadata": metadata or {}}
+
+    def get_asset(self, tenant_id: str, asset_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT tenant_id, asset_id, asset_type, display_name, location, status, metadata_json FROM assets WHERE tenant_id = %s AND asset_id = %s", (tenant_id, asset_id))
+            row = cur.fetchone()
+            if not row:
+                return None
+            cols = [d[0] for d in (cur.description or ())]
+            d = dict(zip(cols, row, strict=True))
+            d["metadata"] = d.pop("metadata_json") if isinstance(d.get("metadata_json"), dict) else json.loads(d.pop("metadata_json") or "{}")
+            return d
+
+    def register_device(self, tenant_id: str, device_id: str, asset_id: str, protocol: str) -> dict[str, Any]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO devices(tenant_id, device_id, asset_id, protocol, read_only, enabled) VALUES (%s, %s, %s, %s, TRUE, TRUE) ON CONFLICT (tenant_id, device_id) DO UPDATE SET protocol = EXCLUDED.protocol, enabled = TRUE",
+                (tenant_id, device_id, asset_id, protocol),
+            )
+        conn.commit()
+        return {"tenant_id": tenant_id, "device_id": device_id, "asset_id": asset_id, "protocol": protocol, "read_only": True, "enabled": True}
+
+    def list_devices(self, tenant_id: str) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT tenant_id, device_id, asset_id, protocol, read_only, enabled FROM devices WHERE tenant_id = %s ORDER BY device_id", (tenant_id,))
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def query_telemetry(self, tenant_id: str, asset_id: str, *, sensor_id: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if sensor_id:
+                cur.execute(
+                    "SELECT tenant_id, asset_id, sensor_id, sequence, device_time_s, unit, value, source_protocol, acquisition_type, quality_flags_json FROM telemetry_points WHERE tenant_id = %s AND asset_id = %s AND sensor_id = %s ORDER BY device_time_s DESC LIMIT %s",
+                    (tenant_id, asset_id, sensor_id, limit),
+                )
+            else:
+                cur.execute(
+                    "SELECT tenant_id, asset_id, sensor_id, sequence, device_time_s, unit, value, source_protocol, acquisition_type, quality_flags_json FROM telemetry_points WHERE tenant_id = %s AND asset_id = %s ORDER BY device_time_s DESC LIMIT %s",
+                    (tenant_id, asset_id, limit),
+                )
+            cols = [d[0] for d in (cur.description or ())]
+            out = []
+            for row in cur.fetchall():
+                d = dict(zip(cols, row, strict=True))
+                qf = d.pop("quality_flags_json")
+                d["quality_flags"] = qf if isinstance(qf, list) else json.loads(qf or "[]")
+                out.append(d)
+            return out
+
+    def create_alert(self, tenant_id: str, asset_id: str, severity: str, reason_code: str, message: str) -> dict[str, Any]:
+        import uuid
+
+        aid = f"alt_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO alerts(alert_id, tenant_id, asset_id, severity, state, reason_code, message, advisory_only) VALUES (%s, %s, %s, %s, 'OPEN', %s, %s, TRUE)",
+                (aid, tenant_id, asset_id, severity, reason_code, message),
+            )
+        conn.commit()
+        return {"alert_id": aid, "tenant_id": tenant_id, "asset_id": asset_id, "severity": severity, "state": "OPEN", "reason_code": reason_code, "message": message, "assignee": None, "review_note": "", "advisory_only": True}
+
+    def list_alerts(self, tenant_id: str, *, state: str | None = None) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if state:
+                cur.execute("SELECT alert_id, tenant_id, asset_id, severity, state, reason_code, message, assignee, review_note, advisory_only FROM alerts WHERE tenant_id = %s AND state = %s ORDER BY created_at DESC", (tenant_id, state))
+            else:
+                cur.execute("SELECT alert_id, tenant_id, asset_id, severity, state, reason_code, message, assignee, review_note, advisory_only FROM alerts WHERE tenant_id = %s ORDER BY created_at DESC", (tenant_id,))
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def update_alert(self, tenant_id: str, alert_id: str, *, state: str | None = None, assignee: str | None = None, review_note: str | None = None) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT alert_id, tenant_id, asset_id, severity, state, reason_code, message, assignee, review_note, advisory_only FROM alerts WHERE tenant_id = %s AND alert_id = %s", (tenant_id, alert_id))
+            row = cur.fetchone()
+            if not row:
+                return None
+            cols = [d[0] for d in (cur.description or ())]
+            cur_d = dict(zip(cols, row, strict=True))
+            ns = state or cur_d["state"]
+            na = cur_d["assignee"] if assignee is None else assignee
+            nn = cur_d["review_note"] if review_note is None else review_note
+            cur.execute("UPDATE alerts SET state = %s, assignee = %s, review_note = %s, updated_at = NOW() WHERE tenant_id = %s AND alert_id = %s", (ns, na, nn, tenant_id, alert_id))
+        conn.commit()
+        cur_d.update({"state": ns, "assignee": na, "review_note": nn})
+        return cur_d
 
     def close(self) -> None:
         if self._conn is not None:

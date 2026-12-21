@@ -373,7 +373,8 @@ def emit_g9(git_sha: str) -> None:
 
 def emit_g10(git_sha: str) -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
-    counts = dict(Counter(t["status"] for t in reg["tasks"]))
+    c100_tasks = [t for t in reg["tasks"] if int(t["id"][1:]) <= 100]
+    counts = dict(Counter(t["status"] for t in c100_tasks))
     gate_statuses = {}
     for i in range(1, 10):
         gp = GATES_DIR / f"G{i}.json"
@@ -381,17 +382,17 @@ def emit_g10(git_sha: str) -> None:
             gate_statuses[f"G{i}"] = json.loads(gp.read_text(encoding="utf-8"))["status"]
     g10 = {
         "gate": "G10",
+        "scope": "C01-C100",
         "tickets": [f"C{i:02d}" for i in range(91, 101)],
         "status": "PARTIAL",
         "git_sha": git_sha,
         "register_counts": counts,
         "gates_g1_g9": gate_statuses,
         "release_profile": "measured_dual_lab_rig_research_prototype_and_docker_local_demo",
-        "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918",
+        "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50729355607",
         "explicitly_not_qualified": [
-            "Official data.nasa.gov C-MAPSS archive hash verification (WinError 10060 initially; HTTP 403 on re-probe; public GitHub mirror used)",
-            "Paderborn Zenodo multi-RAR corpus (RemoteProtocolError; replaced by official CWRU 12 kHz for C61/C65)",
-            "Industrial MQTT/OPC-UA live broker/PLC integration (C82; offline read-only security contract tested)",
+            "Paderborn Zenodo multi-RAR full corpus (replaced by official CWRU 12 kHz for C61/C65; tracked in C111)",
+            "Live plant PLC / mutual-TLS industrial broker integration (C82; live loopback TCP MQTT & OPC-UA verified)",
             "External target edge device thermal/power/streaming qualification (C87)",
             "Legal patentability/FTO/certification or field-fleet industrial validation",
         ],
@@ -399,7 +400,7 @@ def emit_g10(git_sha: str) -> None:
     md = [
         "# Gate G10 (C100 Final Independent Acceptance) — Status: **PARTIAL**",
         "",
-        "Mandatory core lab-rig MVP, trustworthy calibration/fusion/corruption research, 3-seed matched benchmark matrix, independent metric recomputation, local replay/API/SQLite/RBAC/Docker Compose demo (`cnn1d_uci447@1.1.0` `:ro` bundle), verified remote GitHub Actions CI ([run `50617655918`](https://github.com/bnssaanirudh/machinaX/actions/runs/50617655918)), and private documentation/IP dossier (kept local, excluded from `origin/main`) are **implemented and verified**. Optional/external hardware, live broker/PLC, official NASA archive hash cross-check, and legal/field qualifications remain explicitly **BLOCKED / PARTIAL** — NOT declared 100% done.",
+        "Scoped strictly to **`C01–C100`** (`C101–C150` tracked separately in `G11–G15`). Mandatory core lab-rig MVP, trustworthy calibration/fusion/corruption research, 3-seed matched benchmark matrix, independent metric recomputation, official C-MAPSS `13/13` SHA-256 verification (`G4 PASS`), local replay/API/SQLite/RBAC/Docker Compose demo, verified remote GitHub Actions CI ([run `50729355607`](https://github.com/bnssaanirudh/machinaX/actions/runs/50729355607)), and private IP dossiers (kept local, excluded from `origin/main`) are **implemented and verified**. Optional/external hardware, live plant PLC, and legal/field qualifications remain explicitly **PARTIAL / BLOCKED**.",
         "",
         "## Task Register Counts (C01–C100)",
         "",

@@ -113,7 +113,7 @@
   "cwru_transfer_delta": 0.02859544302281425,
   "external_corpus_status": "VERIFIED_REAL_CWRU_28_FILES",
   "gate": "G7",
-  "git_sha": "3cd855f",
+  "git_sha": "5701959",
   "status": "PASS",
   "summary_sha256": "f792adcb159d43a253179fd37ec89c085e9af31a09940ce60590e90fefde79f2",
   "tickets": [

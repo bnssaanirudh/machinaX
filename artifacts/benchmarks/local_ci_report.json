@@ -17,7 +17,7 @@
       "exit_code": 0,
       "ok": true,
       "stdout_tail": [
-        "Success: no issues found in 85 source files"
+        "Success: no issues found in 86 source files"
       ],
       "stderr_tail": []
     },
@@ -37,7 +37,7 @@
       "stdout_tail": [
         "",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "44 passed, 20 warnings in 68.19s (0:01:08)"
+        "52 passed, 20 warnings in 61.84s (0:01:01)"
       ],
       "stderr_tail": []
     },

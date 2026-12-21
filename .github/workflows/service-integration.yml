@@ -1,0 +1,109 @@
+name: MachinaSense-X Live Service Integration CI
+
+# Separate bounded workflow exercising REAL PostgreSQL/TimescaleDB & Eclipse Mosquitto services (W14).
+# Preserves offline .github/workflows/ci.yml as the fast required CI path.
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  live-services:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      timescaledb:
+        image: timescale/timescaledb:2.17.2-pg16
+        env:
+          POSTGRES_DB: machinasense
+          POSTGRES_USER: machina_ci
+          POSTGRES_PASSWORD: ci-ephemeral-password-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U machina_ci -d machinasense"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      MACHINASENSE_DATABASE_URL: postgresql://machina_ci:ci-ephemeral-password-only@127.0.0.1:5432/machinasense
+      MACHINASENSE_JWT_SECRET: ci-ephemeral-jwt-secret-32bytes-minimum-key!
+      MACHINASENSE_ENV: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime & platform extras
+        run: |
+          pip install uv
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[dev,industrial,platform,ml_extra]"
+      - name: Run live PostgreSQL / TimescaleDB migrations, tenant isolation & API v2 test
+        run: |
+          .venv/bin/python -c "
+          import json, time
+          from fastapi.testclient import TestClient
+          from machinasense.storage.pg_repository import PostgresPlatformRepository
+          from machinasense.serving.platform_api import create_platform_app
+          from machinasense.schemas_v2 import TelemetryEnvelopeV2
+
+          repo = PostgresPlatformRepository()
+          applied = repo.apply_migrations()
+          assert applied == ['001_core.sql', '002_timeseries.sql'], applied
+          # Idempotent second migration pass
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql']
+          repo.create_org('org_a', 'Org A')
+          repo.create_org('org_b', 'Org B')
+          repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
+          repo.upsert_asset('org_b', 'shared_id', 'hydraulic_test_rig', 'Rig B')
+          now_s = time.time()
+          env_a = TelemetryEnvelopeV2(tenant_id='org_a', asset_id='shared_id', sensor_id='PS1', source_protocol='mqtt', acquisition_type='simulated_mqtt', sequence=1, device_time_s=now_s, ingest_time_s=now_s, unit='bar', value=155.0)
+          assert repo.insert_telemetry_idempotent(env_a) is True
+          assert repo.insert_telemetry_idempotent(env_a) is False
+          assert len(repo.query_telemetry('org_b', 'shared_id')) == 0
+          assert len(repo.query_1m_summary('org_a', 'shared_id')) >= 1
+          repo.close()
+
+          app = create_platform_app(environment='production', jwt_secret='ci-ephemeral-jwt-secret-32bytes-minimum-key!', seed_demo_tenant=False)
+          assert app.state.backend_kind == 'postgres'
+          c = TestClient(app)
+          assert c.get('/health').status_code == 200
+          assert c.get('/metrics').status_code == 200
+          app.state.repo.create_user('org_a', 'ci_alice', 'StrongCIPass!1', 'org_admin')
+          tok = c.post('/v2/auth/login', json={'tenant_id':'org_a','username':'ci_alice','password':'StrongCIPass!1'}).json()['access_token']
+          assert c.get('/v2/assets?tenant_id=org_b', headers={'Authorization': f'Bearer {tok}'}).status_code == 403
+          app.state.repo.close()
+          print('LIVE_TIMESCALEDB_API_V2_PASS')
+          "
+      - name: Start isolated Mosquitto broker container & verify live TCP auth + ACL
+        run: |
+          mkdir -p /tmp/mosq_ci
+          docker run --rm -v /tmp/mosq_ci:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader ci-read-pw && mosquitto_passwd -b /out/passwords.txt machina_sim_pub ci-pub-pw && chmod 644 /out/passwords.txt"
+          docker run -d --name mosq-ci -p 127.0.0.1:1883:1883 \
+            -v "$PWD/infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
+            -v "$PWD/infra/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro" \
+            -v "/tmp/mosq_ci/passwords.txt:/mosquitto/config/passwords.txt:ro" \
+            eclipse-mosquitto:2.0.20
+          sleep 2
+          MSX_READ_PW=ci-read-pw .venv/bin/python -c "
+          import json, time
+          import paho.mqtt.publish as pub
+          from machinasense.replay.industrial_gateway import IndustrialGateway
+          from machinasense.replay.mqtt_adapter import MQTTAdapterConfig
+          from machinasense.replay.mqtt_client import ReadOnlyMQTTSubscriber
+
+          gw = IndustrialGateway(max_buffer_per_asset=16, max_clock_skew_s=100.0)
+          cfg = MQTTAdapterConfig(broker_host='127.0.0.1', broker_port=1883, use_tls=False, username='machina_reader', password_env_var='MSX_READ_PW', local_loopback_test=True)
+          sub = ReadOnlyMQTTSubscriber(cfg, gw, tenant_id='ci_org', expected_units={'PS1': 'bar'})
+          sub.start(timeout_s=5.0)
+          assert sub.connected is True, 'Subscriber failed to connect to Mosquitto'
+          payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':1,'device_time_s':time.time(),'unit':'bar','value':158.2})
+          pub.single('machinasense/readonly/rig1', payload=payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_sim_pub','password':'ci-pub-pw'})
+          time.sleep(0.5)
+          assert gw.health()['accepted_total'] == 1, gw.health()
+          sub.stop()
+          print('LIVE_MOSQUITTO_CONTAINER_PASS')
+          "
+          docker rm -f mosq-ci
+          rm -rf /tmp/mosq_ci

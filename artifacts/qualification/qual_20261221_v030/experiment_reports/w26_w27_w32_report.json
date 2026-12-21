@@ -1,0 +1,117 @@
+{
+  "w26_leakage_audit": {
+    "femto_phm2012_sparse": {
+      "errors": [],
+      "ok": true,
+      "splits_checked": [
+        "test",
+        "train",
+        "validation"
+      ]
+    },
+    "negative_control_contaminated": {
+      "actual": {
+        "errors": [
+          "ID_OVERLAP:test&train:1",
+          "FORBIDDEN_LEAKAGE_COLUMNS:stable_flag"
+        ],
+        "ok": false,
+        "splits_checked": [
+          "test",
+          "train"
+        ]
+      },
+      "caught": true,
+      "expected_ok": false
+    },
+    "uci_hydraulic_447": {
+      "errors": [],
+      "ok": true,
+      "split_sha256": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+      "splits_checked": [
+        "cal",
+        "test",
+        "train",
+        "val"
+      ]
+    }
+  },
+  "w27_w32_cmapss_naive_baselines": {
+    "FD001": {
+      "hgbr_beats_all_naive": true,
+      "hist_gbr_reference_rmse": 19.86,
+      "n_test_engines": 100,
+      "naive_const_mean_rul": {
+        "mae": 40.88,
+        "rmse": 52.62
+      },
+      "naive_mean_life_minus_elapsed": {
+        "mae": 32.05,
+        "rmse": 40.2
+      },
+      "naive_median_life_minus_elapsed": {
+        "mae": 31.05,
+        "rmse": 39.85
+      },
+      "rul_file_sha256": "a19c8ec94931949d0485bdc35118206e9c81c4547b422efb9cf86f4ceddbceca",
+      "train_median_life_cycles": 199.0
+    },
+    "FD002": {
+      "hgbr_beats_all_naive": true,
+      "hist_gbr_reference_rmse": 29.87,
+      "n_test_engines": 259,
+      "naive_const_mean_rul": {
+        "mae": 50.86,
+        "rmse": 60.16
+      },
+      "naive_mean_life_minus_elapsed": {
+        "mae": 34.26,
+        "rmse": 41.61
+      },
+      "naive_median_life_minus_elapsed": {
+        "mae": 33.49,
+        "rmse": 41.56
+      },
+      "rul_file_sha256": "c851dd96a6ea6998d3c4a8f834d3c8013aa90e93a6ed950dc826ad0655b2906b",
+      "train_median_life_cycles": 199.0
+    },
+    "FD003": {
+      "hgbr_beats_all_naive": true,
+      "hist_gbr_reference_rmse": 20.9,
+      "n_test_engines": 100,
+      "naive_const_mean_rul": {
+        "mae": 63.27,
+        "rmse": 75.18
+      },
+      "naive_mean_life_minus_elapsed": {
+        "mae": 46.53,
+        "rmse": 56.09
+      },
+      "naive_median_life_minus_elapsed": {
+        "mae": 38.04,
+        "rmse": 48.35
+      },
+      "rul_file_sha256": "df1e0566306b174a2de41c67a3e7a51877889598b78643fc3e5685259091b7cb",
+      "train_median_life_cycles": 220.5
+    },
+    "FD004": {
+      "hgbr_beats_all_naive": true,
+      "hist_gbr_reference_rmse": 30.69,
+      "n_test_engines": 248,
+      "naive_const_mean_rul": {
+        "mae": 60.04,
+        "rmse": 71.83
+      },
+      "naive_mean_life_minus_elapsed": {
+        "mae": 53.16,
+        "rmse": 64.04
+      },
+      "naive_median_life_minus_elapsed": {
+        "mae": 50.48,
+        "rmse": 61.46
+      },
+      "rul_file_sha256": "196b836b85a95ac7fdbbf29c5fdf1657382eafa445644d114ffaaf50dc2975e1",
+      "train_median_life_cycles": 234.0
+    }
+  }
+}
