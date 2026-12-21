@@ -5,8 +5,8 @@
   "starting_local_commit": "d525f98",
   "starting_remote_main_commit": "8017b46",
   "register_counts": {
-    "DONE": 130,
-    "PARTIAL": 19,
+    "DONE": 132,
+    "PARTIAL": 17,
     "BLOCKED": 1,
     "TOTAL": 150
   },
@@ -16,10 +16,10 @@
     "G11": "PARTIAL", "G12": "PARTIAL", "G13": "PASS", "G14": "PARTIAL", "G15": "PARTIAL"
   },
   "qualification_layers": {
-    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean (84 files), Bandit 0 med/high, SBOM 141 components, multi-tenant JWT/RBAC/outbox/twin/CMMS/governance/ONNX tests PASS, React/TS/Vite 8-view frontend verified in headless Chrome E2E",
-    "staging_deployment": "PARTIAL — prod Docker Compose, K8s HPA, Prometheus/Grafana, and staging runbook authored; live PostgreSQL/TimescaleDB/Mosquitto containers pending Docker Desktop startup; external cloud staging intentionally NOT provisioned without owner budget/authorization",
+    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean (86 files), Bandit 0 med/high, SBOM 141 components, 52 offline pytest tests PASS, X.509 OPC-UA & live loopback MQTT, multi-tenant JWT/RBAC/outbox/twin/CMMS/governance/ONNX tests PASS, React/TS/Vite 8-view frontend verified live against FastAPI /v2 in headless Chrome E2E, remote CI 50746356283 PASS on c2f4df6",
+    "staging_deployment": "PARTIAL — live timescale/timescaledb:2.17.2-pg16 & eclipse-mosquitto:2.0.20 containers verified in remote CI run 50746356265 on c2f4df6; prod Docker Compose, K8s HPA, Prometheus/Grafana & staging runbook authored; live pg_dump/pg_restore round-trip, full prod Compose/k8s boot & authorized cloud staging (C139) remain pending",
     "laboratory_experiments": "PASS_WITH_EXPLICIT_SCOPE — real UCI 447 (3-seed matrix + XGBoost/Transformer/InceptionTime/SSL/adaptive ablations), official SHA-256 verified NASA C-MAPSS FD001-4 (13/13 EXACT_BYTE_MATCH + causal early warning), CWRU 12 kHz (LOLO/LODO + transfer + spectral RF), sparse FEMTO-ST/PRONOSTIA (55 real CSVs), synthetic AI4I 2020 (never pooled). Full Paderborn/XJTU-SY/IMS multi-GB downloads deferred.",
-    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (honestly labeled host_or_emulation); no Raspberry Pi ARM64, Jetson, Linux IPC, or physical PLC attached; 24-hour soak NOT executed (3.609s / 2,000-event local soak only)",
+    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (honestly labeled host_or_emulation); no Raspberry Pi ARM64, Jetson, Linux IPC, or physical PLC attached; 24-hour soak NOT executed (60.0s / 5,863-event preflight + 3.609s / 2,000-event local soak only)",
     "real_industrial_field_operations": "NOT_QUALIFIED — no live plant deployment, no safety certification, no external fleet validation, no legal patentability/FTO assertion"
   },
   "confidential_ip_excluded_from_public_main": [

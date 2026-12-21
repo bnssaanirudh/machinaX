@@ -2476,7 +2476,7 @@
         "C101"
       ],
       "priority": "P1",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "src/machinasense/replay/mqtt_client.py",
         "infra/mosquitto/mosquitto.conf",
@@ -2486,11 +2486,14 @@
       "checks": [
         "Real TCP loopback MQTT 3.1.1 broker test PASS (auth, reconnect, dup, NaN, topic, bad pw)"
       ],
-      "evidence": [],
-      "limitations": [
-        "Docker Mosquitto container live run pending Docker Desktop startup"
+      "evidence": [
+        "Remote GitHub Actions Live Service Integration CI run 50746356265 (c2f4df6): eclipse-mosquitto:2.0.20 live TCP auth + ACL + ReadOnlyMQTTSubscriber -> IndustrialGateway PASS (accepted_total == 1)",
+        "Local real TCP loopback paho-mqtt 2.2.0 auth, bad-password reject, duplicate, NaN, unexpected topic, reconnect & forbidden publish() PASS"
       ],
-      "commit": ""
+      "limitations": [
+        "Simulated MQTT publisher only \u2014 NOT physical PLC or plant broker validation (C82 remains PARTIAL)"
+      ],
+      "commit": "c2f4df6"
     },
     {
       "id": "C104",
@@ -3113,11 +3116,13 @@
       "checks": [
         "SQLite WAL parity + backup_to() verified live; parameterized psycopg v3 PostgresPlatformRepository & SQL migrations unit-tested via fake cursor"
       ],
-      "evidence": [],
-      "limitations": [
-        "Live PostgreSQL container execution test pending Docker Desktop startup"
+      "evidence": [
+        "Remote GitHub Actions Live Service Integration CI run 50746356265 (c2f4df6): timescale/timescaledb:2.17.2-pg16 live idempotent migrations (001_core.sql, 002_timeseries.sql), insert_telemetry_idempotent True->False, tenant isolation & authenticated /v2 API (backend_kind == postgres) PASS"
       ],
-      "commit": ""
+      "limitations": [
+        "Live pg_dump/pg_restore round-trip against PostgreSQL container not yet exercised in CI"
+      ],
+      "commit": "c2f4df6"
     },
     {
       "id": "C132",
@@ -3127,18 +3132,20 @@
         "C131"
       ],
       "priority": "P1",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "migrations/postgres/002_timeseries.sql"
       ],
       "checks": [
         "Portable 1m summary view + guarded TimescaleDB compression & 90d retention DDL"
       ],
-      "evidence": [],
-      "limitations": [
-        "Live TimescaleDB container test pending Docker Desktop startup"
+      "evidence": [
+        "Remote GitHub Actions Live Service Integration CI run 50746356265 (c2f4df6): timescale/timescaledb:2.17.2-pg16 executed 002_timeseries.sql hypertable/compression/retention DDL, insert_telemetry_idempotent True->False & telemetry_1m_summary view query PASS"
       ],
-      "commit": ""
+      "limitations": [
+        "Minute-bucket aggregation & DDL tested on small CI dataset; large-scale multi-million-row compression benchmark not yet run"
+      ],
+      "commit": "c2f4df6"
     },
     {
       "id": "C133",
@@ -3311,11 +3318,13 @@
       "checks": [
         "Platform integration tests PASS, Bandit=0, SBOM=141, Prometheus live"
       ],
-      "evidence": [],
-      "limitations": [
-        "Live PG/TimescaleDB container & authorized cloud staging pending"
+      "evidence": [
+        "Remote GitHub Actions CI run 50746356283 (c2f4df6) & Live Service Integration CI run 50746356265 (c2f4df6) both completed / success"
       ],
-      "commit": ""
+      "limitations": [
+        "Live pg_dump/pg_restore round-trip, full prod Compose/k8s boot & authorized cloud staging (C139) pending"
+      ],
+      "commit": "c2f4df6"
     },
     {
       "id": "C141",
