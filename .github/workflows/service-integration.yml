@@ -85,7 +85,19 @@ jobs:
             -v "$PWD/infra/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro" \
             -v "/tmp/mosq_ci/passwords.txt:/mosquitto/config/passwords.txt:ro" \
             eclipse-mosquitto:2.0.20
-          sleep 2
+          trap 'docker logs mosq-ci 2>&1 | tail -n 30; docker rm -f mosq-ci >/dev/null 2>&1 || true; rm -rf /tmp/mosq_ci' EXIT
+          .venv/bin/python -c "
+          import socket, time
+          deadline = time.monotonic() + 10.0
+          while time.monotonic() < deadline:
+              try:
+                  with socket.create_connection(('127.0.0.1', 1883), timeout=1.0):
+                      break
+              except OSError:
+                  time.sleep(0.25)
+          else:
+              raise RuntimeError('Mosquitto port 127.0.0.1:1883 did not become reachable')
+          "
           MSX_READ_PW=ci-read-pw .venv/bin/python -c "
           import json, time
           import paho.mqtt.publish as pub
@@ -97,13 +109,14 @@ jobs:
           cfg = MQTTAdapterConfig(broker_host='127.0.0.1', broker_port=1883, use_tls=False, username='machina_reader', password_env_var='MSX_READ_PW', local_loopback_test=True)
           sub = ReadOnlyMQTTSubscriber(cfg, gw, tenant_id='ci_org', expected_units={'PS1': 'bar'})
           sub.start(timeout_s=5.0)
-          assert sub.connected is True, 'Subscriber failed to connect to Mosquitto'
+          assert sub.connected is True, f'Subscriber failed to connect: {sub.last_error}'
+          time.sleep(0.3)
           payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':1,'device_time_s':time.time(),'unit':'bar','value':158.2})
           pub.single('machinasense/readonly/rig1', payload=payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_sim_pub','password':'ci-pub-pw'})
-          time.sleep(0.5)
-          assert gw.health()['accepted_total'] == 1, gw.health()
+          deadline = time.monotonic() + 5.0
+          while gw.health()['accepted_total'] < 1 and time.monotonic() < deadline:
+              time.sleep(0.1)
+          assert gw.health()['accepted_total'] == 1, f'health={gw.health()} malformed={sub.malformed_count} err={sub.last_error}'
           sub.stop()
           print('LIVE_MOSQUITTO_CONTAINER_PASS')
           "
-          docker rm -f mosq-ci
-          rm -rf /tmp/mosq_ci
