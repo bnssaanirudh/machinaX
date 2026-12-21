@@ -2179,7 +2179,7 @@
         "G9 cleanly separates local/container vs blocked MQTT/device/site"
       ],
       "limitations": [
-        "C82 live MQTT/OPC-UA broker/PLC and C87 external edge target device remain BLOCKED"
+        "C82 live plant PLC/Mosquitto container and C87 external edge target device remain open"
       ],
       "commit": ""
     },
@@ -2419,14 +2419,14 @@
         "docs/task_register.json"
       ],
       "checks": [
-        "94 DONE, 4 PARTIAL (C36, C42, C90, C100), 2 BLOCKED (C82, C87); 7/10 gates PASS (G1-G3, G5-G8)",
-        "Remote GitHub Actions CI run 50617655918 PASS (all 11 steps on ubuntu-latest); local CI parity 6/6 PASS"
+        "130 DONE, 19 PARTIAL, 1 BLOCKED across C01-C150; 9/15 gates PASS (G1-G8, G13)",
+        "Remote GitHub Actions CI run 50639603615 PASS (all 13/13 steps incl. Python extras, evidence check, Docker build & React Vite build)"
       ],
       "evidence": [
         "Round 5: remote CI green (incl. offline Stage I verify_evidence & docker build), strict MQTT dt/seq bool checks, cache-optimized Dockerfile, real-cycle UCI 447 smoke script verified"
       ],
       "limitations": [
-        "Only C82 (live MQTT/OPC-UA broker/PLC), C87 (external edge device), and C36/C42 (official data.nasa.gov HTTP 403 hash cross-check) prevent declaring 100% completion"
+        "C36/C42/G4 resolved (official NASA 13/13 SHA-256 verified); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), Docker daemon for live PG/Mosquitto (C103/C131/C132/C138), full multi-GB bearing corpora (C111-C114), and authorized cloud staging (C139)"
       ],
       "commit": ""
     },
@@ -2792,16 +2792,20 @@
       "status": "DONE",
       "files": [
         "src/machinasense/models/adaptive_reliability.py",
-        "scripts/run_phase12_research.py"
+        "scripts/run_phase12_research.py",
+        "scripts/run_c117_v2_ablation.py",
+        "tests/unit/test_round6_hardening.py"
       ],
       "checks": [
-        "3-seed ablations (2,559 params): clean full 0.4595 vs no_context 0.4545; SHIFTED no_context 0.3552 vs full 0.2522 (+0.1030 honest negative finding); all-missing UNKNOWN verified"
+        "v1 (2,559 params): clean full 0.4595 vs no_context 0.4545; SHIFTED no_context 0.3552 vs full 0.2522 (+0.1030 honest negative finding)",
+        "v2 (10,247 params, clamped median/IQR context + dilated conv): eliminated shift penalty (full clean 0.4908 / shifted 0.2999 vs no_context 0.4896 / 0.2982)"
       ],
       "evidence": [
-        "artifacts/runs/phase12_research/phase12_summary.json"
+        "artifacts/runs/phase12_research/phase12_summary.json",
+        "artifacts/runs/phase12_research/c117_v2_ablation.json"
       ],
       "limitations": [
-        "Underfit at 2,559 params; raw context corrupted by noise/dropout"
+        "Still trails larger fusion_quality_gated_v1.3 (0.8021) and classical LR (0.8737) at 10K params / 12 epochs"
       ],
       "commit": ""
     },
@@ -3082,11 +3086,12 @@
         "artifacts/ui_screenshots/fleet_overview.png"
       ],
       "checks": [
-        "Headless Chrome E2E: 8/8 tabs, 0 overflow, 0 console errors; caught & fixed backticks + RUL ComposedChart"
+        "Chrome E2E: 8/8 tabs, 0 overflow, 0 console errors; caught & fixed backticks + RUL ComposedChart",
+        "Round 6: added live /v2/auth/login modal & manual chunk splitting (app bundle 592.7kB -> 26.16kB / 7.66kB gzip; tsc+vite build exit 0)"
       ],
       "evidence": [],
       "limitations": [
-        "Vite >500kB chunk warning; offline artifact fallback when unauthenticated against /v2"
+        "recharts third-party vendor chunk remains 554.7kB; offline artifact fallback when unauthenticated against /v2"
       ],
       "commit": ""
     },
@@ -3101,10 +3106,12 @@
       "status": "PARTIAL",
       "files": [
         "migrations/postgres/001_core.sql",
-        "src/machinasense/storage/repository.py"
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "tests/unit/test_round6_hardening.py"
       ],
       "checks": [
-        "SQLite WAL parity + backup_to() verified live; versioned PG SQL schema authored"
+        "SQLite WAL parity + backup_to() verified live; parameterized psycopg v3 PostgresPlatformRepository & SQL migrations unit-tested via fake cursor"
       ],
       "evidence": [],
       "limitations": [

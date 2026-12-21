@@ -18,3 +18,7 @@ All runs are CPU-only (Windows 11 Build `26300`, 12 logical CPUs, 15.65 GiB RAM,
 
 ## 4. Hardware Qualification (`C107`)
 - Host Windows x86_64 (`measurement_class="host_or_emulation"`): p50 `2.66 ms`, p95 `4.15 ms`, p99 `4.61 ms` (under concurrent build load). ARM64 Raspberry Pi / Jetson / Linux IPC remain pending physical hardware.
+
+## 5. `AdaptiveSensorReliabilityFusionV2` (`C117_v2`, 3 seeds, 12 epochs, UCI 447)
+- `v2_full_robust_context` (`10,247` params): clean **`0.4908 ± 0.0183`**, shifted (`6`-drop + `0.5` noise) **`0.2999 ± 0.0288`** (eliminates v1 raw-context `-0.1030` shift penalty; v1 `full_6signal` shifted was `0.2522`).
+- `v2_no_context` (`10,247` params): clean `0.4896 ± 0.0175`, shifted `0.2982 ± 0.0125`.

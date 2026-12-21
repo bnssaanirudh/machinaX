@@ -1,7 +1,12 @@
 # Changelog — MachinaSense-X
 
-## 0.2.0 (2026-12-20) — Phases XI–XV Industrial Intelligence Platform Candidate
+## 0.2.0 (2026-12-20 / 2026-12-21) — Phases XI–XV Industrial Intelligence Platform Candidate
 
+- **Round 6 Hardening (2026-12-21):**
+  - Added parameterized `psycopg` v3 `PostgresPlatformRepository` (`src/machinasense/storage/pg_repository.py`) with migrations & `pg_dump`/`pg_restore` helpers + static infra YAML/Kubernetes validation (`tests/unit/test_round6_hardening.py`).
+  - Added `AdaptiveSensorReliabilityFusionV2` (clamped median/IQR robust context + dilated conv, `10,247` params): 3-seed UCI 447 eliminated v1's `-0.1030` shift penalty (`v2_full_robust_context` clean `0.4908`, shifted `0.2999` vs `v2_no_context` `0.4896` / `0.2982`).
+  - Upgraded React frontend (`frontend/src/App.tsx`, `frontend/vite.config.ts`) with live `/v2/auth/login` modal (zero hardcoded passwords, graceful offline fallback) and manual chunk splitting (app chunk `592.7 kB → 26.16 kB`, `7.66 kB` gzip).
+  - Reconciled stale `C90`/`C100` limitation text (official NASA `13/13` SHA-256 verification resolved `C36`/`C42`/`G4`).
 - **Phase XI (C101–C110, Gate G11 PARTIAL):** Repository audit (`AUDIT_V2_C101.md`); **official NASA C-MAPSS `13/13` `EXACT_BYTE_MATCH` SHA-256 verification** (resolves **`C36`, `C42`, `G4 PASS`**); real TCP `paho-mqtt` subscriber + loopback broker test & Mosquitto Compose config; real TCP `asyncua` strictly read-only OPC-UA adapter + loopback server test; `TelemetryEnvelopeV2` schema; multi-tenant `IndustrialGateway`; `hw_qualify.py` (`host_or_emulation`); 2,000-event multi-asset soak (`+4.22 MB` RSS, `2000/2000` DB chain OK; 24h soak pending).
 - **Phase XII (C111–C120, Gate G12 PARTIAL):** Bearing-disjoint adapters (Paderborn, XJTU-SY, real sparse FEMTO-ST/PRONOSTIA `55` CSVs, IMS); 3-seed UCI 447 **`xgboost` `0.8365`**, **`compact_transformer_1d` `0.6615`**, **`inception_time_1d` `0.5487`**; train-only **`PatchMAE1D` SSL frozen probe `0.6471`**; 6-signal `AdaptiveSensorReliabilityFusion` ablations (honest negative finding: context hurt shifted F1 `-0.1030`); CWRU LOLO/LODO; genuine causal C-MAPSS early-warning (`100%` detect, `31–39` cycle median lead, `0.0033–0.0073` FA/healthy cycle).
 - **Phase XIII (C121–C130, Gate G13 PASS):** React 18 + TypeScript + Vite + Recharts 8-view fleet frontend (`frontend/`); Streamlit preserved; headless Chrome E2E verified (`0` console errors, `0` overflow, 2 visual defects caught & fixed, screenshots in `artifacts/ui_screenshots/`).

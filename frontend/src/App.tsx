@@ -7,7 +7,7 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { AlertItem, AssetItem, OFFLINE_CMAPSS, OFFLINE_VERIFIED_MODELS } from './api/client';
+import { AlertItem, AssetItem, OFFLINE_CMAPSS, OFFLINE_VERIFIED_MODELS, tryFetchJSON } from './api/client';
 
 type Tab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin';
 
@@ -64,6 +64,32 @@ export default function App() {
   const [twinDrop, setTwinDrop] = useState<number>(0.15);
   const [activeModel, setActiveModel] = useState<string>('cnn1d_uci447@1.1.0');
   const [orgFilter, setOrgFilter] = useState<string>('demo_org');
+  const [jwtToken, setJwtToken] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState<boolean>(false);
+  const [loginUser, setLoginUser] = useState<string>('demo_admin');
+  const [loginPass, setLoginPass] = useState<string>('');
+  const [authStatus, setAuthStatus] = useState<string>('Offline Verified Artifacts + Sim Demo');
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await tryFetchJSON<{ access_token: string; user: { tenant_id: string; username: string } }>('/v2/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tenant_id: orgFilter, username: loginUser, password: loginPass }),
+    });
+    if (res?.access_token) {
+      setJwtToken(res.access_token);
+      setAuthStatus(`Authenticated: ${res.user.username} (${res.user.tenant_id})`);
+      setLoginOpen(false);
+      setLoginPass('');
+      const liveAlerts = await tryFetchJSON<{ alerts: AlertItem[] }>('/v2/alerts', {
+        headers: { Authorization: `Bearer ${res.access_token}` },
+      });
+      if (liveAlerts?.alerts?.length) setAlerts(liveAlerts.alerts);
+    } else {
+      setAuthStatus('Backend /v2 unreachable or invalid credentials — staying in offline demo mode');
+    }
+  };
 
   const sensorData = useMemo(() => buildSeries(rangePts), [rangePts]);
   const rulData = useMemo(() => buildRulSeries(), []);
@@ -117,7 +143,15 @@ export default function App() {
         <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid var(--border)', fontSize: 11, color: 'var(--muted)' }}>
           <div><strong>Actuation:</strong> Disabled</div>
           <div><strong>Tenant:</strong> <span className="mono">{orgFilter}</span></div>
-          <div><strong>UI Mode:</strong> Verified Artifacts + Sim Demo</div>
+          <div><strong>Mode:</strong> {authStatus}</div>
+          <button
+            type="button"
+            className="btn"
+            style={{ width: '100%', marginTop: 8 }}
+            onClick={() => { if (jwtToken) { setJwtToken(null); setAuthStatus('Offline Verified Artifacts + Sim Demo'); } else { setLoginOpen(true); } }}
+          >
+            {jwtToken ? 'Sign Out (/v2)' : 'Connect /v2 API'}
+          </button>
         </div>
       </aside>
 
@@ -127,8 +161,21 @@ export default function App() {
             <AlertTriangle size={15} aria-hidden="true" />
             Operator advisory only (<code>actuation_enabled=false</code>). Cycle-end hydraulic diagnosis is NOT early warning. Simulated fleet telemetry is explicitly badged.
           </div>
-          <span className="badge ok">API v0.2.0 · Read-Only</span>
+          <span className={`badge ${jwtToken ? 'ok' : 'sim'}`}>{jwtToken ? 'Live /v2 JWT Session' : 'API v0.2.0 · Offline Artifacts'}</span>
         </div>
+
+        {loginOpen && (
+          <form className="card" onSubmit={handleLogin} style={{ marginBottom: 16 }}>
+            <h3 style={{ marginTop: 0 }}>Connect to Multi-Tenant <code>/v2/auth/login</code></h3>
+            <div className="controls-row">
+              <input aria-label="Username" placeholder="username" value={loginUser} onChange={(e) => setLoginUser(e.target.value)} required />
+              <input aria-label="Password" type="password" placeholder="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} required />
+              <button type="submit" className="btn primary">Sign In</button>
+              <button type="button" className="btn" onClick={() => setLoginOpen(false)}>Cancel</button>
+            </div>
+            <p className="kpi-sub" style={{ margin: 0 }}>Zero hardcoded passwords. Uses env-configured <code>MACHINASENSE_DEMO_PASSWORD</code> on the server.</p>
+          </form>
+        )}
 
         {tab === 'fleet' && (
           <>
