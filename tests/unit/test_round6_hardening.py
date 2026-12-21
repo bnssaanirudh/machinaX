@@ -74,6 +74,8 @@ def test_postgres_repository_migrations_and_tenant_scoping() -> None:
     assert "pg_dump" in PostgresPlatformRepository.pg_dump_command(dsn="postgresql://u:p@h/db")[0]
     assert "$MACHINASENSE" not in " ".join(PostgresPlatformRepository.pg_dump_command(dsn="postgresql://u:p@h/db"))
     assert "pg_restore" in PostgresPlatformRepository.pg_restore_command(dsn="postgresql://u:p@h/db")[0]
+    assert "--clean" in PostgresPlatformRepository.pg_restore_command(dsn="postgresql://u:p@h/db")
+    assert "--clean" not in PostgresPlatformRepository.pg_restore_command(dsn="postgresql://u:p@h/db", clean=False)
     import pytest
     with pytest.raises(RuntimeError, match="Production environment requires MACHINASENSE_DATABASE_URL"):
         PostgresPlatformRepository.select_backend(environment="production", dsn="")

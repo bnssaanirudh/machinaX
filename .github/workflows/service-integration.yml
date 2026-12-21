@@ -76,6 +76,35 @@ jobs:
           app.state.repo.close()
           print('LIVE_TIMESCALEDB_API_V2_PASS')
           "
+      - name: Run live TimescaleDB pg_dump/pg_restore round-trip (C131)
+        run: |
+          mkdir -p /tmp/pg_bak
+          trap 'rm -rf /tmp/pg_bak' EXIT
+          DUMP_CMD=$(.venv/bin/python -c "import shlex; from machinasense.storage.pg_repository import PostgresPlatformRepository; print(shlex.join(PostgresPlatformRepository.pg_dump_command('/bak/msx.dump')))")
+          RESTORE_DSN="postgresql://machina_ci:ci-ephemeral-password-only@127.0.0.1:5432/machinasense_restore"
+          RESTORE_CMD=$(.venv/bin/python -c "import shlex; from machinasense.storage.pg_repository import PostgresPlatformRepository; print(shlex.join(PostgresPlatformRepository.pg_restore_command('/bak/msx.dump', dsn='$RESTORE_DSN', clean=False)))")
+          echo "Running pg_dump via PostgresPlatformRepository.pg_dump_command()"
+          docker run --rm --network host -u "$(id -u):$(id -g)" -v /tmp/pg_bak:/bak timescale/timescaledb:2.17.2-pg16 sh -c "$DUMP_CMD"
+          test -s /tmp/pg_bak/msx.dump
+          echo "Backup bytes: $(wc -c < /tmp/pg_bak/msx.dump)"
+          docker run --rm --network host timescale/timescaledb:2.17.2-pg16 psql "$MACHINASENSE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE machinasense_restore;"
+          docker run --rm --network host timescale/timescaledb:2.17.2-pg16 psql "$RESTORE_DSN" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS timescaledb; SELECT timescaledb_pre_restore();"
+          echo "Running pg_restore via PostgresPlatformRepository.pg_restore_command()"
+          docker run --rm --network host -u "$(id -u):$(id -g)" -v /tmp/pg_bak:/bak timescale/timescaledb:2.17.2-pg16 sh -c "$RESTORE_CMD"
+          docker run --rm --network host timescale/timescaledb:2.17.2-pg16 psql "$RESTORE_DSN" -v ON_ERROR_STOP=1 -c "SELECT timescaledb_post_restore();"
+          RESTORE_DSN="$RESTORE_DSN" .venv/bin/python -c "
+          import os
+          from machinasense.storage.pg_repository import PostgresPlatformRepository
+          r = PostgresPlatformRepository(dsn=os.environ['RESTORE_DSN'])
+          pts_a = r.query_telemetry('org_a', 'shared_id')
+          assert len(pts_a) == 1 and abs(pts_a[0]['value'] - 155.0) < 1e-9, pts_a
+          assert len(r.query_telemetry('org_b', 'shared_id')) == 0
+          assert len(r.list_users('org_a')) == 1
+          assert len(r.query_1m_summary('org_a', 'shared_id')) >= 1
+          r.close()
+          print('LIVE_TIMESCALE_BACKUP_RESTORE_PASS')
+          "
+
       - name: Start isolated Mosquitto broker container & verify live TCP auth + ACL
         run: |
           mkdir -p /tmp/mosq_ci
@@ -100,17 +129,39 @@ jobs:
           "
           MSX_READ_PW=ci-read-pw .venv/bin/python -c "
           import json, time
+          import paho.mqtt.client as mqtt
           import paho.mqtt.publish as pub
           from machinasense.replay.industrial_gateway import IndustrialGateway
           from machinasense.replay.mqtt_adapter import MQTTAdapterConfig
           from machinasense.replay.mqtt_client import ReadOnlyMQTTSubscriber
 
+          # Negative test 1: anonymous client must be rejected (CONNACK != 0)
+          anon_rc = []
+          anon = mqtt.Client(callback_api_version=mqtt.CallbackAPIVersion.VERSION2, client_id='anon-test')
+          anon.on_connect = lambda _c, _u, _f, rc, _p=None: anon_rc.append(getattr(rc, 'value', rc))
+          anon.connect('127.0.0.1', 1883, keepalive=10)
+          anon.loop_start()
+          t_end = time.monotonic() + 3.0
+          while not anon_rc and time.monotonic() < t_end:
+              time.sleep(0.05)
+          anon.loop_stop()
+          anon.disconnect()
+          assert anon_rc and anon_rc[0] != 0, f'Anonymous MQTT connect was not rejected: {anon_rc}'
+
+          # Positive test: authenticated read-only subscriber receives from sim publisher
           gw = IndustrialGateway(max_buffer_per_asset=16, max_clock_skew_s=100.0)
           cfg = MQTTAdapterConfig(broker_host='127.0.0.1', broker_port=1883, use_tls=False, username='machina_reader', password_env_var='MSX_READ_PW', local_loopback_test=True)
           sub = ReadOnlyMQTTSubscriber(cfg, gw, tenant_id='ci_org', expected_units={'PS1': 'bar'})
           sub.start(timeout_s=5.0)
           assert sub.connected is True, f'Subscriber failed to connect: {sub.last_error}'
           time.sleep(0.3)
+
+          # Negative test 2: ACL forbids machina_reader from publishing (seq=99 must NOT arrive)
+          bad_payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':99,'device_time_s':time.time(),'unit':'bar','value':999.0})
+          pub.single('machinasense/readonly/rig1', payload=bad_payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_reader','password':'ci-read-pw'})
+          time.sleep(0.4)
+          assert gw.health()['accepted_total'] == 0, f'ACL breach! machina_reader publish arrived: {gw.health()}'
+
           payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':1,'device_time_s':time.time(),'unit':'bar','value':158.2})
           pub.single('machinasense/readonly/rig1', payload=payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_sim_pub','password':'ci-pub-pw'})
           deadline = time.monotonic() + 5.0
@@ -120,3 +171,10 @@ jobs:
           sub.stop()
           print('LIVE_MOSQUITTO_CONTAINER_PASS')
           "
+
+      - name: Validate production Docker Compose config (C138)
+        env:
+          POSTGRES_PASSWORD: ci-ephemeral-pg-password
+          MACHINASENSE_JWT_SECRET: ci-ephemeral-jwt-secret-32bytes-minimum-key!
+          GRAFANA_ADMIN_PASSWORD: ci-ephemeral-grafana-password
+        run: docker compose -f infra/docker-compose.prod.yml config --quiet && echo "PROD_COMPOSE_CONFIG_VALID"

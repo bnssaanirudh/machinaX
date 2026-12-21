@@ -2,7 +2,7 @@
 # Secrets MUST be injected via environment variables / external secret manager (NEVER commit values).
 services:
   postgres:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:2.17.2-pg16
     environment:
       POSTGRES_DB: machinasense
       POSTGRES_USER: ${POSTGRES_USER:-machina}
@@ -31,13 +31,26 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
   mosquitto:
     image: eclipse-mosquitto:2.0.20
+    ports:
+      - "127.0.0.1:1883:1883"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+      - ${MOSQUITTO_PASSWORDS_FILE:-./mosquitto/passwords.txt}:/mosquitto/config/passwords.txt:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep mosquitto >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 
   prometheus:

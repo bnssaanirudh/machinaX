@@ -131,12 +131,26 @@ class PostgresPlatformRepository:
         return ["pg_dump", "--format=custom", f"--dbname={resolved}", f"--file={out_file}"]
 
     @staticmethod
-    def pg_restore_command(dump_file: str = "backup.dump", *, dsn: str | None = None, db_url_env: str = "MACHINASENSE_DATABASE_URL") -> list[str]:
-        """Build safe argv list for subprocess.run(..., shell=False) expanding env var safely (no literal $VAR)."""
+    def pg_restore_command(
+        dump_file: str = "backup.dump",
+        *,
+        dsn: str | None = None,
+        db_url_env: str = "MACHINASENSE_DATABASE_URL",
+        clean: bool = True,
+    ) -> list[str]:
+        """Build safe argv list for subprocess.run(..., shell=False) expanding env var safely (no literal $VAR).
+
+        Set ``clean=False`` when restoring into a freshly created TimescaleDB database wrapped by
+        ``timescaledb_pre_restore()`` / ``timescaledb_post_restore()``.
+        """
         resolved = dsn if dsn is not None else os.environ.get(db_url_env, "")
         if not resolved:
             raise ValueError(f"Missing PostgreSQL DSN (env {db_url_env} unset)")
-        return ["pg_restore", "--clean", "--if-exists", f"--dbname={resolved}", dump_file]
+        args = ["pg_restore"]
+        if clean:
+            args.extend(["--clean", "--if-exists"])
+        args.extend([f"--dbname={resolved}", dump_file])
+        return args
 
     @staticmethod
     def select_backend(*, environment: str = "local", db_path: Path | str = "artifacts/platform.db", dsn: str | None = None) -> tuple[str, Any]:
