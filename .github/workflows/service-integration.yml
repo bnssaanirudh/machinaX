@@ -172,9 +172,78 @@ jobs:
           print('LIVE_MOSQUITTO_CONTAINER_PASS')
           "
 
-      - name: Validate production Docker Compose config (C138)
+      - name: Validate & boot full 5-service production Docker Compose stack (F02/F03/C138)
         env:
+          POSTGRES_USER: machina
           POSTGRES_PASSWORD: ci-ephemeral-pg-password
           MACHINASENSE_JWT_SECRET: ci-ephemeral-jwt-secret-32bytes-minimum-key!
+          MACHINASENSE_SEED_DEMO: "1"
+          MACHINASENSE_DEMO_PASSWORD: ci-ephemeral-admin-password-1!
           GRAFANA_ADMIN_PASSWORD: ci-ephemeral-grafana-password
-        run: docker compose -f infra/docker-compose.prod.yml config --quiet && echo "PROD_COMPOSE_CONFIG_VALID"
+          MOSQUITTO_PASSWORDS_FILE: /tmp/mosq_prod/passwords.txt
+        run: |
+          mkdir -p /tmp/mosq_prod
+          docker run --rm -v /tmp/mosq_prod:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader ci-read-pw && mosquitto_passwd -b /out/passwords.txt machina_sim_pub ci-pub-pw && chmod 644 /out/passwords.txt"
+          docker compose -f infra/docker-compose.prod.yml config --quiet
+          echo "PROD_COMPOSE_CONFIG_VALID"
+          cleanup() {
+            rc=$?
+            if [ "$rc" -ne 0 ]; then
+              docker compose -f infra/docker-compose.prod.yml ps || true
+              docker compose -f infra/docker-compose.prod.yml logs --tail=40 api postgres mosquitto prometheus grafana || true
+            fi
+            docker compose -f infra/docker-compose.prod.yml down -v --remove-orphans || true
+            rm -rf /tmp/mosq_prod
+          }
+          trap cleanup EXIT
+          docker compose -f infra/docker-compose.prod.yml up -d --build --wait --wait-timeout 180
+          docker compose -f infra/docker-compose.prod.yml ps
+          .venv/bin/python -c "
+          import json, time, urllib.request
+          def get_json(url, hdrs=None):
+              req = urllib.request.Request(url, headers=hdrs or {})
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  return json.loads(r.read().decode())
+          def post_json(url, body, hdrs=None):
+              h = {'Content-Type': 'application/json'}
+              if hdrs:
+                  h.update(hdrs)
+              req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=h, method='POST')
+              with urllib.request.urlopen(req, timeout=10) as r:
+                  return json.loads(r.read().decode())
+          ready = get_json('http://127.0.0.1:8000/ready')
+          assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
+          health = get_json('http://127.0.0.1:8000/health')
+          assert health['version'] == '0.3.0-rc1' and health['actuation_enabled'] is False, health
+          tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
+          hdr = {'Authorization': f'Bearer {tok}'}
+          now_s = time.time()
+          post_json('http://127.0.0.1:8000/v2/telemetry', {'tenant_id': 'demo_org', 'asset_id': 'hyd_rig_01', 'sensor_id': 'PS1', 'source_protocol': 'json', 'acquisition_type': 'synthetic_fixture', 'sequence': 777001, 'device_time_s': now_s, 'ingest_time_s': now_s, 'unit': 'bar', 'value': 161.25}, hdr)
+          metrics = urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=10).read().decode()
+          assert 'machinasense_v2_requests_total' in metrics
+          graf = get_json('http://127.0.0.1:3000/api/health')
+          assert graf.get('database') == 'ok', graf
+          # Wait for one Prometheus scrape
+          prom_ok = False
+          for _ in range(12):
+              t = get_json('http://127.0.0.1:9090/api/v1/targets')
+              active = t.get('data', {}).get('activeTargets', [])
+              if any(x.get('health') == 'up' for x in active):
+                  prom_ok = True
+                  break
+              time.sleep(2.5)
+          assert prom_ok, f'Prometheus did not scrape api:8000 UP: {t}'
+          print('FULL_5_SERVICE_STACK_PRE_RESTART_PASS')
+          "
+          # Restart API container and verify Postgres persistence survives restart
+          docker compose -f infra/docker-compose.prod.yml restart api
+          docker compose -f infra/docker-compose.prod.yml up -d --wait --wait-timeout 90 api
+          .venv/bin/python -c "
+          import json, urllib.request
+          req = urllib.request.Request('http://127.0.0.1:8000/v2/auth/login', data=json.dumps({'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'}).encode(), headers={'Content-Type': 'application/json'}, method='POST')
+          tok = json.loads(urllib.request.urlopen(req, timeout=10).read().decode())['access_token']
+          req2 = urllib.request.Request('http://127.0.0.1:8000/v2/telemetry?asset_id=hyd_rig_01&sensor_id=PS1&limit=100', headers={'Authorization': f'Bearer {tok}'})
+          rows = json.loads(urllib.request.urlopen(req2, timeout=10).read().decode())['points']
+          assert any(r['sequence'] == 777001 and abs(r['value'] - 161.25) < 1e-9 for r in rows), rows[:5]
+          print('FULL_5_SERVICE_API_RESTART_PERSISTENCE_PASS')
+          "

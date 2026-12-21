@@ -1,0 +1,700 @@
+{
+  "ticket": "F07_F11_F12_F13_C111_paderborn_9bearing",
+  "dataset_id": "paderborn_bearing_9_real_damage_subset",
+  "source_url": "https://zenodo.org/records/15845309",
+  "license": "CC-BY-4.0",
+  "acquisition_type": "real_lab_rig",
+  "subset_completeness": "9/31 Zenodo bearings (3 healthy, 3 real outer-ring, 3 real inner-ring; NO artificial damage)",
+  "split_spec": {
+    "train": [
+      "K001",
+      "KA04",
+      "KI04"
+    ],
+    "val": [
+      "K002",
+      "KA15",
+      "KI14"
+    ],
+    "test": [
+      "K004",
+      "KA16",
+      "KI16"
+    ]
+  },
+  "bearing_disjoint_verified": true,
+  "class_names": [
+    "healthy",
+    "outer_real",
+    "inner_real"
+  ],
+  "n_samples_total": 720,
+  "n_samples_by_split": {
+    "train": 240,
+    "val": 240,
+    "test": 240
+  },
+  "n_operating_regimes": 4,
+  "seeds": [
+    17,
+    42,
+    88
+  ],
+  "calibration_note": "Temperature scaling fitted strictly on validation bearings (K002, KA15, KI14), evaluated on untouched test bearings (K004, KA16, KI16).",
+  "results": {
+    "vibration_only_18": {
+      "majority": {
+        "macro_f1_mean": 0.1667,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.1667,
+          0.1667,
+          0.1667
+        ],
+        "balanced_acc_mean": 0.3333,
+        "nll_mean": 18.4207,
+        "brier_mean": 1.3333,
+        "ece_mean": 0.6667,
+        "aurc_mean": 0.3018,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.0,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ]
+        ]
+      },
+      "logistic_regression": {
+        "macro_f1_mean": 0.3839,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.3839,
+          0.3839,
+          0.3839
+        ],
+        "balanced_acc_mean": 0.4833,
+        "nll_mean": 1.0547,
+        "brier_mean": 0.6456,
+        "ece_mean": 0.2695,
+        "aurc_mean": 0.7059,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.0,
+          "KA16": 1.0,
+          "KI16": 0.45
+        },
+        "confusion_matrix_last_seed": [
+          [
+            0,
+            0,
+            80
+          ],
+          [
+            0,
+            80,
+            0
+          ],
+          [
+            0,
+            44,
+            36
+          ]
+        ]
+      },
+      "random_forest": {
+        "macro_f1_mean": 0.3363,
+        "macro_f1_std": 0.0039,
+        "per_seed_f1": [
+          0.3336,
+          0.3336,
+          0.3419
+        ],
+        "balanced_acc_mean": 0.4264,
+        "nll_mean": 0.9797,
+        "brier_mean": 0.6465,
+        "ece_mean": 0.2069,
+        "aurc_mean": 0.6471,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.0375,
+          "KA16": 1.0,
+          "KI16": 0.25
+        },
+        "confusion_matrix_last_seed": [
+          [
+            3,
+            0,
+            77
+          ],
+          [
+            0,
+            80,
+            0
+          ],
+          [
+            0,
+            60,
+            20
+          ]
+        ]
+      },
+      "hist_gbr": {
+        "macro_f1_mean": 0.2136,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.2136,
+          0.2136,
+          0.2136
+        ],
+        "balanced_acc_mean": 0.2667,
+        "nll_mean": 1.2982,
+        "brier_mean": 0.8192,
+        "ece_mean": 0.4222,
+        "aurc_mean": 0.703,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.05,
+          "KA16": 0.75,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            4,
+            0,
+            76
+          ],
+          [
+            0,
+            60,
+            20
+          ],
+          [
+            0,
+            80,
+            0
+          ]
+        ]
+      },
+      "compact_mlp": {
+        "macro_f1_mean": 0.3249,
+        "macro_f1_std": 0.012,
+        "per_seed_f1": [
+          0.3419,
+          0.3165,
+          0.3165
+        ],
+        "balanced_acc_mean": 0.4208,
+        "nll_mean": 1.3571,
+        "brier_mean": 0.7683,
+        "ece_mean": 0.3445,
+        "aurc_mean": 0.4379,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.0,
+          "KA16": 1.0,
+          "KI16": 0.25
+        },
+        "confusion_matrix_last_seed": [
+          [
+            0,
+            0,
+            80
+          ],
+          [
+            0,
+            80,
+            0
+          ],
+          [
+            0,
+            60,
+            20
+          ]
+        ]
+      },
+      "xgboost": {
+        "macro_f1_mean": 0.2897,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.2897,
+          0.2897,
+          0.2897
+        ],
+        "balanced_acc_mean": 0.3167,
+        "nll_mean": 1.0624,
+        "brier_mean": 0.6581,
+        "ece_mean": 0.1996,
+        "aurc_mean": 0.7009,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.2,
+          "KA16": 0.75,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            16,
+            4,
+            60
+          ],
+          [
+            0,
+            60,
+            20
+          ],
+          [
+            0,
+            80,
+            0
+          ]
+        ]
+      }
+    },
+    "motor_current_only_36": {
+      "majority": {
+        "macro_f1_mean": 0.1667,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.1667,
+          0.1667,
+          0.1667
+        ],
+        "balanced_acc_mean": 0.3333,
+        "nll_mean": 18.4207,
+        "brier_mean": 1.3333,
+        "ece_mean": 0.6667,
+        "aurc_mean": 0.3018,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.0,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ]
+        ]
+      },
+      "logistic_regression": {
+        "macro_f1_mean": 0.3247,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.3247,
+          0.3247,
+          0.3247
+        ],
+        "balanced_acc_mean": 0.4375,
+        "nll_mean": 1.0621,
+        "brier_mean": 0.6348,
+        "ece_mean": 0.1614,
+        "aurc_mean": 0.3393,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.0,
+          "KI16": 0.3125
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            50,
+            0,
+            30
+          ],
+          [
+            55,
+            0,
+            25
+          ]
+        ]
+      },
+      "random_forest": {
+        "macro_f1_mean": 0.1457,
+        "macro_f1_std": 0.004,
+        "per_seed_f1": [
+          0.1513,
+          0.1438,
+          0.1421
+        ],
+        "balanced_acc_mean": 0.275,
+        "nll_mean": 1.1648,
+        "brier_mean": 0.7147,
+        "ece_mean": 0.2646,
+        "aurc_mean": 0.5788,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.8125,
+          "KA16": 0.0,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            65,
+            0,
+            15
+          ],
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ]
+        ]
+      },
+      "hist_gbr": {
+        "macro_f1_mean": 0.191,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.191,
+          0.191,
+          0.191
+        ],
+        "balanced_acc_mean": 0.3083,
+        "nll_mean": 1.5173,
+        "brier_mean": 0.9241,
+        "ece_mean": 0.4667,
+        "aurc_mean": 0.5499,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.85,
+          "KA16": 0.0,
+          "KI16": 0.075
+        },
+        "confusion_matrix_last_seed": [
+          [
+            68,
+            0,
+            12
+          ],
+          [
+            79,
+            0,
+            1
+          ],
+          [
+            74,
+            0,
+            6
+          ]
+        ]
+      },
+      "compact_mlp": {
+        "macro_f1_mean": 0.4039,
+        "macro_f1_std": 0.1069,
+        "per_seed_f1": [
+          0.299,
+          0.5507,
+          0.362
+        ],
+        "balanced_acc_mean": 0.45,
+        "nll_mean": 1.0969,
+        "brier_mean": 0.6655,
+        "ece_mean": 0.1133,
+        "aurc_mean": 0.5557,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.15,
+          "KA16": 0.5,
+          "KI16": 0.5
+        },
+        "confusion_matrix_last_seed": [
+          [
+            12,
+            38,
+            30
+          ],
+          [
+            0,
+            40,
+            40
+          ],
+          [
+            0,
+            40,
+            40
+          ]
+        ]
+      },
+      "xgboost": {
+        "macro_f1_mean": 0.2628,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.2628,
+          0.2628,
+          0.2628
+        ],
+        "balanced_acc_mean": 0.3875,
+        "nll_mean": 1.1426,
+        "brier_mean": 0.6994,
+        "ece_mean": 0.183,
+        "aurc_mean": 0.4587,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.0,
+          "KI16": 0.1625
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            64,
+            0,
+            16
+          ],
+          [
+            67,
+            0,
+            13
+          ]
+        ]
+      }
+    },
+    "multimodal_vib_cur_ctx_62": {
+      "majority": {
+        "macro_f1_mean": 0.1667,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.1667,
+          0.1667,
+          0.1667
+        ],
+        "balanced_acc_mean": 0.3333,
+        "nll_mean": 18.4207,
+        "brier_mean": 1.3333,
+        "ece_mean": 0.6667,
+        "aurc_mean": 0.3018,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.0,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            80,
+            0,
+            0
+          ]
+        ]
+      },
+      "logistic_regression": {
+        "macro_f1_mean": 0.5321,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.5321,
+          0.5321,
+          0.5321
+        ],
+        "balanced_acc_mean": 0.6417,
+        "nll_mean": 0.9055,
+        "brier_mean": 0.5372,
+        "ece_mean": 0.167,
+        "aurc_mean": 0.2565,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.0,
+          "KA16": 1.0,
+          "KI16": 0.925
+        },
+        "confusion_matrix_last_seed": [
+          [
+            0,
+            0,
+            80
+          ],
+          [
+            0,
+            80,
+            0
+          ],
+          [
+            0,
+            6,
+            74
+          ]
+        ]
+      },
+      "random_forest": {
+        "macro_f1_mean": 0.394,
+        "macro_f1_std": 0.0308,
+        "per_seed_f1": [
+          0.4087,
+          0.422,
+          0.3511
+        ],
+        "balanced_acc_mean": 0.4403,
+        "nll_mean": 1.0195,
+        "brier_mean": 0.617,
+        "ece_mean": 0.0538,
+        "aurc_mean": 0.5327,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.1375,
+          "KA16": 0.75,
+          "KI16": 0.25
+        },
+        "confusion_matrix_last_seed": [
+          [
+            11,
+            0,
+            69
+          ],
+          [
+            0,
+            60,
+            20
+          ],
+          [
+            0,
+            60,
+            20
+          ]
+        ]
+      },
+      "hist_gbr": {
+        "macro_f1_mean": 0.5152,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.5152,
+          0.5152,
+          0.5152
+        ],
+        "balanced_acc_mean": 0.5833,
+        "nll_mean": 0.9486,
+        "brier_mean": 0.5992,
+        "ece_mean": 0.3163,
+        "aurc_mean": 0.5454,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.75,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            0,
+            60,
+            20
+          ],
+          [
+            0,
+            80,
+            0
+          ]
+        ]
+      },
+      "compact_mlp": {
+        "macro_f1_mean": 0.3937,
+        "macro_f1_std": 0.032,
+        "per_seed_f1": [
+          0.4253,
+          0.3499,
+          0.4058
+        ],
+        "balanced_acc_mean": 0.4861,
+        "nll_mean": 0.9848,
+        "brier_mean": 0.5849,
+        "ece_mean": 0.2126,
+        "aurc_mean": 0.3724,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 0.05,
+          "KA16": 1.0,
+          "KI16": 0.4125
+        },
+        "confusion_matrix_last_seed": [
+          [
+            4,
+            0,
+            76
+          ],
+          [
+            0,
+            80,
+            0
+          ],
+          [
+            0,
+            47,
+            33
+          ]
+        ]
+      },
+      "xgboost": {
+        "macro_f1_mean": 0.5152,
+        "macro_f1_std": 0.0,
+        "per_seed_f1": [
+          0.5152,
+          0.5152,
+          0.5152
+        ],
+        "balanced_acc_mean": 0.5833,
+        "nll_mean": 0.9421,
+        "brier_mean": 0.5744,
+        "ece_mean": 0.1969,
+        "aurc_mean": 0.4063,
+        "per_test_bearing_acc_last_seed": {
+          "K004": 1.0,
+          "KA16": 0.75,
+          "KI16": 0.0
+        },
+        "confusion_matrix_last_seed": [
+          [
+            80,
+            0,
+            0
+          ],
+          [
+            0,
+            60,
+            20
+          ],
+          [
+            0,
+            80,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

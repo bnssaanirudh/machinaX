@@ -1,0 +1,31 @@
+{
+  "run_id": "qual_20261221_f01_f25",
+  "version": "0.3.0-rc1",
+  "baseline_origin_main": "67fb4bf",
+  "remote_ci_runs_verified_on_67fb4bf": [
+    50760641046,
+    50760641070
+  ],
+  "counts": {
+    "C01_C60": {
+      "DONE": 60
+    },
+    "C01_C100": {
+      "DONE": 96,
+      "PARTIAL": 3,
+      "BLOCKED": 1
+    },
+    "C101_C150": {
+      "DONE": 38,
+      "PARTIAL": 12
+    },
+    "C01_C150": {
+      "DONE": 134,
+      "PARTIAL": 15,
+      "BLOCKED": 1
+    }
+  },
+  "files_hashed": 5,
+  "historical_v030_intact": true,
+  "confidential_ip_excluded": true
+}

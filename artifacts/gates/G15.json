@@ -5,8 +5,8 @@
   "starting_local_commit": "d525f98",
   "starting_remote_main_commit": "8017b46",
   "register_counts": {
-    "DONE": 133,
-    "PARTIAL": 16,
+    "DONE": 134,
+    "PARTIAL": 15,
     "BLOCKED": 1,
     "TOTAL": 150
   },
@@ -16,10 +16,10 @@
     "G11": "PARTIAL", "G12": "PARTIAL", "G13": "PASS", "G14": "PARTIAL", "G15": "PARTIAL"
   },
   "qualification_layers": {
-    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean (86 files), Bandit 0 med/high, SBOM 141 components, 52 offline pytest tests PASS, X.509 OPC-UA & live loopback MQTT, multi-tenant JWT/RBAC/outbox/twin/CMMS/governance/ONNX tests PASS, React/TS/Vite 8-view frontend verified live against FastAPI /v2 in headless Chrome E2E, remote CI 50747211844 & 50746356283 PASS",
-    "staging_deployment": "PARTIAL — live timescale/timescaledb:2.17.2-pg16 (migrations, isolation, /v2 API, pg_dump/pg_restore round-trip), eclipse-mosquitto:2.0.20 (anon-reject, ACL publish-block, auth subscribe) & prod Compose config validation verified in remote CI run 50759997117 on 555d070; full 5-service prod Compose/k8s boot (C138) & authorized cloud staging (C139) remain pending",
-    "laboratory_experiments": "PASS_WITH_EXPLICIT_SCOPE — real UCI 447 (3-seed matrix + XGBoost/Transformer/InceptionTime/SSL/adaptive ablations), official SHA-256 verified NASA C-MAPSS FD001-4 (13/13 EXACT_BYTE_MATCH + causal early warning), CWRU 12 kHz (LOLO/LODO + transfer + spectral RF), sparse FEMTO-ST/PRONOSTIA (55 real CSVs), synthetic AI4I 2020 (never pooled). Full Paderborn/XJTU-SY/IMS multi-GB downloads deferred.",
-    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (honestly labeled host_or_emulation); no Raspberry Pi ARM64, Jetson, Linux IPC, or physical PLC attached; 24-hour soak NOT executed (60.0s / 5,863-event preflight + 3.609s / 2,000-event local soak only)",
+    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean, Bandit 0 med/high, SBOM 141 components, F01-F05 prod contracts (/ready, fail-closed JWT/DSN, v2 Dockerfile/Compose/K8s) + offline pytest PASS, X.509 OPC-UA & live loopback MQTT, React/TS/Vite 8-view frontend verified live against FastAPI /v2 in headless Chrome E2E, remote CI 50760641046 PASS on 67fb4bf",
+    "staging_deployment": "PARTIAL — live timescale/timescaledb:2.17.2-pg16 (migrations, isolation, /v2 API, pg_dump/pg_restore) & eclipse-mosquitto:2.0.20 (anon-reject, ACL publish-block, auth subscribe) verified in remote CI 50760641070 on 67fb4bf; F05 5-service prod Compose smoke added locally (push deferred); k8s cluster & authorized cloud staging (C139) remain pending",
+    "laboratory_experiments": "PASS_WITH_EXPLICIT_SCOPE — real UCI 447 (3-seed + XGBoost/Transformer/InceptionTime/SSL/adaptive ablations), official NASA C-MAPSS FD001-4 (13/13 SHA-256 + naive baselines + early warning), CWRU 12 kHz (LOLO/LODO + transfer + spectral RF), FULL IEEE PHM 2012 / PRONOSTIA (C113 DONE: 6 train + 11 test, RF 0.1966 score vs 0.0214 naive, 90.91% early warning), 9/31 real-damage Paderborn (C111 PARTIAL, CC BY 4.0, multimodal LR 0.5321 vs vib 0.3839 / cur 0.3247), synthetic AI4I 2020 (never pooled). Remaining 22/31 Paderborn, XJTU-SY (cloud folders), IMS (HTTP 403/404) & multi-GB foundation weights deferred.",
+    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (host_or_emulation); no ARM64 RPi, Jetson, Linux IPC or physical PLC attached; 24h soak NOT executed (900.406s / 67,346 events & 60.0s / 5,863 events preflights passed, is_24h_soak=false)",
     "real_industrial_field_operations": "NOT_QUALIFIED — no live plant deployment, no safety certification, no external fleet validation, no legal patentability/FTO assertion"
   },
   "confidential_ip_excluded_from_public_main": [

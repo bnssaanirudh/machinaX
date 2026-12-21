@@ -39,10 +39,12 @@ export const OFFLINE_VERIFIED_MODELS: ResearchBundle["models"] = [
   { name: "logistic_regression", family: "classical (UCI 447)", macro_f1: 0.8737, std: 0.0, exact_acc: 0.766, notes: "Retained top clean baseline" },
   { name: "gradient_boosting", family: "classical (UCI 447)", macro_f1: 0.8532, std: 0.0, exact_acc: 0.656, notes: "Strong tabular tree baseline" },
   { name: "random_forest", family: "classical (UCI 447)", macro_f1: 0.8423, std: 0.0153, exact_acc: 0.6489, notes: "3-seed robust" },
+  { name: "xgboost", family: "classical (UCI 447)", macro_f1: 0.8365, std: 0.0021, exact_acc: 0.6336, notes: "Phase XII 3-seed check" },
   { name: "fusion_concat", family: "fusion v1.1 (UCI 447)", macro_f1: 0.8258, std: 0.0062, exact_acc: 0.5591, notes: "Top clean neural fusion" },
   { name: "fusion_quality_gated_v1.3", family: "fusion v1.3 (aug=0.30)", macro_f1: 0.8021, std: 0.0075, exact_acc: 0.5, notes: "Balanced shift & clean" },
-  { name: "fusion_mask_only", family: "fusion v1.1", macro_f1: 0.7449, std: 0.0131, exact_acc: 0.4917, notes: "Mask-only comparator" },
-  { name: "cnn1d_uci447@1.1.0", family: "deep MVP (20 ep)", macro_f1: 0.7616, std: 0.0, exact_acc: 0.461, notes: "Active ONNX/PT bundle" },
+  { name: "cnn1d_uci447@1.1.0", family: "deep MVP (20 ep)", macro_f1: 0.7616, std: 0.0, exact_acc: 0.461, notes: "Active ONNX FP32 bundle" },
+  { name: "compact_transformer_1d", family: "deep Phase XII (56.6k)", macro_f1: 0.6615, std: 0.0309, exact_acc: 0.4574, notes: "Beats 12-ep CNN/GRU/TCN" },
+  { name: "patch_mae_ssl_probe", family: "train-only SSL probe", macro_f1: 0.6471, std: 0.0, exact_acc: 0.44, notes: "1,128 train cycles only" },
   { name: "gru", family: "deep MVP (12 ep)", macro_f1: 0.6403, std: 0.032, exact_acc: 0.3558, notes: "Recurrent comparator" },
   { name: "tcn", family: "deep MVP (12 ep)", macro_f1: 0.5082, std: 0.0459, exact_acc: 0.344, notes: "Causal dilated comparator" },
 ];
@@ -52,6 +54,225 @@ export const OFFLINE_CMAPSS: ResearchBundle["cmapss"] = [
   { subset: "FD002", engines: 259, hgbr_rmse: 29.87, scaled_cov: 0.857, scaled_width: 71.0, unscaled_width: 153.9 },
   { subset: "FD003", engines: 100, hgbr_rmse: 20.9, scaled_cov: 0.94, scaled_width: 74.2, unscaled_width: 370.3 },
   { subset: "FD004", engines: 248, hgbr_rmse: 30.69, scaled_cov: 0.883, scaled_width: 91.3, unscaled_width: 178.1 },
+];
+
+export const OFFLINE_PHM2012_FULL = [
+  { model: "random_forest", mae_s: 3610.8, rmse_s: 4831.0, med_ae_s: 2816.6, score: 0.1966, note: "Best official 11-bearing test score (3-seed mean 0.1734 ± 0.0265)" },
+  { model: "hist_gbr", mae_s: 3889.1, rmse_s: 4705.6, med_ae_s: 2920.1, score: 0.1185, note: "Beats naive median-life baseline" },
+  { model: "ridge", mae_s: 5868.0, rmse_s: 7767.7, med_ae_s: 5626.1, score: 0.1025, note: "Higher MAE than naive baseline" },
+  { model: "naive_const_mean_rul", mae_s: 5552.3, rmse_s: 6092.7, med_ae_s: 7029.5, score: 0.0247, note: "Train-only constant baseline" },
+  { model: "naive_median_life", mae_s: 3994.5, rmse_s: 4632.4, med_ae_s: 3030.0, score: 0.0214, note: "Train median life minus elapsed" },
+];
+
+export const OFFLINE_PADERBORN_9B = [
+  { model: "logistic_regression", vib_f1: 0.3839, cur_f1: 0.3247, multi_f1: 0.5321, ece: 0.167, note: "Multimodal +0.1482 vs vib-only" },
+  { model: "xgboost", vib_f1: 0.2897, cur_f1: 0.2628, multi_f1: 0.5152, ece: 0.1969, note: "Multimodal +0.2255 vs vib-only" },
+  { model: "hist_gbr", vib_f1: 0.2136, cur_f1: 0.191, multi_f1: 0.5152, ece: 0.3163, note: "Multimodal +0.3016 vs vib-only" },
+  { model: "random_forest", vib_f1: 0.3363, cur_f1: 0.1457, multi_f1: 0.394, ece: 0.0538, note: "Lowest ECE on unseen bearings" },
+  { model: "compact_mlp", vib_f1: 0.3249, cur_f1: 0.4039, multi_f1: 0.3937, ece: 0.2126, note: "Trails LR & boosted trees" },
+];
+
+export const OFFLINE_CWRU_DG = [
+  { setting: "LOLO 0 HP", regime: "load_shift", macro_f1: 0.9891, note: "Recurring fault sizes (NOT unseen unit)" },
+  { setting: "LOLO 1 HP", regime: "load_shift", macro_f1: 1.0, note: "Recurring fault sizes (NOT unseen unit)" },
+  { setting: "LOLO 2 HP", regime: "load_shift", macro_f1: 1.0, note: "Recurring fault sizes (NOT unseen unit)" },
+  { setting: "LOLO 3 HP", regime: "load_shift", macro_f1: 0.9984, note: "Recurring fault sizes (NOT unseen unit)" },
+  { setting: "LODO held 0.007\"", regime: "severity", macro_f1: 0.956, note: "Spectral RF unseen diameter" },
+  { setting: "LODO held 0.014\"", regime: "severity", macro_f1: 0.7465, note: "Spectral RF (+0.3072 vs raw CNN 0.4390)" },
+];
+
+export const HYDRAULIC_CHANNELS = [
+  "PS1", "PS2", "PS3", "PS4", "PS5", "PS6",
+  "EPS1", "FS1", "FS2", "TS1", "TS2", "TS3",
+  "TS4", "VS1", "CE", "CP", "SE",
+];
+
+export interface FaultScenario {
+  id: string;
+  label: string;
+  badge: string;
+  desc: string;
+  masked: string[];
+  flagged: string[];
+  confidence: number;
+  validFraction: number;
+  abstain: boolean;
+  reasonCode: string;
+  verdict: string;
+  prediction: string;
+}
+
+export const FAULT_SCENARIOS: FaultScenario[] = [
+  {
+    id: "normal",
+    label: "Normal Cycle",
+    badge: "REAL TEST RECORD",
+    desc: "All 17 multirate channels valid within train-calibrated physical bounds.",
+    masked: [],
+    flagged: [],
+    confidence: 0.7238,
+    validFraction: 1.0,
+    abstain: false,
+    reasonCode: "NONE",
+    verdict: "ACCEPTED",
+    prediction: "cooler=100 · valve=100 · pump=0",
+  },
+  {
+    id: "missing_6",
+    label: "6 Channels Dropped",
+    badge: "ARTIFICIAL CORRUPTION",
+    desc: "Packet drop across pressure & temperature banks; quality gate reweights remaining 11 channels.",
+    masked: ["PS3", "PS4", "PS5", "TS2", "TS3", "FS2"],
+    flagged: ["PS3", "PS4", "PS5", "TS2", "TS3", "FS2"],
+    confidence: 0.562,
+    validFraction: 0.647,
+    abstain: true,
+    reasonCode: "LOW_CALIBRATED_CONFIDENCE",
+    verdict: "UNKNOWN",
+    prediction: "ABSTAIN (below 0.60 gate)",
+  },
+  {
+    id: "flatline",
+    label: "Flatline / Stuck Sensor",
+    badge: "ARTIFICIAL CORRUPTION",
+    desc: "Primary pressure PS1, EPS1, TS1 and flow FS1 frozen at constant readout (zero variance).",
+    masked: [],
+    flagged: ["PS1", "EPS1", "TS1", "FS1", "PS2", "CE"],
+    confidence: 0.418,
+    validFraction: 0.647,
+    abstain: true,
+    reasonCode: "QUALITY_FLAG_RATIO_EXCEEDED",
+    verdict: "UNKNOWN",
+    prediction: "ABSTAIN (flagged ratio 0.35 > 0.30)",
+  },
+  {
+    id: "noise",
+    label: "Severe Drift + Noise",
+    badge: "ARTIFICIAL CORRUPTION",
+    desc: "Additive σ=0.5 noise + bias drift pushes raw context embeddings out of support.",
+    masked: ["VS1"],
+    flagged: ["PS1", "PS2", "TS1", "VS1", "EPS1", "CP", "SE"],
+    confidence: 0.389,
+    validFraction: 0.588,
+    abstain: true,
+    reasonCode: "OOD_QUALITY_AND_LOW_CONF",
+    verdict: "UNKNOWN",
+    prediction: "ABSTAIN (operator review required)",
+  },
+  {
+    id: "all_missing",
+    label: "All Sensors Missing",
+    badge: "SAFETY INVARIANT",
+    desc: "Total harness/gateway disconnect. Model is hard-wired to emit finite uniform entropy & UNKNOWN.",
+    masked: HYDRAULIC_CHANNELS,
+    flagged: HYDRAULIC_CHANNELS,
+    confidence: 0.0,
+    validFraction: 0.0,
+    abstain: true,
+    reasonCode: "ALL_CHANNELS_MISSING",
+    verdict: "UNKNOWN",
+    prediction: "MANDATORY ABSTENTION",
+  },
+];
+
+export const QUALIFICATION_FACTS = [
+  { value: "134/150", label: "Tickets verified DONE (15 PARTIAL · 1 BLOCKED)" },
+  { value: "56/56", label: "Offline pytest suite passing (86 mypy files)" },
+  { value: "900.4s", label: "Uninterrupted soak preflight · 67,346 events" },
+  { value: "0", label: "Medium/High Bandit findings · SBOM 141 pkgs" },
+];
+
+export interface RepoSnippet {
+  path: string;
+  tag: string;
+  summary: string;
+  code: string;
+}
+
+export const REPO_SNIPPETS: RepoSnippet[] = [
+  {
+    path: "src/machinasense/serving/platform_api.py",
+    tag: "Fail-Closed Production Factory",
+    summary: "Refuses silent SQLite fallback or weak JWT secrets in production mode.",
+    code: `def create_platform_app_from_env() -> FastAPI:
+    """ASGI --factory entrypoint for production containers."""
+    env_name = os.environ.get("MACHINASENSE_ENV", "production")
+    seed_flag = os.environ.get("MACHINASENSE_SEED_DEMO", "0").lower() in {"1", "true", "yes"}
+    return create_platform_app(
+        environment=env_name,
+        seed_demo_tenant=seed_flag if env_name.lower() == "production" else None,
+    )
+
+@app.get("/ready")
+def ready(response: Response) -> dict[str, Any]:
+    ok = bool(repo.ping())
+    if not ok:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "not_ready", "backend_kind": backend_kind}
+    return {"status": "ready", "backend_kind": backend_kind, "actuation_enabled": False}`,
+  },
+  {
+    path: "src/machinasense/storage/pg_repository.py",
+    tag: "TimescaleDB Idempotent Storage",
+    summary: "Explicit to_timestamp(ingest_time_s) guarantees conflict deduplication across transactions.",
+    code: `INSERT INTO telemetry_points (
+  tenant_id, asset_id, sensor_id, sequence,
+  device_time_s, ingest_time, unit, value,
+  source_protocol, acquisition_type, quality_flags_json
+)
+VALUES (%s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s::jsonb)
+ON CONFLICT DO NOTHING;
+
+-- Verified live on timescale/timescaledb:2.17.2-pg16 (CI 50760641070)
+-- Fresh-DB backup/restore: pg_dump -Fc -> pre_restore -> pg_restore -> post_restore`,
+  },
+  {
+    path: "infra/mosquitto/acl.conf",
+    tag: "Read-Only Industrial ACL",
+    summary: "Subscriber may ONLY read telemetry; publishing commands is rejected by the broker.",
+    code: `# Read-only subscriber ACL (C103 verified live on eclipse-mosquitto:2.0.20)
+user machina_reader
+topic read machinasense/readonly/#
+
+# Isolated simulation publisher for CI/replay testing only
+user machina_sim_pub
+topic write machinasense/readonly/#
+
+# Negative CI tests PASS:
+#   anonymous connect   -> CONNACK != 0 (rejected)
+#   machina_reader pub  -> blocked (accepted_total == 0)`,
+  },
+  {
+    path: "artifacts/qualification/qual_20261221_f01_f25/manifest.json",
+    tag: "Reproducible Qualification Manifest",
+    summary: "Immutable run ID, exact 4-scope counts, SHA-256 verification, zero confidential IP.",
+    code: `{
+  "run_id": "qual_20261221_f01_f25",
+  "version": "0.3.0-rc1",
+  "baseline_origin_main": "67fb4bf",
+  "remote_ci_runs_verified_on_67fb4bf": [50760641046, 50760641070],
+  "counts": {
+    "C01_C60":  { "DONE": 60 },
+    "C01_C100": { "DONE": 96, "PARTIAL": 3, "BLOCKED": 1 },
+    "C101_C150":{ "DONE": 38, "PARTIAL": 12 },
+    "C01_C150": { "DONE": 134, "PARTIAL": 15, "BLOCKED": 1 }
+  },
+  "historical_v030_intact": true,
+  "confidential_ip_excluded": true
+}`,
+  },
+  {
+    path: "scripts/run_f09_phm2012_full.py",
+    tag: "Full IEEE PHM 2012 Benchmark",
+    summary: "Zero-leakage 6 Learning_set -> 11 Test_set bearings with causal early-warning scoring.",
+    code: `# Official IEEE PHM 2012 asymmetric score (4x harsher for late over-prediction)
+def _phm2012_score(actual_s: list[float], pred_s: list[float]):
+    for act, pred in zip(actual_s, pred_s, strict=True):
+        er = 100.0 * (act - pred) / max(act, 1e-9)
+        a_i = math.exp(-math.log(0.5) * (er / 5.0)) if er <= 0 else math.exp(math.log(0.5) * (er / 20.0))
+    # random_forest: MAE=3610.8s, score=0.1966 (vs naive median-life 0.0214)
+    # early warning: 10/11 (90.91%) detected, median lead 45.0s, FA 0.0030`,
+  },
 ];
 
 export async function tryFetchJSON<T>(url: string, init?: RequestInit): Promise<T | null> {

@@ -358,13 +358,13 @@ def create_platform_app(
     environment: str | None = None,
     dsn: str | None = None,
     jwt_secret: str | None = None,
-    seed_demo_tenant: bool = True,
+    seed_demo_tenant: bool | None = None,
     demo_admin_password: str | None = None,
 ) -> FastAPI:
     """Create full standalone v2 platform FastAPI app with CORS & Prometheus /metrics.
 
     In ``environment='production'``, missing ``MACHINASENSE_DATABASE_URL`` fails closed
-    (refuses silent SQLite fallback).
+    (refuses silent SQLite fallback) and ``seed_demo_tenant`` defaults to ``False``.
     """
     from machinasense.storage.pg_repository import PostgresPlatformRepository
 
@@ -372,6 +372,11 @@ def create_platform_app(
     origins = os.environ.get("MACHINASENSE_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
     env_name = environment or os.environ.get("MACHINASENSE_ENV", "local")
+    is_prod = env_name.lower() == "production"
+    if is_prod:
+        eff_secret = jwt_secret if jwt_secret is not None else os.environ.get("MACHINASENSE_JWT_SECRET", "")
+        if len(eff_secret) < 32:
+            raise RuntimeError("Production environment requires MACHINASENSE_JWT_SECRET of at least 32 characters")
     backend_kind, repo = PostgresPlatformRepository.select_backend(environment=env_name, db_path=db_path, dsn=dsn)
     if backend_kind == "postgres":
         repo.apply_migrations()
@@ -379,7 +384,8 @@ def create_platform_app(
     gov = ModelGovernanceWorkflow()
     twins: dict[tuple[str, str], DigitalTwinAsset] = {}
 
-    if seed_demo_tenant:
+    do_seed = (not is_prod) if seed_demo_tenant is None else seed_demo_tenant
+    if do_seed:
         repo.create_org("demo_org", "Demo Hydraulic Test-Rig Lab (Simulated Fleet)")
         demo_pw = demo_admin_password or os.environ.get("MACHINASENSE_DEMO_PASSWORD")
         if demo_pw and repo.get_user_by_username("demo_org", "demo_admin") is None:
@@ -408,10 +414,34 @@ def create_platform_app(
 
     @app.get("/health")
     def health() -> dict[str, Any]:
-        return {"status": "ok", "version": "0.2.0", "advisory_only": True, "actuation_enabled": False}
+        return {
+            "status": "ok",
+            "version": "0.3.0-rc1",
+            "backend_kind": backend_kind,
+            "advisory_only": True,
+            "actuation_enabled": False,
+        }
+
+    @app.get("/ready")
+    def ready(response: Response) -> dict[str, Any]:
+        ok = bool(repo.ping())
+        if not ok:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+            return {"status": "not_ready", "backend_kind": backend_kind, "advisory_only": True}
+        return {"status": "ready", "backend_kind": backend_kind, "advisory_only": True, "actuation_enabled": False}
 
     @app.get("/metrics")
     def prometheus_metrics() -> Response:
         return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     return app
+
+
+def create_platform_app_from_env() -> FastAPI:
+    """ASGI ``--factory`` entrypoint for production containers (reads env vars strictly)."""
+    env_name = os.environ.get("MACHINASENSE_ENV", "production")
+    seed_flag = os.environ.get("MACHINASENSE_SEED_DEMO", "0").strip().lower() in {"1", "true", "yes"}
+    return create_platform_app(
+        environment=env_name,
+        seed_demo_tenant=seed_flag if env_name.lower() == "production" else None,
+    )

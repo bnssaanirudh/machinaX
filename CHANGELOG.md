@@ -1,5 +1,23 @@
 # Changelog — MachinaSense-X
 
+## 0.3.0-rc1 (2026-12-21) — Qualification Closure & Production v2 Wiring
+
+- **Verified Remote Live Container CI (`67fb4bf` / `555d070`, `C103`, `C131`, `C132` → `DONE`; `133 DONE / 16 PARTIAL / 1 BLOCKED`):**
+  - Standard CI [`50760641046`](https://github.com/bnssaanirudh/machinaX/actions/runs/50760641046) and Live Services CI [`50760641070`](https://github.com/bnssaanirudh/machinaX/actions/runs/50760641070) both **`completed / success`**.
+  - Verified live `timescale/timescaledb:2.17.2-pg16` idempotent migrations, `to_timestamp` idempotency fix, tenant isolation, authenticated `/v2` API, and fresh-DB `pg_dump`/`pg_restore` round-trip (`clean=False` + `timescaledb_pre_restore()`/`timescaledb_post_restore()`).
+  - Verified live `eclipse-mosquitto:2.0.20` (`listener 1883 0.0.0.0` behind host `-p 127.0.0.1:1883:1883`), anonymous-connect rejection, ACL publish-block for `machina_reader`, and authenticated subscriber ingest.
+- **W01–W50 Qualification Fixes:** X.509 `opcua_adapter.py` security fixes (`Basic256Sha256,SignAndEncrypt` before connect), `60.0s` paced soak preflight (`5,863` events, `p99=4.621 ms`, RSS `+7.2 MB`, hash chain OK), gateway reconciliation (`0` undocumented loss), C-MAPSS naïve baselines, `tmp_path` test isolation, mobile `390px` CSS overflow fix, live `/v2` Chrome E2E, `SHA256SUMS` (`8/8`).
+- **F06–F25 Research, Reliability & Release Closure (local, push deferred pending authorization):**
+  - **`C113` → `DONE` (Full IEEE PHM 2012 / PRONOSTIA):** Acquired full `761.9 MB` archive (`42,744` files, SHA-256 `9bef982d616f...`); zero-leakage 6→11 bearing RUL (`RF` MAE `3,610.8 s` / score `0.1966` vs naïve median-life `3,994.5 s` / `0.0214`) and causal early warning (`10/11 = 90.91%`, median lead `45.0 s`, FA `0.0030`/early snapshot); independently recomputed (`f11_f15_independent_audit.json`).
+  - **`C111` (9/31 Real-Damage Paderborn, `CC BY 4.0`, MD5-verified, `PARTIAL`):** Bearing-disjoint 3-class multimodal benchmark (`720` `.mat` files): `LR` `0.5321` vs vib-only `0.3839` / cur-only `0.3247`, `XGBoost`/`HGBR` `0.5152`, `MLP` `0.3937` (honestly noting every model fails on ≥1 unseen bearing with 1 train bearing/class).
+  - **`C112` XJTU-SY & `C114` IMS (`PARTIAL`):** Recorded exact upstream probes (interactive cloud folders; `HTTP 403/404` not bypassed).
+  - **`F16` 15-Minute Soak Preflight (`C108 PARTIAL`):** `900.406 s`, `67,346` events, `0` dropped, `p50=1.569 ms`, `p95=7.003 ms`, `p99=73.12 ms`, RSS `39.64→28.93 MB`, `67,346/67,346` SQLite chain valid (`all_slos_passed=true`, `is_24h_soak=false`). Fixed round-robin duplicate stride (`seq-n_assets`) in `run_w18_preflight.py`.
+  - Added `docs/BEARING_CORPUS_AUDIT_F06.md`, `docs/EDGE_DEPLOYMENT_PACKAGE.md`, `docs/HARDWARE_AND_PLC_QUALIFICATION.md`, and `docs/STAGING_DECISION_PLAN.md`.
+- **F01–F05 Production v2 Wiring Fixes (local, push deferred pending authorization):**
+  - Caught & fixed `Dockerfile` (added `platform` extra + `COPY migrations`), `infra/docker-compose.prod.yml`, and `infra/k8s/api-deployment.yaml` (all previously launched v1 `entrypoint:app` instead of v2 `platform_api:create_platform_app_from_env --factory`!).
+  - Added `ping()` on both repositories, `/ready` DB probe (`503` on outage), `<32`-char `MACHINASENSE_JWT_SECRET` enforcement in `production`, `seed_demo_tenant=False` default in `production`, and K8s `allowPrivilegeEscalation: false` + `capabilities.drop: ["ALL"]`.
+  - Extended `service-integration.yml` with bounded 5-service `docker compose up -d --build --wait` smoke + API restart persistence check.
+
 ## 0.2.0 (2026-12-20 / 2026-12-21) — Phases XI–XV Industrial Intelligence Platform Candidate
 
 - **Round 6 Hardening (2026-12-21):**

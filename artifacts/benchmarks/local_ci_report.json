@@ -37,7 +37,7 @@
       "stdout_tail": [
         "",
         "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "52 passed, 20 warnings in 61.84s (0:01:01)"
+        "56 passed, 20 warnings in 73.47s (0:01:13)"
       ],
       "stderr_tail": []
     },

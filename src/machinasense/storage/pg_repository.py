@@ -316,6 +316,16 @@ class PostgresPlatformRepository:
         cur_d.update({"state": ns, "assignee": na, "review_note": nn})
         return cur_d
 
+    def ping(self) -> bool:
+        try:
+            conn = self._get_conn()
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+                row = cur.fetchone()
+            return bool(row and row[0] == 1)
+        except Exception:
+            return False
+
     def close(self) -> None:
         if self._conn is not None:
             self._conn.close()

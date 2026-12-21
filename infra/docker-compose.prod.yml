@@ -22,20 +22,26 @@ services:
       context: ..
       dockerfile: Dockerfile
     user: "10001:10001"
+    command: ["uvicorn", "machinasense.serving.platform_api:create_platform_app_from_env", "--factory", "--host", "0.0.0.0", "--port", "8000"]
     environment:
+      MACHINASENSE_ENV: "production"
       MACHINASENSE_AUTH_MODE: "api_key_rbac"
       MACHINASENSE_JWT_SECRET: ${MACHINASENSE_JWT_SECRET:?set MACHINASENSE_JWT_SECRET}
       MACHINASENSE_DATABASE_URL: "postgresql://${POSTGRES_USER:-machina}:${POSTGRES_PASSWORD}@postgres:5432/machinasense"
+      MACHINASENSE_SEED_DEMO: ${MACHINASENSE_SEED_DEMO:-0}
+      MACHINASENSE_DEMO_PASSWORD: ${MACHINASENSE_DEMO_PASSWORD:-}
+      MACHINASENSE_CORS_ORIGINS: ${MACHINASENSE_CORS_ORIGINS:-http://127.0.0.1:5173,http://localhost:5173}
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
       interval: 15s
       timeout: 5s
-      retries: 3
+      retries: 4
+      start_period: 15s
     restart: unless-stopped
 
   mosquitto:

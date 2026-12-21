@@ -25,10 +25,24 @@ spec:
         runAsGroup: 10001
       containers:
         - name: api
-          image: ghcr.io/bnssaanirudh/machinax:0.2.0
+          image: ghcr.io/bnssaanirudh/machinax:0.3.0-rc1
+          command: ["uvicorn", "machinasense.serving.platform_api:create_platform_app_from_env", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 8000
           env:
+            - name: MACHINASENSE_ENV
+              value: "production"
+            - name: MACHINASENSE_SEED_DEMO
+              value: "0"
+            - name: MACHINASENSE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: machinasense-secrets
+                  key: database-url
             - name: MACHINASENSE_JWT_SECRET
               valueFrom:
                 secretKeyRef:
@@ -43,7 +57,7 @@ spec:
               memory: "1Gi"
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 10

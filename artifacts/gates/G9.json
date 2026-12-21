@@ -8,7 +8,7 @@
     "industrial_site_qualification": "NOT_QUALIFIED",
     "local_host_cpu_benchmark": "VERIFIED",
     "offline_recorded_replay": "VERIFIED",
-    "simulated_mqtt_or_opcua_broker": "CONTRACT_TESTED_OFFLINE_NO_LIVE_BROKER_OR_PLC",
+    "simulated_mqtt_or_opcua_broker": "LIVE_CI_MOSQUITTO_AND_ENCRYPTED_X509_OPCUA_LOOPBACK_NO_PLANT_PLC",
     "torch_export_pt2_parity": "VERIFIED"
   },
   "status": "PARTIAL",
@@ -25,7 +25,7 @@
     "C90"
   ],
   "unresolved_blockers": [
-    "C82 optional MQTT/OPC-UA adapter contract tested offline; live broker/PLC authorization still required.",
+    "C82 live Mosquitto container (CI 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC/broker authorization still required.",
     "C87 real external target edge device not attached; local host CPU measured only."
   ]
 }

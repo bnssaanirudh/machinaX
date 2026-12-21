@@ -24,7 +24,7 @@
     "PARTIAL": 3
   },
   "release_profile": "measured_dual_lab_rig_research_prototype_and_docker_local_demo",
-  "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50729355607",
+  "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50760641046",
   "scope": "C01-C100",
   "status": "PARTIAL",
   "tickets": [

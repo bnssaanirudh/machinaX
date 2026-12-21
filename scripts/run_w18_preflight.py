@@ -84,8 +84,8 @@ def main(argv: list[str] | None = None) -> int:
             asset = f"rig_{seq % n_assets}"
             t_ev0 = time.perf_counter()
             now = time.time()
-            # Inject periodic duplicate every 200 events to verify dedup resilience
-            ev_seq = seq - 1 if (seq > 1 and seq % 200 == 0) else seq
+            # Inject periodic same-asset duplicate every 200 events (round-robin stride = n_assets)
+            ev_seq = seq - n_assets if (seq > n_assets and seq % 200 == 0) else seq
             env = TelemetryEnvelopeV2(
                 tenant_id="soak_t", asset_id=asset, sensor_id="PS1", source_protocol="replay",
                 acquisition_type="synthetic_fixture", sequence=ev_seq, device_time_s=now, ingest_time_s=now + 0.01,

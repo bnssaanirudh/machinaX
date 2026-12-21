@@ -1,0 +1,50 @@
+{
+  "ticket": "F11_F15_independent_audit",
+  "phm2012_full": {
+    "bearing_disjoint": true,
+    "n_train": 6,
+    "n_test": 11,
+    "recomputed_checks": {
+      "naive_const_train_mean_rul": {
+        "mae_s_match": true,
+        "rmse_s_match": true,
+        "phm_score_match": true
+      },
+      "naive_median_life_minus_elapsed": {
+        "mae_s_match": true,
+        "rmse_s_match": true,
+        "phm_score_match": true
+      },
+      "ridge": {
+        "mae_s_match": true,
+        "rmse_s_match": true,
+        "phm_score_match": true
+      },
+      "random_forest": {
+        "mae_s_match": true,
+        "rmse_s_match": true,
+        "phm_score_match": true
+      },
+      "hist_gbr": {
+        "mae_s_match": true,
+        "rmse_s_match": true,
+        "phm_score_match": true
+      }
+    }
+  },
+  "paderborn_9bearing": {
+    "bearing_disjoint": true,
+    "n_train": 3,
+    "n_val": 3,
+    "n_test": 3,
+    "confusion_matrix_sum_240_ok": true
+  },
+  "soak_900s": {
+    "actual_elapsed_s": 900.406,
+    "all_slos_passed": true,
+    "is_24h_soak": false,
+    "audit_note": "duplicates=0 because seq-1 landed on a different round-robin asset; fixed in scripts/run_w18_preflight.py for future runs"
+  },
+  "majority_aurc_tie_note": "On Paderborn 9-bearing, majority AURC=0.3018 is a constant-probability tie-sorting artifact (healthy K004 sorted first).",
+  "all_checks_passed": true
+}

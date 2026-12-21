@@ -58,6 +58,14 @@ class PlatformRepository:
         root = Path("migrations/postgres")
         return sorted(root.glob("*.sql")) if root.is_dir() else []
 
+    def ping(self) -> bool:
+        try:
+            with self._lock:
+                row = self.conn.execute("SELECT 1").fetchone()
+            return bool(row and row[0] == 1)
+        except Exception:
+            return False
+
     def close(self) -> None:
         with self._lock:
             self.conn.close()

@@ -16,12 +16,14 @@ COPY pyproject.toml README.md requirements.lock ./
 RUN pip install --upgrade pip && \
     pip install --extra-index-url https://download.pytorch.org/whl/cpu \
         numpy pandas scipy scikit-learn pydantic pyyaml httpx fastapi uvicorn streamlit \
-        "torch>=2.4,<3.0"
+        "torch>=2.4,<3.0" \
+        "psycopg[binary]>=3.2,<4.0" "prometheus-client>=0.20,<1.0" "PyJWT>=2.9,<3.0" "cryptography>=43.0"
 
 COPY src ./src
 COPY app ./app
 COPY schemas ./schemas
 COPY configs ./configs
+COPY migrations ./migrations
 
 RUN pip install --no-deps -e . && \
     chown -R machina:machina /app

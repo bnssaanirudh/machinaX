@@ -1,4 +1,4 @@
-# MachinaSense-X (`v0.2.0`)
+# MachinaSense-X (`v0.3.0-rc1`)
 
 Reproducible, production-oriented, uncertainty-aware industrial condition monitoring, multi-asset fleet intelligence, read-only industrial connectivity, and longitudinal prognostics platform.
 
@@ -8,7 +8,7 @@ Reproducible, production-oriented, uncertainty-aware industrial condition monito
 > - **Read-only & operator advisory only.** `actuation_enabled=false` across API, MQTT (`paho-mqtt`), OPC-UA (`asyncua`), DB constraints (`CHECK(read_only=1)`), and CMMS exports (`auto_work_order_created=false`).
 > - **Never pool cross-dataset metrics.** Real lab test-rig corpora (UCI Hydraulic 447, CWRU 12 kHz, sparse FEMTO-ST/PRONOSTIA), synthetic tabular (AI4I 2020), and simulated trajectories (official SHA-256 verified NASA C-MAPSS) are reported separately.
 > - **License & confidentiality:** Provisional private research repository (`All Rights Reserved`). Confidential IP dossiers (`docs/IP_EVIDENCE_DOSSIER*.md`) remain strictly local and are excluded from public `origin/main`.
-> - **Qualification status:** Local software, laboratory experiments, headless Chrome frontend E2E, and remote GitHub Actions CI are verified. Live physical PLC/ARM64/Jetson hardware, 24-hour soak, live cloud staging, and industrial field validation remain explicitly `PARTIAL` / `BLOCKED`.
+> - **Qualification status (`134 DONE / 15 PARTIAL / 1 BLOCKED`):** Local software, laboratory experiments (including **full IEEE PHM 2012/PRONOSTIA** & **9/31 real-damage Paderborn**), headless Chrome frontend E2E, `900.406s` soak preflight, remote GitHub Actions standard CI ([`50760641046`](https://github.com/bnssaanirudh/machinaX/actions/runs/50760641046)), and live TimescaleDB + `pg_dump`/`pg_restore` + Mosquitto container CI ([`50760641070`](https://github.com/bnssaanirudh/machinaX/actions/runs/50760641070)) are verified on `origin/main` (`67fb4bf`). Local `F01–F25` updates (v2 `platform_api` Compose/K8s/Dockerfile fixes, full PHM2012, 9/31 Paderborn, 15-min preflight) await authorization to push. Full 5-service prod Compose/k8s boot, physical PLC/ARM64/Jetson hardware, 24-hour soak, remaining bearing corpora, live cloud staging, and industrial field validation remain explicitly `PARTIAL` / `BLOCKED`.
 
 ## Repository Layout
 

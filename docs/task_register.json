@@ -1979,7 +1979,7 @@
         "tests/integration/test_phase11_connectivity.py (3/3 PASS)"
       ],
       "limitations": [
-        "No physical PLC / TLS-cert plant broker tested; Docker Mosquitto container live run pending Docker Desktop startup"
+        "Live eclipse-mosquitto:2.0.20 container (CI 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC / mutual-TLS plant broker still not authorized or attached"
       ],
       "commit": ""
     },
@@ -2179,7 +2179,7 @@
         "G9 cleanly separates local/container vs blocked MQTT/device/site"
       ],
       "limitations": [
-        "C82 live plant PLC/Mosquitto container and C87 external edge target device remain open"
+        "C82 physical plant PLC/broker authorization and C87 external target edge device remain open (live CI Mosquitto & TimescaleDB containers passed in 50760641070)"
       ],
       "commit": ""
     },
@@ -2426,7 +2426,7 @@
         "Round 5: remote CI green (incl. offline Stage I verify_evidence & docker build), strict MQTT dt/seq bool checks, cache-optimized Dockerfile, real-cycle UCI 447 smoke script verified"
       ],
       "limitations": [
-        "C36/C42/G4 resolved (official NASA 13/13 SHA-256 verified); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), Docker daemon for live PG/Mosquitto (C103/C131/C132/C138), full multi-GB bearing corpora (C111-C114), and authorized cloud staging (C139)"
+        "C36/C42/G4 resolved (official NASA 13/13 SHA-256) and C103/C131/C132 live container CI passed (50760641070); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), full 5-service Compose/k8s boot (C138), full multi-GB bearing corpora (C111-C114), and authorized cloud staging (C139)"
       ],
       "commit": ""
     },
@@ -2599,10 +2599,11 @@
         "4-asset 2,000-event soak PASS: 3.609s, 554.1 ev/s, p99=15.03ms, RSS +4.22MB, 2000/2000 DB chain OK"
       ],
       "evidence": [
-        "artifacts/benchmarks/phase11_reliability_soak.json"
+        "60.0s idle preflight (qual_20261221_v030/soak/preflight_60s.json): 5,863 events, 97.72 ev/s, p99=4.621 ms, RSS +7.2 MB, chain OK",
+        "F16 15-minute uninterrupted preflight (qual_20261221_f01_f25/soak/preflight_900s.json): 900.406s, 67,346 events, 74.8 ev/s, 0 dropped, p50=1.569 ms, p95=7.003 ms, p99=73.12 ms (concurrent with dataset extraction I/O), RSS 39.64->28.93 MB, 67,346/67,346 chain OK"
       ],
       "limitations": [
-        "24-hour sustained soak not completed on dedicated host"
+        "Dedicated 24-hour (86,400s) uninterrupted host soak NOT completed (is_24h_soak=false); preflight_900s had duplicates=0 due to round-robin seq-1 stride (fixed in scripts/run_w18_preflight.py for future runs)"
       ],
       "commit": ""
     },
@@ -2665,9 +2666,11 @@
       "checks": [
         "Zenodo 15845309 HTTP 200 CC BY 4.0 verified; bearing-disjoint splitter & manifest template tested"
       ],
-      "evidence": [],
+      "evidence": [
+        "Balanced 9/31 real-damage Paderborn cohort (CC BY 4.0, Zenodo 15845309, 9/9 MD5 OK, 720 .mat files) bearing-disjoint benchmark (train: K001/KA04/KI04, val: K002/KA15/KI14, test: K004/KA16/KI16): multimodal LR F1=0.5321 (vs vib-only 0.3839, cur-only 0.3247), XGBoost/HGBR 0.5152, compact_mlp 0.3937; RF lowest ECE=0.0538; independent confusion-matrix audit PASS"
+      ],
       "limitations": [
-        "Full multi-RAR download (~162-174MB/bearing) deferred after earlier Zenodo protocol drop"
+        "9/31 Zenodo bearings evaluated (remaining 22/31 bearings deferred); with 1 training bearing/class, every model fails on at least 1 unseen test bearing (starkly below load-disjoint CWRU 0.989-1.000)"
       ],
       "commit": ""
     },
@@ -2688,7 +2691,7 @@
       ],
       "evidence": [],
       "limitations": [
-        "Full multi-GB XJTU-SY archive not downloaded"
+        "F06 probe verified GitHub repo holds README only; data hosted on interactive cloud folders (Google Drive, Dropbox, MEGA, MediaFire, Baidu) without unauthenticated direct archive URL"
       ],
       "commit": ""
     },
@@ -2700,7 +2703,7 @@
         "C02"
       ],
       "priority": "P1",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
         "src/machinasense/data/bearing_benchmarks.py",
         "scripts/run_phase12_research.py"
@@ -2709,10 +2712,12 @@
         "55 real acc_*.csv files across Bearing1_1/1_2/2_1 (RMS growth 0.54->1.22, 0.51->1.05)"
       ],
       "evidence": [
-        "artifacts/runs/phase12_research/phase12_summary.json"
+        "Full IEEE PHM 2012 / PRONOSTIA archive acquired (wkzs111/phm-ieee-2012-data-challenge-dataset, 761.9 MB, SHA-256 9bef982d616f05c03222df829ddc5db9dd168adbbf1acbdee3aa649e5c4370d6, 42,744 extracted files): ALL 6 Learning_set + ALL 11 Test_set/Full_Test_Set bearings",
+        "Zero-leakage causal RUL benchmark (phm2012_full_report.json, independently recomputed): RF MAE=3610.8s & PHM2012 score=0.1966 (3-seed mean 0.1734+/-0.0265) vs naive median-life MAE=3994.5s / score=0.0214; HGBR MAE=3889.1s / score=0.1185; Ridge MAE=5868.0s / score=0.1025",
+        "Causal early warning (Learning_set p99.5 threshold=4.283, persistence=3): 10/11 (90.91%) detected, median lead 45.0s, false-alert rate 0.0030/early snapshot; historical 55-CSV sparse run preserved untouched"
       ],
       "limitations": [
-        "Sparse 20-file/bearing sample from first 1,000 files; full archive needed for PHM12 RUL score"
+        "Public GitHub mirror used (original femto-st.fr retired, license unspecified \u2014 cite Nectoux et al. 2012); only 6 Learning_set bearings exist in official PHM2012 so cross-condition variance is high"
       ],
       "commit": ""
     },
@@ -2733,7 +2738,7 @@
       ],
       "evidence": [],
       "limitations": [
-        "1.06 GB full zip download deferred"
+        "F06 probe confirmed genuine upstream block: phm-datasets.s3.amazonaws.com/NASA/4.+Bearings.zip returned HTTP 403 Forbidden; data.nasa.gov / catalog.data.gov returned HTTP 404 Not Found (not bypassed)"
       ],
       "commit": ""
     },
@@ -2880,9 +2885,11 @@
       "checks": [
         "All executed UCI/CWRU/C-MAPSS/sparse-PHM2012 runs & negative findings reported verbatim"
       ],
-      "evidence": [],
+      "evidence": [
+        "Full PHM2012 (C113 DONE), 9/31 real-damage Paderborn bearing-disjoint multimodal ablation (C111), UCI 447 3-seed + SSL + adaptive ablations, CWRU LOLO/LODO, NASA C-MAPSS 13/13 SHA-256 + naive baselines + early warning, and F11/F15 independent recomputation audit all PASS"
+      ],
       "limitations": [
-        "Full Paderborn/XJTU-SY/IMS archives & multi-GB foundation weights pending"
+        "Remaining 22/31 Paderborn bearings, XJTU-SY (cloud folders), IMS (HTTP 403/404), and multi-GB foundation model weights pending"
       ],
       "commit": ""
     },
@@ -3272,10 +3279,10 @@
         "Non-root, probes, rolling maxUnavailable=0, resource limits, HPA 2..6 authored"
       ],
       "evidence": [
-        "infra/docker-compose.prod.yml fixed (pinned timescale/timescaledb:2.17.2-pg16, Mosquitto passwords.txt mount + loopback port + healthcheck, API healthcheck) and validated via docker compose config --quiet in CI run 50759997117 (555d070)"
+        "F02/F04/F05 fixed Dockerfile (platform extra + migrations), docker-compose.prod.yml & k8s/api-deployment.yaml (v2 platform_api factory, /ready DB probe, fail-closed prod env, K8s allowPrivilegeEscalation=false + drop ALL); added 5-service live Compose smoke + API restart persistence to service-integration.yml; test_f01_f05_prod_contracts.py PASS"
       ],
       "limitations": [
-        "Live cluster/Compose prod boot pending Docker daemon / k8s cluster"
+        "Local Docker daemon stopped and no local kind/k3d/minikube cluster; remote execution of the updated 5-service Compose smoke deferred pending push authorization"
       ],
       "commit": "555d070"
     },
@@ -3541,9 +3548,11 @@
       "checks": [
         "150-ticket register validated; G1-G15 emitted with explicit 5-layer qualification separation"
       ],
-      "evidence": [],
+      "evidence": [
+        "F01-F25 qualification run qual_20261221_f01_f25 completed: 134 DONE / 15 PARTIAL / 1 BLOCKED (C87); F11/F15 independent recomputation PASS; F16 900.406s soak preflight PASS; verified remote CI 50760641046 & 50760641070 on 67fb4bf"
+      ],
       "limitations": [
-        "Physical ARM64/Jetson/PLC hardware, 24h soak, live PG/Mosquitto containers, full Paderborn/XJTU-SY/IMS & authorized cloud staging remain open"
+        "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108), full 5-service Compose/k8s boot (C138), remaining bearing corpora (C111 22/31, C112, C114), multi-GB foundation weights (C120), and authorized cloud staging (C139) remain open"
       ],
       "commit": ""
     }
