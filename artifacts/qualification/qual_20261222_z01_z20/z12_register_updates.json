@@ -1,0 +1,61 @@
+{
+  "C111": {
+    "status": "DONE",
+    "files": [
+      "src/machinasense/data/bearing_benchmarks.py",
+      "scripts/acquire_paderborn_remaining.py",
+      "scripts/run_f07_paderborn_9bearing.py",
+      "scripts/run_z06_paderborn_31bearing.py",
+      "docs/PADERBORN_31_PROTOCOL.md"
+    ],
+    "checks": [
+      "ALL 31/31 Zenodo 15845309 (CC BY 4.0) bearings downloaded, official-MD5 & SHA-256 verified, 2,480 .mat files processed into compact shards (KA08 absent from Zenodo 31-file record)"
+    ],
+    "evidence": [
+      "Preregistered Study A (untouched 8 real bearings K003/K005/K006/KA22/KA30/KI17/KI18/KI21, 640 samples, protocol_sha 6f046b9bbc30): multimodal LR macro-F1=0.6243 (bal=0.6167, 95% bearing bootstrap CI [0.2471, 0.8875], ECE=0.1246; 5/8 bearings 100%, K005=1.25%, KA30=2.5%, KI17=0%) > MLP 0.5218 > RF 0.3926 > HGBR 0.3778 > XGB 0.3755 > majority 0.1818; Study A vib_only LR 0.5594, cur_only LR 0.3891",
+      "Study B (artificial->real shift, 14->9 bearings, 720 samples): multimodal MLP 0.5737, XGB 0.5086, LR 0.5062, RF vib_only 0.5944",
+      "Study C (out-of-taxonomy compound KB23/KB24/KB27): closed-set LR predicted dominant single raceway at 0.7368-0.8701 mean confidence with 0.0% UNKNOWN abstention (honest open-set finding)",
+      "Z12 independent recomputation (z12_independent_audit.json): bearing-disjoint & all metrics EXACT MATCH"
+    ],
+    "limitations": [
+      "KA08 absent from Zenodo 15845309 (31 of 32 official PU bearings); high cross-bearing variance demonstrates unseen-unit diagnosis remains hard compared to load-disjoint CWRU"
+    ]
+  },
+  "C114": {
+    "status": "DONE",
+    "files": [
+      "src/machinasense/data/bearing_benchmarks.py",
+      "scripts/acquire_ims_official.py",
+      "scripts/run_z08_ims_benchmark.py"
+    ],
+    "checks": [
+      "Official NASA data.nasa.gov/docs/legacy/IMS.zip downloaded (HTTP 200, 1,061,902,801 bytes, SHA-256 6cb42c263b0281c725abf99f4b9fcf49915c949f31dbd2333877dc2e06ce9ec2) & safely extracted (9,464 snapshots: Set1=2156, Set2=984, Set3=6324)"
+    ],
+    "evidence": [
+      "Primary leave-one-run-out p99.5 RMS-ratio anomaly benchmark (z08_ims_report.json, Z12 recomputed EXACT MATCH): 4/4 (100%) documented failures detected, median lead 194.25 hr (63.28% life fraction), early-prefix FA=0.1477 (all 1,114/1,114 FA from Set1 because Sets 2+3 yielded tight threshold 1.0309x; Set2 55.67h lead/0 FA, Set3 29.0h lead/0 FA)",
+      "Secondary fixed physical-ratio sensitivity (z08_ims_sensitivity.json, kept separate): 1.5x -> 4/4 det & 0.0000 FA; 2.0x -> 3/4 & 0.0000 FA; 3.0x -> 3/4 & 0.0000 FA"
+    ],
+    "limitations": [
+      "Only 3 run-to-failure sets (4 documented failed bearings); insufficient independent failure trajectories for supervised ML RUL generalization (evaluated via run-disjoint degradation/anomaly detection instead)"
+    ]
+  },
+  "C120": {
+    "evidence": [
+      "31/31 Paderborn (C111 DONE, Z06/Z11), FULL PHM2012 (C113 DONE, Z09), official NASA IMS (C114 DONE, Z08), UCI 447 3-seed + SSL + adaptive ablations, CWRU LOLO/LODO, NASA C-MAPSS 13/13 SHA-256 + early warning, and Z12 independent recomputation PASS",
+      "Z11 3-seed waveform fusion (matched ~10.3k-10.8k params, untouched 8 real Paderborn bearings): concat 0.4284 clean, mask_only 0.3972 clean / 0.4277 noise, quality_gated 0.3429, equal_pool 0.3215 (all trailed spectral LR 0.6243; all 4 achieved 100% all-missing UNKNOWN)",
+      "Z10 HF API license audit corrected Salesforce/moirai-1.1-R-small to cc-by-nc-4.0"
+    ],
+    "limitations": [
+      "XJTU-SY (C112, interactive cloud folders only, no SPDX license) and external foundation model weights (Z10, separate deps/GB cache) remain pending"
+    ]
+  },
+  "C150": {
+    "evidence": [
+      "Z01-Z12 completed under artifacts/qualification/qual_20261222_z01_z20/: C01-C150 = 136 DONE / 13 PARTIAL / 1 BLOCKED (C01-C100 = 96/3/1, C101-C150 = 40/10); Standard CI 50803014697 & Live Services CI 50803014419 PASS on 66a3065",
+      "Z12 independent recomputation verified Paderborn 31/31, NASA IMS, and historical checksums (v030 8/8, f01_f25 5/5)"
+    ],
+    "limitations": [
+      "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108; 1h clean Z13 preflight next), live Kubernetes runtime (C138), Z02 backend gaps (OutboxEventWorker SQLite-only, in-memory governance), XJTU-SY (C112), foundation weights (C120), and authorized cloud staging (C139) remain open"
+    ]
+  }
+}

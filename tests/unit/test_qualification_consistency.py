@@ -12,11 +12,12 @@ import yaml
 def test_register_and_gate_counts_consistent() -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
     tasks = reg["tasks"]
-    assert len(tasks) == 150
+    assert len(tasks) in (150, 160)
     c100 = [t for t in tasks if int(t["id"][1:]) <= 100]
-    assert len(c100) == 100
+    c150 = [t for t in tasks if int(t["id"][1:]) <= 150]
+    assert len(c100) == 100 and len(c150) == 150
     c100_counts = dict(Counter(t["status"] for t in c100))
-    c150_counts = dict(Counter(t["status"] for t in tasks))
+    c150_counts = dict(Counter(t["status"] for t in c150))
 
     g10 = json.loads(Path("artifacts/gates/G10.json").read_text(encoding="utf-8"))
     assert sum(g10["register_counts"].values()) == 100, f"G10 must report C01-C100 (100), got {g10['register_counts']}"
@@ -26,6 +27,11 @@ def test_register_and_gate_counts_consistent() -> None:
     g15 = json.loads(Path("artifacts/gates/G15.json").read_text(encoding="utf-8"))
     for k, v in c150_counts.items():
         assert g15["register_counts"].get(k) == v, f"G15 count mismatch on {k}"
+    if len(tasks) == 160:
+        g16 = json.loads(Path("artifacts/gates/G16.json").read_text(encoding="utf-8"))
+        c160_counts = dict(Counter(t["status"] for t in tasks))
+        for k, v in c160_counts.items():
+            assert g16["register_counts_c01_c160"].get(k) == v, f"G16 count mismatch on {k}"
 
 
 def test_qualification_profiles_fail_closed_schema() -> None:

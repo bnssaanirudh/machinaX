@@ -1,0 +1,1377 @@
+{
+  "ticket": "C156_early_warning_bug_fix",
+  "bug_fixed": "src/machinasense/prognostics/early_warning.py line 85 counted ANY early false alarm (rul > 0) as detected=True; corrected to strictly 0 < RUL <= 2 * warning_horizon_cycles + monotonic RUL check.",
+  "acquisition_type": "simulated_trajectory",
+  "subsets": {
+    "FD001": {
+      "historical_pre_fix": null,
+      "corrected_post_fix": {
+        "warning_horizon_cycles": 30,
+        "threshold": 0.6,
+        "n_test_engines": 20,
+        "detection_rate": 1.0,
+        "lead_time_median_cycles": 34.0,
+        "lead_time_p25_cycles": 30.0,
+        "lead_time_p75_cycles": 41.5,
+        "false_alert_engine_rate": 0.15,
+        "false_alert_rate_per_healthy_cycle": 0.0028,
+        "early_cycles_total": 2884,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis)."
+      },
+      "sample_engine_trajectory": {
+        "engine_id": "FD001_E7",
+        "acquisition_type": "simulated_trajectory",
+        "warning_horizon_cycles": 30,
+        "threshold": 0.6,
+        "cycles": [
+          {
+            "cycle": 1,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 258.0
+          },
+          {
+            "cycle": 2,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 257.0
+          },
+          {
+            "cycle": 3,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 256.0
+          },
+          {
+            "cycle": 4,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 255.0
+          },
+          {
+            "cycle": 5,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 254.0
+          },
+          {
+            "cycle": 6,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 253.0
+          },
+          {
+            "cycle": 7,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 252.0
+          },
+          {
+            "cycle": 8,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 251.0
+          },
+          {
+            "cycle": 9,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 250.0
+          },
+          {
+            "cycle": 10,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 249.0
+          },
+          {
+            "cycle": 11,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 248.0
+          },
+          {
+            "cycle": 12,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 247.0
+          },
+          {
+            "cycle": 13,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 246.0
+          },
+          {
+            "cycle": 14,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 245.0
+          },
+          {
+            "cycle": 15,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 244.0
+          },
+          {
+            "cycle": 16,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 243.0
+          },
+          {
+            "cycle": 17,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 242.0
+          },
+          {
+            "cycle": 18,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 241.0
+          },
+          {
+            "cycle": 19,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 240.0
+          },
+          {
+            "cycle": 20,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 239.0
+          },
+          {
+            "cycle": 21,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 238.0
+          },
+          {
+            "cycle": 22,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 237.0
+          },
+          {
+            "cycle": 23,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 236.0
+          },
+          {
+            "cycle": 24,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 235.0
+          },
+          {
+            "cycle": 25,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 234.0
+          },
+          {
+            "cycle": 26,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 233.0
+          },
+          {
+            "cycle": 27,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 232.0
+          },
+          {
+            "cycle": 28,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 231.0
+          },
+          {
+            "cycle": 29,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 230.0
+          },
+          {
+            "cycle": 30,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 229.0
+          },
+          {
+            "cycle": 31,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 228.0
+          },
+          {
+            "cycle": 32,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 227.0
+          },
+          {
+            "cycle": 33,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 226.0
+          },
+          {
+            "cycle": 34,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 225.0
+          },
+          {
+            "cycle": 35,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 224.0
+          },
+          {
+            "cycle": 36,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 223.0
+          },
+          {
+            "cycle": 37,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 222.0
+          },
+          {
+            "cycle": 38,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 221.0
+          },
+          {
+            "cycle": 39,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 220.0
+          },
+          {
+            "cycle": 40,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 219.0
+          },
+          {
+            "cycle": 41,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 218.0
+          },
+          {
+            "cycle": 42,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 217.0
+          },
+          {
+            "cycle": 43,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 216.0
+          },
+          {
+            "cycle": 44,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 215.0
+          },
+          {
+            "cycle": 45,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 214.0
+          },
+          {
+            "cycle": 46,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 213.0
+          },
+          {
+            "cycle": 47,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 212.0
+          },
+          {
+            "cycle": 48,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 211.0
+          },
+          {
+            "cycle": 49,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 210.0
+          },
+          {
+            "cycle": 50,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 209.0
+          },
+          {
+            "cycle": 51,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 208.0
+          },
+          {
+            "cycle": 52,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 207.0
+          },
+          {
+            "cycle": 53,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 206.0
+          },
+          {
+            "cycle": 54,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 205.0
+          },
+          {
+            "cycle": 55,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 204.0
+          },
+          {
+            "cycle": 56,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 203.0
+          },
+          {
+            "cycle": 57,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 202.0
+          },
+          {
+            "cycle": 58,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 201.0
+          },
+          {
+            "cycle": 59,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 200.0
+          },
+          {
+            "cycle": 60,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 199.0
+          },
+          {
+            "cycle": 61,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 198.0
+          },
+          {
+            "cycle": 62,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 197.0
+          },
+          {
+            "cycle": 63,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 196.0
+          },
+          {
+            "cycle": 64,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 195.0
+          },
+          {
+            "cycle": 65,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 194.0
+          },
+          {
+            "cycle": 66,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 193.0
+          },
+          {
+            "cycle": 67,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 192.0
+          },
+          {
+            "cycle": 68,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 191.0
+          },
+          {
+            "cycle": 69,
+            "causal_hazard_prob": 0.0005,
+            "retrospective_true_rul": 190.0
+          },
+          {
+            "cycle": 70,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 189.0
+          },
+          {
+            "cycle": 71,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 188.0
+          },
+          {
+            "cycle": 72,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 187.0
+          },
+          {
+            "cycle": 73,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 186.0
+          },
+          {
+            "cycle": 74,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 185.0
+          },
+          {
+            "cycle": 75,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 184.0
+          },
+          {
+            "cycle": 76,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 183.0
+          },
+          {
+            "cycle": 77,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 182.0
+          },
+          {
+            "cycle": 78,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 181.0
+          },
+          {
+            "cycle": 79,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 180.0
+          },
+          {
+            "cycle": 80,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 179.0
+          },
+          {
+            "cycle": 81,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 178.0
+          },
+          {
+            "cycle": 82,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 177.0
+          },
+          {
+            "cycle": 83,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 176.0
+          },
+          {
+            "cycle": 84,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 175.0
+          },
+          {
+            "cycle": 85,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 174.0
+          },
+          {
+            "cycle": 86,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 173.0
+          },
+          {
+            "cycle": 87,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 172.0
+          },
+          {
+            "cycle": 88,
+            "causal_hazard_prob": 0.0004,
+            "retrospective_true_rul": 171.0
+          },
+          {
+            "cycle": 89,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 170.0
+          },
+          {
+            "cycle": 90,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 169.0
+          },
+          {
+            "cycle": 91,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 168.0
+          },
+          {
+            "cycle": 92,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 167.0
+          },
+          {
+            "cycle": 93,
+            "causal_hazard_prob": 0.0006,
+            "retrospective_true_rul": 166.0
+          },
+          {
+            "cycle": 94,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 165.0
+          },
+          {
+            "cycle": 95,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 164.0
+          },
+          {
+            "cycle": 96,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 163.0
+          },
+          {
+            "cycle": 97,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 162.0
+          },
+          {
+            "cycle": 98,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 161.0
+          },
+          {
+            "cycle": 99,
+            "causal_hazard_prob": 0.0006,
+            "retrospective_true_rul": 160.0
+          },
+          {
+            "cycle": 100,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 159.0
+          },
+          {
+            "cycle": 101,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 158.0
+          },
+          {
+            "cycle": 102,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 157.0
+          },
+          {
+            "cycle": 103,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 156.0
+          },
+          {
+            "cycle": 104,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 155.0
+          },
+          {
+            "cycle": 105,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 154.0
+          },
+          {
+            "cycle": 106,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 153.0
+          },
+          {
+            "cycle": 107,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 152.0
+          },
+          {
+            "cycle": 108,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 151.0
+          },
+          {
+            "cycle": 109,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 150.0
+          },
+          {
+            "cycle": 110,
+            "causal_hazard_prob": 0.0011,
+            "retrospective_true_rul": 149.0
+          },
+          {
+            "cycle": 111,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 148.0
+          },
+          {
+            "cycle": 112,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 147.0
+          },
+          {
+            "cycle": 113,
+            "causal_hazard_prob": 0.0013,
+            "retrospective_true_rul": 146.0
+          },
+          {
+            "cycle": 114,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 145.0
+          },
+          {
+            "cycle": 115,
+            "causal_hazard_prob": 0.0008,
+            "retrospective_true_rul": 144.0
+          },
+          {
+            "cycle": 116,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 143.0
+          },
+          {
+            "cycle": 117,
+            "causal_hazard_prob": 0.0004,
+            "retrospective_true_rul": 142.0
+          },
+          {
+            "cycle": 118,
+            "causal_hazard_prob": 0.0008,
+            "retrospective_true_rul": 141.0
+          },
+          {
+            "cycle": 119,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 140.0
+          },
+          {
+            "cycle": 120,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 139.0
+          },
+          {
+            "cycle": 121,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 138.0
+          },
+          {
+            "cycle": 122,
+            "causal_hazard_prob": 0.0006,
+            "retrospective_true_rul": 137.0
+          },
+          {
+            "cycle": 123,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 136.0
+          },
+          {
+            "cycle": 124,
+            "causal_hazard_prob": 0.0016,
+            "retrospective_true_rul": 135.0
+          },
+          {
+            "cycle": 125,
+            "causal_hazard_prob": 0.0003,
+            "retrospective_true_rul": 134.0
+          },
+          {
+            "cycle": 126,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 133.0
+          },
+          {
+            "cycle": 127,
+            "causal_hazard_prob": 0.0003,
+            "retrospective_true_rul": 132.0
+          },
+          {
+            "cycle": 128,
+            "causal_hazard_prob": 0.0003,
+            "retrospective_true_rul": 131.0
+          },
+          {
+            "cycle": 129,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 130.0
+          },
+          {
+            "cycle": 130,
+            "causal_hazard_prob": 0.0,
+            "retrospective_true_rul": 129.0
+          },
+          {
+            "cycle": 131,
+            "causal_hazard_prob": 0.0001,
+            "retrospective_true_rul": 128.0
+          },
+          {
+            "cycle": 132,
+            "causal_hazard_prob": 0.0032,
+            "retrospective_true_rul": 127.0
+          },
+          {
+            "cycle": 133,
+            "causal_hazard_prob": 0.0005,
+            "retrospective_true_rul": 126.0
+          },
+          {
+            "cycle": 134,
+            "causal_hazard_prob": 0.0011,
+            "retrospective_true_rul": 125.0
+          },
+          {
+            "cycle": 135,
+            "causal_hazard_prob": 0.0005,
+            "retrospective_true_rul": 124.0
+          },
+          {
+            "cycle": 136,
+            "causal_hazard_prob": 0.002,
+            "retrospective_true_rul": 123.0
+          },
+          {
+            "cycle": 137,
+            "causal_hazard_prob": 0.0007,
+            "retrospective_true_rul": 122.0
+          },
+          {
+            "cycle": 138,
+            "causal_hazard_prob": 0.0064,
+            "retrospective_true_rul": 121.0
+          },
+          {
+            "cycle": 139,
+            "causal_hazard_prob": 0.0002,
+            "retrospective_true_rul": 120.0
+          },
+          {
+            "cycle": 140,
+            "causal_hazard_prob": 0.0004,
+            "retrospective_true_rul": 119.0
+          },
+          {
+            "cycle": 141,
+            "causal_hazard_prob": 0.0004,
+            "retrospective_true_rul": 118.0
+          },
+          {
+            "cycle": 142,
+            "causal_hazard_prob": 0.0012,
+            "retrospective_true_rul": 117.0
+          },
+          {
+            "cycle": 143,
+            "causal_hazard_prob": 0.0027,
+            "retrospective_true_rul": 116.0
+          },
+          {
+            "cycle": 144,
+            "causal_hazard_prob": 0.0036,
+            "retrospective_true_rul": 115.0
+          },
+          {
+            "cycle": 145,
+            "causal_hazard_prob": 0.0006,
+            "retrospective_true_rul": 114.0
+          },
+          {
+            "cycle": 146,
+            "causal_hazard_prob": 0.0022,
+            "retrospective_true_rul": 113.0
+          },
+          {
+            "cycle": 147,
+            "causal_hazard_prob": 0.0077,
+            "retrospective_true_rul": 112.0
+          },
+          {
+            "cycle": 148,
+            "causal_hazard_prob": 0.0023,
+            "retrospective_true_rul": 111.0
+          },
+          {
+            "cycle": 149,
+            "causal_hazard_prob": 0.0071,
+            "retrospective_true_rul": 110.0
+          },
+          {
+            "cycle": 150,
+            "causal_hazard_prob": 0.0123,
+            "retrospective_true_rul": 109.0
+          },
+          {
+            "cycle": 151,
+            "causal_hazard_prob": 0.0023,
+            "retrospective_true_rul": 108.0
+          },
+          {
+            "cycle": 152,
+            "causal_hazard_prob": 0.0004,
+            "retrospective_true_rul": 107.0
+          },
+          {
+            "cycle": 153,
+            "causal_hazard_prob": 0.0045,
+            "retrospective_true_rul": 106.0
+          },
+          {
+            "cycle": 154,
+            "causal_hazard_prob": 0.0083,
+            "retrospective_true_rul": 105.0
+          },
+          {
+            "cycle": 155,
+            "causal_hazard_prob": 0.0008,
+            "retrospective_true_rul": 104.0
+          },
+          {
+            "cycle": 156,
+            "causal_hazard_prob": 0.0043,
+            "retrospective_true_rul": 103.0
+          },
+          {
+            "cycle": 157,
+            "causal_hazard_prob": 0.009,
+            "retrospective_true_rul": 102.0
+          },
+          {
+            "cycle": 158,
+            "causal_hazard_prob": 0.0059,
+            "retrospective_true_rul": 101.0
+          },
+          {
+            "cycle": 159,
+            "causal_hazard_prob": 0.0126,
+            "retrospective_true_rul": 100.0
+          },
+          {
+            "cycle": 160,
+            "causal_hazard_prob": 0.001,
+            "retrospective_true_rul": 99.0
+          },
+          {
+            "cycle": 161,
+            "causal_hazard_prob": 0.0009,
+            "retrospective_true_rul": 98.0
+          },
+          {
+            "cycle": 162,
+            "causal_hazard_prob": 0.0306,
+            "retrospective_true_rul": 97.0
+          },
+          {
+            "cycle": 163,
+            "causal_hazard_prob": 0.0164,
+            "retrospective_true_rul": 96.0
+          },
+          {
+            "cycle": 164,
+            "causal_hazard_prob": 0.0188,
+            "retrospective_true_rul": 95.0
+          },
+          {
+            "cycle": 165,
+            "causal_hazard_prob": 0.002,
+            "retrospective_true_rul": 94.0
+          },
+          {
+            "cycle": 166,
+            "causal_hazard_prob": 0.0052,
+            "retrospective_true_rul": 93.0
+          },
+          {
+            "cycle": 167,
+            "causal_hazard_prob": 0.025,
+            "retrospective_true_rul": 92.0
+          },
+          {
+            "cycle": 168,
+            "causal_hazard_prob": 0.0079,
+            "retrospective_true_rul": 91.0
+          },
+          {
+            "cycle": 169,
+            "causal_hazard_prob": 0.0011,
+            "retrospective_true_rul": 90.0
+          },
+          {
+            "cycle": 170,
+            "causal_hazard_prob": 0.0033,
+            "retrospective_true_rul": 89.0
+          },
+          {
+            "cycle": 171,
+            "causal_hazard_prob": 0.0172,
+            "retrospective_true_rul": 88.0
+          },
+          {
+            "cycle": 172,
+            "causal_hazard_prob": 0.0609,
+            "retrospective_true_rul": 87.0
+          },
+          {
+            "cycle": 173,
+            "causal_hazard_prob": 0.0998,
+            "retrospective_true_rul": 86.0
+          },
+          {
+            "cycle": 174,
+            "causal_hazard_prob": 0.0048,
+            "retrospective_true_rul": 85.0
+          },
+          {
+            "cycle": 175,
+            "causal_hazard_prob": 0.3619,
+            "retrospective_true_rul": 84.0
+          },
+          {
+            "cycle": 176,
+            "causal_hazard_prob": 0.0935,
+            "retrospective_true_rul": 83.0
+          },
+          {
+            "cycle": 177,
+            "causal_hazard_prob": 0.0121,
+            "retrospective_true_rul": 82.0
+          },
+          {
+            "cycle": 178,
+            "causal_hazard_prob": 0.033,
+            "retrospective_true_rul": 81.0
+          },
+          {
+            "cycle": 179,
+            "causal_hazard_prob": 0.0796,
+            "retrospective_true_rul": 80.0
+          },
+          {
+            "cycle": 180,
+            "causal_hazard_prob": 0.0083,
+            "retrospective_true_rul": 79.0
+          },
+          {
+            "cycle": 181,
+            "causal_hazard_prob": 0.1024,
+            "retrospective_true_rul": 78.0
+          },
+          {
+            "cycle": 182,
+            "causal_hazard_prob": 0.0206,
+            "retrospective_true_rul": 77.0
+          },
+          {
+            "cycle": 183,
+            "causal_hazard_prob": 0.0371,
+            "retrospective_true_rul": 76.0
+          },
+          {
+            "cycle": 184,
+            "causal_hazard_prob": 0.0389,
+            "retrospective_true_rul": 75.0
+          },
+          {
+            "cycle": 185,
+            "causal_hazard_prob": 0.0303,
+            "retrospective_true_rul": 74.0
+          },
+          {
+            "cycle": 186,
+            "causal_hazard_prob": 0.0831,
+            "retrospective_true_rul": 73.0
+          },
+          {
+            "cycle": 187,
+            "causal_hazard_prob": 0.2059,
+            "retrospective_true_rul": 72.0
+          },
+          {
+            "cycle": 188,
+            "causal_hazard_prob": 0.5121,
+            "retrospective_true_rul": 71.0
+          },
+          {
+            "cycle": 189,
+            "causal_hazard_prob": 0.1473,
+            "retrospective_true_rul": 70.0
+          },
+          {
+            "cycle": 190,
+            "causal_hazard_prob": 0.0981,
+            "retrospective_true_rul": 69.0
+          },
+          {
+            "cycle": 191,
+            "causal_hazard_prob": 0.5525,
+            "retrospective_true_rul": 68.0
+          },
+          {
+            "cycle": 192,
+            "causal_hazard_prob": 0.0372,
+            "retrospective_true_rul": 67.0
+          },
+          {
+            "cycle": 193,
+            "causal_hazard_prob": 0.1472,
+            "retrospective_true_rul": 66.0
+          },
+          {
+            "cycle": 194,
+            "causal_hazard_prob": 0.0823,
+            "retrospective_true_rul": 65.0
+          },
+          {
+            "cycle": 195,
+            "causal_hazard_prob": 0.3579,
+            "retrospective_true_rul": 64.0
+          },
+          {
+            "cycle": 196,
+            "causal_hazard_prob": 0.7258,
+            "retrospective_true_rul": 63.0
+          },
+          {
+            "cycle": 197,
+            "causal_hazard_prob": 0.3144,
+            "retrospective_true_rul": 62.0
+          },
+          {
+            "cycle": 198,
+            "causal_hazard_prob": 0.4146,
+            "retrospective_true_rul": 61.0
+          },
+          {
+            "cycle": 199,
+            "causal_hazard_prob": 0.1846,
+            "retrospective_true_rul": 60.0
+          },
+          {
+            "cycle": 200,
+            "causal_hazard_prob": 0.5352,
+            "retrospective_true_rul": 59.0
+          },
+          {
+            "cycle": 201,
+            "causal_hazard_prob": 0.1833,
+            "retrospective_true_rul": 58.0
+          },
+          {
+            "cycle": 202,
+            "causal_hazard_prob": 0.3977,
+            "retrospective_true_rul": 57.0
+          },
+          {
+            "cycle": 203,
+            "causal_hazard_prob": 0.3112,
+            "retrospective_true_rul": 56.0
+          },
+          {
+            "cycle": 204,
+            "causal_hazard_prob": 0.9119,
+            "retrospective_true_rul": 55.0
+          },
+          {
+            "cycle": 205,
+            "causal_hazard_prob": 0.3252,
+            "retrospective_true_rul": 54.0
+          },
+          {
+            "cycle": 206,
+            "causal_hazard_prob": 0.1934,
+            "retrospective_true_rul": 53.0
+          },
+          {
+            "cycle": 207,
+            "causal_hazard_prob": 0.7622,
+            "retrospective_true_rul": 52.0
+          },
+          {
+            "cycle": 208,
+            "causal_hazard_prob": 0.3499,
+            "retrospective_true_rul": 51.0
+          },
+          {
+            "cycle": 209,
+            "causal_hazard_prob": 0.9311,
+            "retrospective_true_rul": 50.0
+          },
+          {
+            "cycle": 210,
+            "causal_hazard_prob": 0.9143,
+            "retrospective_true_rul": 49.0
+          },
+          {
+            "cycle": 211,
+            "causal_hazard_prob": 0.7093,
+            "retrospective_true_rul": 48.0
+          },
+          {
+            "cycle": 212,
+            "causal_hazard_prob": 0.813,
+            "retrospective_true_rul": 47.0
+          },
+          {
+            "cycle": 213,
+            "causal_hazard_prob": 0.9646,
+            "retrospective_true_rul": 46.0
+          },
+          {
+            "cycle": 214,
+            "causal_hazard_prob": 0.7716,
+            "retrospective_true_rul": 45.0
+          },
+          {
+            "cycle": 215,
+            "causal_hazard_prob": 0.8617,
+            "retrospective_true_rul": 44.0
+          },
+          {
+            "cycle": 216,
+            "causal_hazard_prob": 0.9737,
+            "retrospective_true_rul": 43.0
+          },
+          {
+            "cycle": 217,
+            "causal_hazard_prob": 0.9879,
+            "retrospective_true_rul": 42.0
+          },
+          {
+            "cycle": 218,
+            "causal_hazard_prob": 0.9426,
+            "retrospective_true_rul": 41.0
+          },
+          {
+            "cycle": 219,
+            "causal_hazard_prob": 0.9772,
+            "retrospective_true_rul": 40.0
+          },
+          {
+            "cycle": 220,
+            "causal_hazard_prob": 0.9335,
+            "retrospective_true_rul": 39.0
+          },
+          {
+            "cycle": 221,
+            "causal_hazard_prob": 0.9736,
+            "retrospective_true_rul": 38.0
+          },
+          {
+            "cycle": 222,
+            "causal_hazard_prob": 0.9898,
+            "retrospective_true_rul": 37.0
+          },
+          {
+            "cycle": 223,
+            "causal_hazard_prob": 0.9433,
+            "retrospective_true_rul": 36.0
+          },
+          {
+            "cycle": 224,
+            "causal_hazard_prob": 0.9975,
+            "retrospective_true_rul": 35.0
+          },
+          {
+            "cycle": 225,
+            "causal_hazard_prob": 0.9657,
+            "retrospective_true_rul": 34.0
+          },
+          {
+            "cycle": 226,
+            "causal_hazard_prob": 0.9932,
+            "retrospective_true_rul": 33.0
+          },
+          {
+            "cycle": 227,
+            "causal_hazard_prob": 0.9991,
+            "retrospective_true_rul": 32.0
+          },
+          {
+            "cycle": 228,
+            "causal_hazard_prob": 0.9744,
+            "retrospective_true_rul": 31.0
+          },
+          {
+            "cycle": 229,
+            "causal_hazard_prob": 0.9976,
+            "retrospective_true_rul": 30.0
+          },
+          {
+            "cycle": 230,
+            "causal_hazard_prob": 0.9957,
+            "retrospective_true_rul": 29.0
+          },
+          {
+            "cycle": 231,
+            "causal_hazard_prob": 0.9923,
+            "retrospective_true_rul": 28.0
+          },
+          {
+            "cycle": 232,
+            "causal_hazard_prob": 0.9995,
+            "retrospective_true_rul": 27.0
+          },
+          {
+            "cycle": 233,
+            "causal_hazard_prob": 0.9992,
+            "retrospective_true_rul": 26.0
+          },
+          {
+            "cycle": 234,
+            "causal_hazard_prob": 0.9993,
+            "retrospective_true_rul": 25.0
+          },
+          {
+            "cycle": 235,
+            "causal_hazard_prob": 0.9974,
+            "retrospective_true_rul": 24.0
+          },
+          {
+            "cycle": 236,
+            "causal_hazard_prob": 0.9969,
+            "retrospective_true_rul": 23.0
+          },
+          {
+            "cycle": 237,
+            "causal_hazard_prob": 0.9992,
+            "retrospective_true_rul": 22.0
+          },
+          {
+            "cycle": 238,
+            "causal_hazard_prob": 0.9981,
+            "retrospective_true_rul": 21.0
+          },
+          {
+            "cycle": 239,
+            "causal_hazard_prob": 0.9999,
+            "retrospective_true_rul": 20.0
+          },
+          {
+            "cycle": 240,
+            "causal_hazard_prob": 0.9999,
+            "retrospective_true_rul": 19.0
+          },
+          {
+            "cycle": 241,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 18.0
+          },
+          {
+            "cycle": 242,
+            "causal_hazard_prob": 0.9996,
+            "retrospective_true_rul": 17.0
+          },
+          {
+            "cycle": 243,
+            "causal_hazard_prob": 0.9999,
+            "retrospective_true_rul": 16.0
+          },
+          {
+            "cycle": 244,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 15.0
+          },
+          {
+            "cycle": 245,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 14.0
+          },
+          {
+            "cycle": 246,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 13.0
+          },
+          {
+            "cycle": 247,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 12.0
+          },
+          {
+            "cycle": 248,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 11.0
+          },
+          {
+            "cycle": 249,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 10.0
+          },
+          {
+            "cycle": 250,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 9.0
+          },
+          {
+            "cycle": 251,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 8.0
+          },
+          {
+            "cycle": 252,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 7.0
+          },
+          {
+            "cycle": 253,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 6.0
+          },
+          {
+            "cycle": 254,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 5.0
+          },
+          {
+            "cycle": 255,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 4.0
+          },
+          {
+            "cycle": 256,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 3.0
+          },
+          {
+            "cycle": 257,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 2.0
+          },
+          {
+            "cycle": 258,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 1.0
+          },
+          {
+            "cycle": 259,
+            "causal_hazard_prob": 1.0,
+            "retrospective_true_rul": 0.0
+          }
+        ]
+      }
+    },
+    "FD002": {
+      "historical_pre_fix": null,
+      "corrected_post_fix": {
+        "warning_horizon_cycles": 30,
+        "threshold": 0.6,
+        "n_test_engines": 52,
+        "detection_rate": 1.0,
+        "lead_time_median_cycles": 35.0,
+        "lead_time_p25_cycles": 29.0,
+        "lead_time_p75_cycles": 45.0,
+        "false_alert_engine_rate": 0.25,
+        "false_alert_rate_per_healthy_cycle": 0.0054,
+        "early_cycles_total": 7286,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis)."
+      },
+      "sample_engine_trajectory": null
+    },
+    "FD003": {
+      "historical_pre_fix": null,
+      "corrected_post_fix": {
+        "warning_horizon_cycles": 30,
+        "threshold": 0.6,
+        "n_test_engines": 20,
+        "detection_rate": 1.0,
+        "lead_time_median_cycles": 35.5,
+        "lead_time_p25_cycles": 29.75,
+        "lead_time_p75_cycles": 50.25,
+        "false_alert_engine_rate": 0.2,
+        "false_alert_rate_per_healthy_cycle": 0.0033,
+        "early_cycles_total": 3658,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis)."
+      },
+      "sample_engine_trajectory": null
+    },
+    "FD004": {
+      "historical_pre_fix": null,
+      "corrected_post_fix": {
+        "warning_horizon_cycles": 30,
+        "threshold": 0.6,
+        "n_test_engines": 50,
+        "detection_rate": 1.0,
+        "lead_time_median_cycles": 45.0,
+        "lead_time_p25_cycles": 34.0,
+        "lead_time_p75_cycles": 52.25,
+        "false_alert_engine_rate": 0.48,
+        "false_alert_rate_per_healthy_cycle": 0.0118,
+        "early_cycles_total": 8678,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis)."
+      },
+      "sample_engine_trajectory": null
+    }
+  }
+}

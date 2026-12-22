@@ -1,0 +1,11 @@
+# Resume Project Description — MachinaSense-X (Evidence-Verified Only)
+
+> Every number below maps directly to committed repository artifacts (`C01–C160`). Do NOT inflate counts or claim field/production certification.
+
+**MachinaSense-X — Uncertainty-Aware Industrial Diagnostics & Prognostics Platform**  
+*Python 3.12 · PyTorch · ONNX Runtime · scikit-learn / XGBoost · FastAPI · PostgreSQL / TimescaleDB · SQLite · MQTT / OPC-UA · React 18 / TypeScript / Vite · Docker · GitHub Actions*
+
+- Architected a strictly read-only, multi-tenant condition-monitoring platform integrating unified `DiagnosticService` inference (`v1` & `v2` FastAPI), causal per-asset telemetry windowing, calibrated `UNKNOWN` abstention, SHA-256 sealed evidence records, and persistent `alert_audit_log` workflows (`160`-ticket register; `15`-step golden-path E2E verified across service restarts).
+- Benchmarked leakage-free, group-disjoint diagnostics & prognostics across **6 industrial/benchmark corpora** (`UCI Hydraulic 447`, `CWRU 12 kHz`, **full `31/31` Paderborn `CC BY 4.0`**, **full `IEEE PHM 2012/PRONOSTIA`**, **official `NASA IMS` (`9,464` snapshots)**, and **SHA-256 verified `NASA C-MAPSS`**) plus separate synthetic `AI4I 2020`, retaining classical baselines (`LR 0.8737` UCI / `0.6243` untouched Paderborn) over neural models (`cnn1d 0.7616`, `chronos-t5-tiny 0.4640`) whenever superior.
+- Caught and resolved 5 concrete engineering defects: `ProspectiveEarlyWarningMonitor` early-false-alarm counting bug (`C156`), FastAPI/PyTorch multi-thread RSS bloat (`+609.9 → +8.1 MB` via `torch.set_num_threads(1)`), PostgreSQL `NOW()` idempotency bug, `6` Bandit `B614` `torch.load` warnings (`→ 0`), and `ONNX FP32` vs `INT8` trade-off (`0.369 ms` vs `2.90 ms` p50).
+- Verified live `TimescaleDB 2.17.2` (`pg_dump`/`pg_restore`), `Mosquitto 2.0.20` (auth/ACL/anon-reject), and full 5-service production Docker Compose stack (Prometheus `UP`, Grafana OK, API restart PG persistence) in GitHub Actions CI (`50803014419` / `50803014697`), alongside a `180 s` fault-injected soak (`16,867` events, `0` dropped, steady `p99 = 8.43 ms`, `5/5` SLOs PASS) and a live 8-view React 18 / TypeScript command center with zero silent mock fallback.

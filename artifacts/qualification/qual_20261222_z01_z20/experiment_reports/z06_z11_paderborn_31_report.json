@@ -1,0 +1,1869 @@
+{
+  "ticket": "Z06_Z11_C111_C120_paderborn_31bearing",
+  "dataset_id": "paderborn_bearing_zenodo_15845309",
+  "license": "CC-BY-4.0",
+  "acquisition_type": "real_lab_rig",
+  "protocol_path": "docs\\PADERBORN_31_PROTOCOL.md",
+  "protocol_sha256": "6f046b9bbc30bc405e1b8b1cb38d526f6e5f9c5fe0439ba674a29e5d0d674e11",
+  "bearings_present": 31,
+  "expected_zenodo_bearings": 31,
+  "note_official_pu": "KA08 absent from Zenodo 15845309 (31 of 32 official PU bearings).",
+  "seeds": [
+    17,
+    42,
+    88
+  ],
+  "study_a_untouched_real_confirmatory": {
+    "split": {
+      "train": [
+        "K001",
+        "K002",
+        "KA04",
+        "KA15",
+        "KI04",
+        "KI14"
+      ],
+      "val": [
+        "K004",
+        "KA16",
+        "KI16"
+      ],
+      "test": [
+        "K003",
+        "K005",
+        "K006",
+        "KA22",
+        "KA30",
+        "KI17",
+        "KI18",
+        "KI21"
+      ]
+    },
+    "n_samples": {
+      "train": 480,
+      "val": 240,
+      "test": 640
+    },
+    "modalities": {
+      "vib_only": {
+        "majority": {
+          "macro_f1_ensemble": 0.1818,
+          "macro_f1_seed_mean": 0.1818,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0,
+            0.4286
+          ],
+          "calibration": {
+            "nll": 8.6347,
+            "brier": 1.25,
+            "ece": 0.625,
+            "aurc": 0.2577
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 1.0,
+            "K006": 1.0,
+            "KA22": 0.0,
+            "KA30": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              240,
+              0,
+              0
+            ],
+            [
+              160,
+              0,
+              0
+            ],
+            [
+              240,
+              0,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.5594,
+          "macro_f1_seed_mean": 0.5594,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.5528,
+          "bearing_bootstrap_95ci": [
+            0.2254,
+            0.7825
+          ],
+          "calibration": {
+            "nll": 0.9881,
+            "brier": 0.5865,
+            "ece": 0.1272,
+            "aurc": 0.3378
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA22": 0.8625,
+            "KA30": 0.0875,
+            "KI17": 0.025,
+            "KI18": 0.525,
+            "KI21": 1.0
+          },
+          "confusion_matrix": [
+            [
+              160,
+              18,
+              62
+            ],
+            [
+              21,
+              76,
+              63
+            ],
+            [
+              0,
+              116,
+              124
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.4754,
+          "macro_f1_seed_mean": 0.4732,
+          "macro_f1_seed_std": 0.0136,
+          "balanced_acc": 0.4632,
+          "bearing_bootstrap_95ci": [
+            0.1603,
+            0.6252
+          ],
+          "calibration": {
+            "nll": 0.925,
+            "brier": 0.5588,
+            "ece": 0.1477,
+            "aurc": 0.372
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA22": 0.8125,
+            "KA30": 0.025,
+            "KI17": 0.25,
+            "KI18": 0.25,
+            "KI21": 0.4125
+          },
+          "confusion_matrix": [
+            [
+              160,
+              28,
+              52
+            ],
+            [
+              8,
+              67,
+              85
+            ],
+            [
+              0,
+              167,
+              73
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.4838,
+          "macro_f1_seed_mean": 0.4838,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4743,
+          "bearing_bootstrap_95ci": [
+            0.168,
+            0.6745
+          ],
+          "calibration": {
+            "nll": 1.094,
+            "brier": 0.6706,
+            "ece": 0.222,
+            "aurc": 0.3881
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA22": 0.8125,
+            "KA30": 0.0,
+            "KI17": 0.05,
+            "KI18": 0.2125,
+            "KI21": 0.7875
+          },
+          "confusion_matrix": [
+            [
+              160,
+              28,
+              52
+            ],
+            [
+              21,
+              65,
+              74
+            ],
+            [
+              0,
+              156,
+              84
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.4193,
+          "macro_f1_seed_mean": 0.4172,
+          "macro_f1_seed_std": 0.028,
+          "balanced_acc": 0.4208,
+          "bearing_bootstrap_95ci": [
+            0.1841,
+            0.5889
+          ],
+          "calibration": {
+            "nll": 1.0035,
+            "brier": 0.6031,
+            "ece": 0.0761,
+            "aurc": 0.4067
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.25,
+            "K006": 1.0,
+            "KA22": 0.0,
+            "KA30": 0.125,
+            "KI17": 0.2125,
+            "KI18": 0.1375,
+            "KI21": 1.0
+          },
+          "confusion_matrix": [
+            [
+              180,
+              0,
+              60
+            ],
+            [
+              46,
+              10,
+              104
+            ],
+            [
+              2,
+              130,
+              108
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.4639,
+          "macro_f1_seed_mean": 0.4634,
+          "macro_f1_seed_std": 0.0019,
+          "balanced_acc": 0.4535,
+          "bearing_bootstrap_95ci": [
+            0.1467,
+            0.6478
+          ],
+          "calibration": {
+            "nll": 0.9947,
+            "brier": 0.597,
+            "ece": 0.1073,
+            "aurc": 0.3349
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA22": 0.7625,
+            "KA30": 0.0,
+            "KI17": 0.0375,
+            "KI18": 0.25,
+            "KI21": 0.65
+          },
+          "confusion_matrix": [
+            [
+              160,
+              24,
+              56
+            ],
+            [
+              21,
+              61,
+              78
+            ],
+            [
+              0,
+              165,
+              75
+            ]
+          ]
+        }
+      },
+      "cur_only": {
+        "majority": {
+          "macro_f1_ensemble": 0.1818,
+          "macro_f1_seed_mean": 0.1818,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0,
+            0.4286
+          ],
+          "calibration": {
+            "nll": 8.6347,
+            "brier": 1.25,
+            "ece": 0.625,
+            "aurc": 0.2577
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 1.0,
+            "K006": 1.0,
+            "KA22": 0.0,
+            "KA30": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              240,
+              0,
+              0
+            ],
+            [
+              160,
+              0,
+              0
+            ],
+            [
+              240,
+              0,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.3891,
+          "macro_f1_seed_mean": 0.3891,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3882,
+          "bearing_bootstrap_95ci": [
+            0.1518,
+            0.5412
+          ],
+          "calibration": {
+            "nll": 1.0874,
+            "brier": 0.6596,
+            "ece": 0.0221,
+            "aurc": 0.5738
+          },
+          "per_bearing_acc": {
+            "K003": 0.825,
+            "K005": 0.0125,
+            "K006": 0.775,
+            "KA22": 0.5125,
+            "KA30": 0.15,
+            "KI17": 0.0875,
+            "KI18": 0.7125,
+            "KI21": 0.0875
+          },
+          "confusion_matrix": [
+            [
+              129,
+              17,
+              94
+            ],
+            [
+              59,
+              53,
+              48
+            ],
+            [
+              23,
+              146,
+              71
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.4299,
+          "macro_f1_seed_mean": 0.4297,
+          "macro_f1_seed_std": 0.0106,
+          "balanced_acc": 0.4174,
+          "bearing_bootstrap_95ci": [
+            0.1378,
+            0.586
+          ],
+          "calibration": {
+            "nll": 1.0713,
+            "brier": 0.6423,
+            "ece": 0.1309,
+            "aurc": 0.5421
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 0.8125,
+            "KA22": 0.0875,
+            "KA30": 0.325,
+            "KI17": 0.325,
+            "KI18": 1.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              145,
+              39,
+              56
+            ],
+            [
+              12,
+              33,
+              115
+            ],
+            [
+              26,
+              108,
+              106
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.4375,
+          "macro_f1_seed_mean": 0.4375,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4278,
+          "bearing_bootstrap_95ci": [
+            0.1403,
+            0.593
+          ],
+          "calibration": {
+            "nll": 1.1624,
+            "brier": 0.6946,
+            "ece": 0.2067,
+            "aurc": 0.4761
+          },
+          "per_bearing_acc": {
+            "K003": 0.95,
+            "K005": 0.0,
+            "K006": 0.975,
+            "KA22": 0.0875,
+            "KA30": 0.2375,
+            "KI17": 0.4375,
+            "KI18": 1.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              154,
+              14,
+              72
+            ],
+            [
+              12,
+              26,
+              122
+            ],
+            [
+              20,
+              105,
+              115
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.4063,
+          "macro_f1_seed_mean": 0.3824,
+          "macro_f1_seed_std": 0.0268,
+          "balanced_acc": 0.4056,
+          "bearing_bootstrap_95ci": [
+            0.1984,
+            0.5567
+          ],
+          "calibration": {
+            "nll": 1.0814,
+            "brier": 0.6545,
+            "ece": 0.0456,
+            "aurc": 0.494
+          },
+          "per_bearing_acc": {
+            "K003": 0.5625,
+            "K005": 0.0375,
+            "K006": 0.75,
+            "KA22": 0.55,
+            "KA30": 0.125,
+            "KI17": 0.0625,
+            "KI18": 0.75,
+            "KI21": 0.475
+          },
+          "confusion_matrix": [
+            [
+              108,
+              43,
+              89
+            ],
+            [
+              54,
+              54,
+              52
+            ],
+            [
+              42,
+              95,
+              103
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.4644,
+          "macro_f1_seed_mean": 0.4648,
+          "macro_f1_seed_std": 0.0082,
+          "balanced_acc": 0.4542,
+          "bearing_bootstrap_95ci": [
+            0.1766,
+            0.6271
+          ],
+          "calibration": {
+            "nll": 1.0444,
+            "brier": 0.6284,
+            "ece": 0.0178,
+            "aurc": 0.4386
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 0.8,
+            "KA22": 0.4375,
+            "KA30": 0.2375,
+            "KI17": 0.425,
+            "KI18": 0.85,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              144,
+              45,
+              51
+            ],
+            [
+              18,
+              54,
+              88
+            ],
+            [
+              20,
+              118,
+              102
+            ]
+          ]
+        }
+      },
+      "multimodal_62": {
+        "majority": {
+          "macro_f1_ensemble": 0.1818,
+          "macro_f1_seed_mean": 0.1818,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0,
+            0.4286
+          ],
+          "calibration": {
+            "nll": 8.6347,
+            "brier": 1.25,
+            "ece": 0.625,
+            "aurc": 0.2577
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 1.0,
+            "K006": 1.0,
+            "KA22": 0.0,
+            "KA30": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              240,
+              0,
+              0
+            ],
+            [
+              160,
+              0,
+              0
+            ],
+            [
+              240,
+              0,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.6243,
+          "macro_f1_seed_mean": 0.6243,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.6167,
+          "bearing_bootstrap_95ci": [
+            0.2471,
+            0.8875
+          ],
+          "calibration": {
+            "nll": 0.8049,
+            "brier": 0.4735,
+            "ece": 0.1246,
+            "aurc": 0.1998
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0125,
+            "K006": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.025,
+            "KI17": 0.0,
+            "KI18": 1.0,
+            "KI21": 1.0
+          },
+          "confusion_matrix": [
+            [
+              161,
+              0,
+              79
+            ],
+            [
+              16,
+              82,
+              62
+            ],
+            [
+              0,
+              80,
+              160
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.3926,
+          "macro_f1_seed_mean": 0.3945,
+          "macro_f1_seed_std": 0.0037,
+          "balanced_acc": 0.366,
+          "bearing_bootstrap_95ci": [
+            0.1024,
+            0.5203
+          ],
+          "calibration": {
+            "nll": 1.0116,
+            "brier": 0.6082,
+            "ece": 0.1691,
+            "aurc": 0.3741
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA22": 0.4625,
+            "KA30": 0.0,
+            "KI17": 0.25,
+            "KI18": 0.25,
+            "KI21": 0.1
+          },
+          "confusion_matrix": [
+            [
+              160,
+              0,
+              80
+            ],
+            [
+              5,
+              37,
+              118
+            ],
+            [
+              0,
+              192,
+              48
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.3778,
+          "macro_f1_seed_mean": 0.3778,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3597,
+          "bearing_bootstrap_95ci": [
+            0.099,
+            0.5195
+          ],
+          "calibration": {
+            "nll": 1.1806,
+            "brier": 0.7371,
+            "ece": 0.2881,
+            "aurc": 0.4968
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 0.9875,
+            "KA22": 0.0,
+            "KA30": 0.05,
+            "KI17": 0.4125,
+            "KI18": 0.675,
+            "KI21": 0.0875
+          },
+          "confusion_matrix": [
+            [
+              159,
+              1,
+              80
+            ],
+            [
+              13,
+              4,
+              143
+            ],
+            [
+              1,
+              145,
+              94
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.5218,
+          "macro_f1_seed_mean": 0.4965,
+          "macro_f1_seed_std": 0.0183,
+          "balanced_acc": 0.5194,
+          "bearing_bootstrap_95ci": [
+            0.2132,
+            0.7149
+          ],
+          "calibration": {
+            "nll": 0.8916,
+            "brier": 0.5266,
+            "ece": 0.1687,
+            "aurc": 0.2647
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0125,
+            "K006": 1.0,
+            "KA22": 0.75,
+            "KA30": 0.075,
+            "KI17": 0.0375,
+            "KI18": 0.7375,
+            "KI21": 0.65
+          },
+          "confusion_matrix": [
+            [
+              161,
+              0,
+              79
+            ],
+            [
+              52,
+              66,
+              42
+            ],
+            [
+              1,
+              125,
+              114
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.3755,
+          "macro_f1_seed_mean": 0.3693,
+          "macro_f1_seed_std": 0.0082,
+          "balanced_acc": 0.3667,
+          "bearing_bootstrap_95ci": [
+            0.0997,
+            0.5287
+          ],
+          "calibration": {
+            "nll": 1.0352,
+            "brier": 0.6262,
+            "ece": 0.1151,
+            "aurc": 0.416
+          },
+          "per_bearing_acc": {
+            "K003": 1.0,
+            "K005": 0.0,
+            "K006": 0.9875,
+            "KA22": 0.0,
+            "KA30": 0.0,
+            "KI17": 0.2,
+            "KI18": 0.8375,
+            "KI21": 0.275
+          },
+          "confusion_matrix": [
+            [
+              159,
+              1,
+              80
+            ],
+            [
+              22,
+              0,
+              138
+            ],
+            [
+              1,
+              134,
+              105
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "study_b_artificial_to_real_shift": {
+    "split": {
+      "train": [
+        "K001",
+        "K002",
+        "K003",
+        "KA01",
+        "KA03",
+        "KA05",
+        "KA06",
+        "KA07",
+        "KA09",
+        "KI01",
+        "KI03",
+        "KI05",
+        "KI07",
+        "KI08"
+      ],
+      "val": [
+        "K004",
+        "KA04",
+        "KA15",
+        "KI04",
+        "KI14"
+      ],
+      "test": [
+        "K005",
+        "K006",
+        "KA16",
+        "KA22",
+        "KA30",
+        "KI16",
+        "KI17",
+        "KI18",
+        "KI21"
+      ]
+    },
+    "n_samples": {
+      "train": 1120,
+      "val": 400,
+      "test": 720
+    },
+    "modalities": {
+      "vib_only": {
+        "majority": {
+          "macro_f1_ensemble": 0.1667,
+          "macro_f1_seed_mean": 0.1667,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0667,
+            0.3571
+          ],
+          "calibration": {
+            "nll": 9.2103,
+            "brier": 1.3333,
+            "ece": 0.6667,
+            "aurc": 0.6741
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 0.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 1.0,
+            "KI16": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              0,
+              160,
+              0
+            ],
+            [
+              0,
+              240,
+              0
+            ],
+            [
+              0,
+              320,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.4326,
+          "macro_f1_seed_mean": 0.4326,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3983,
+          "bearing_bootstrap_95ci": [
+            0.1653,
+            0.6104
+          ],
+          "calibration": {
+            "nll": 0.9361,
+            "brier": 0.5962,
+            "ece": 0.1389,
+            "aurc": 0.5249
+          },
+          "per_bearing_acc": {
+            "K005": 0.025,
+            "K006": 1.0,
+            "KA16": 0.4625,
+            "KA22": 0.275,
+            "KA30": 0.1,
+            "KI16": 0.05,
+            "KI17": 0.275,
+            "KI18": 0.7625,
+            "KI21": 0.525
+          },
+          "confusion_matrix": [
+            [
+              82,
+              65,
+              13
+            ],
+            [
+              12,
+              67,
+              161
+            ],
+            [
+              0,
+              191,
+              129
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.5944,
+          "macro_f1_seed_mean": 0.5978,
+          "macro_f1_seed_std": 0.0022,
+          "balanced_acc": 0.5681,
+          "bearing_bootstrap_95ci": [
+            0.2437,
+            0.8044
+          ],
+          "calibration": {
+            "nll": 0.9266,
+            "brier": 0.555,
+            "ece": 0.2008,
+            "aurc": 0.1899
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 0.75,
+            "KA22": 0.65,
+            "KA30": 0.0,
+            "KI16": 0.75,
+            "KI17": 0.75,
+            "KI18": 0.6875,
+            "KI21": 0.7625
+          },
+          "confusion_matrix": [
+            [
+              80,
+              51,
+              29
+            ],
+            [
+              3,
+              112,
+              125
+            ],
+            [
+              0,
+              84,
+              236
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.5134,
+          "macro_f1_seed_mean": 0.5134,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4899,
+          "bearing_bootstrap_95ci": [
+            0.1913,
+            0.723
+          ],
+          "calibration": {
+            "nll": 0.9776,
+            "brier": 0.6072,
+            "ece": 0.1631,
+            "aurc": 0.4474
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 0.75,
+            "KA22": 0.75,
+            "KA30": 0.2375,
+            "KI16": 0.45,
+            "KI17": 0.225,
+            "KI18": 0.8,
+            "KI21": 0.0875
+          },
+          "confusion_matrix": [
+            [
+              80,
+              48,
+              32
+            ],
+            [
+              3,
+              139,
+              98
+            ],
+            [
+              0,
+              195,
+              125
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.4626,
+          "macro_f1_seed_mean": 0.4815,
+          "macro_f1_seed_std": 0.0526,
+          "balanced_acc": 0.4413,
+          "bearing_bootstrap_95ci": [
+            0.1506,
+            0.6809
+          ],
+          "calibration": {
+            "nll": 0.9718,
+            "brier": 0.6025,
+            "ece": 0.0875,
+            "aurc": 0.5283
+          },
+          "per_bearing_acc": {
+            "K005": 0.0125,
+            "K006": 1.0,
+            "KA16": 0.525,
+            "KA22": 0.9,
+            "KA30": 0.1,
+            "KI16": 0.0125,
+            "KI17": 0.175,
+            "KI18": 0.625,
+            "KI21": 0.425
+          },
+          "confusion_matrix": [
+            [
+              81,
+              79,
+              0
+            ],
+            [
+              11,
+              122,
+              107
+            ],
+            [
+              0,
+              221,
+              99
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.5173,
+          "macro_f1_seed_mean": 0.5096,
+          "macro_f1_seed_std": 0.0154,
+          "balanced_acc": 0.5,
+          "bearing_bootstrap_95ci": [
+            0.1828,
+            0.7472
+          ],
+          "calibration": {
+            "nll": 0.9579,
+            "brier": 0.5883,
+            "ece": 0.077,
+            "aurc": 0.4103
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 0.975,
+            "KA22": 0.7375,
+            "KA30": 0.2,
+            "KI16": 0.0875,
+            "KI17": 0.1125,
+            "KI18": 0.825,
+            "KI21": 0.425
+          },
+          "confusion_matrix": [
+            [
+              80,
+              60,
+              20
+            ],
+            [
+              4,
+              153,
+              83
+            ],
+            [
+              0,
+              204,
+              116
+            ]
+          ]
+        }
+      },
+      "cur_only": {
+        "majority": {
+          "macro_f1_ensemble": 0.1667,
+          "macro_f1_seed_mean": 0.1667,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0667,
+            0.3571
+          ],
+          "calibration": {
+            "nll": 9.2103,
+            "brier": 1.3333,
+            "ece": 0.6667,
+            "aurc": 0.6741
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 0.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 1.0,
+            "KI16": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              0,
+              160,
+              0
+            ],
+            [
+              0,
+              240,
+              0
+            ],
+            [
+              0,
+              320,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.4566,
+          "macro_f1_seed_mean": 0.4566,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4639,
+          "bearing_bootstrap_95ci": [
+            0.0667,
+            0.7338
+          ],
+          "calibration": {
+            "nll": 1.2122,
+            "brier": 0.7252,
+            "ece": 0.1301,
+            "aurc": 0.5632
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 0.9,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              19,
+              160,
+              61
+            ],
+            [
+              3,
+              245,
+              72
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.4415,
+          "macro_f1_seed_mean": 0.442,
+          "macro_f1_seed_std": 0.0007,
+          "balanced_acc": 0.4431,
+          "bearing_bootstrap_95ci": [
+            0.0998,
+            0.722
+          ],
+          "calibration": {
+            "nll": 1.1919,
+            "brier": 0.7128,
+            "ece": 0.1499,
+            "aurc": 0.6571
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 0.65,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              0,
+              160,
+              80
+            ],
+            [
+              0,
+              268,
+              52
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.4263,
+          "macro_f1_seed_mean": 0.4263,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4326,
+          "bearing_bootstrap_95ci": [
+            0.0867,
+            0.6955
+          ],
+          "calibration": {
+            "nll": 1.378,
+            "brier": 0.8325,
+            "ece": 0.3181,
+            "aurc": 0.623
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 0.525,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              0,
+              160,
+              80
+            ],
+            [
+              0,
+              278,
+              42
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.4815,
+          "macro_f1_seed_mean": 0.4772,
+          "macro_f1_seed_std": 0.0047,
+          "balanced_acc": 0.4722,
+          "bearing_bootstrap_95ci": [
+            0.1,
+            0.7778
+          ],
+          "calibration": {
+            "nll": 1.1273,
+            "brier": 0.6861,
+            "ece": 0.1506,
+            "aurc": 0.6495
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 1.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              0,
+              160,
+              80
+            ],
+            [
+              0,
+              240,
+              80
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.4324,
+          "macro_f1_seed_mean": 0.436,
+          "macro_f1_seed_std": 0.0019,
+          "balanced_acc": 0.4368,
+          "bearing_bootstrap_95ci": [
+            0.0938,
+            0.7082
+          ],
+          "calibration": {
+            "nll": 1.1582,
+            "brier": 0.7105,
+            "ece": 0.1737,
+            "aurc": 0.6354
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 0.575,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              0,
+              160,
+              80
+            ],
+            [
+              0,
+              274,
+              46
+            ]
+          ]
+        }
+      },
+      "multimodal_62": {
+        "majority": {
+          "macro_f1_ensemble": 0.1667,
+          "macro_f1_seed_mean": 0.1667,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.3333,
+          "bearing_bootstrap_95ci": [
+            0.0667,
+            0.3571
+          ],
+          "calibration": {
+            "nll": 9.2103,
+            "brier": 1.3333,
+            "ece": 0.6667,
+            "aurc": 0.6741
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 0.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 1.0,
+            "KI16": 0.0,
+            "KI17": 0.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              0,
+              160,
+              0
+            ],
+            [
+              0,
+              240,
+              0
+            ],
+            [
+              0,
+              320,
+              0
+            ]
+          ]
+        },
+        "logistic_regression": {
+          "macro_f1_ensemble": 0.5062,
+          "macro_f1_seed_mean": 0.5062,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4771,
+          "bearing_bootstrap_95ci": [
+            0.1453,
+            0.7763
+          ],
+          "calibration": {
+            "nll": 1.0963,
+            "brier": 0.6771,
+            "ece": 0.1484,
+            "aurc": 0.5941
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 0.9875,
+            "KA16": 1.0,
+            "KA22": 0.5,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 1.0,
+            "KI18": 0.75,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              79,
+              78,
+              3
+            ],
+            [
+              6,
+              120,
+              114
+            ],
+            [
+              0,
+              180,
+              140
+            ]
+          ]
+        },
+        "random_forest": {
+          "macro_f1_ensemble": 0.4794,
+          "macro_f1_seed_mean": 0.4794,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4722,
+          "bearing_bootstrap_95ci": [
+            0.0669,
+            0.7751
+          ],
+          "calibration": {
+            "nll": 1.1107,
+            "brier": 0.678,
+            "ece": 0.2502,
+            "aurc": 0.7354
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 1.0,
+            "KI18": 0.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              3,
+              160,
+              77
+            ],
+            [
+              0,
+              240,
+              80
+            ]
+          ]
+        },
+        "hist_gbr": {
+          "macro_f1_ensemble": 0.4754,
+          "macro_f1_seed_mean": 0.4754,
+          "macro_f1_seed_std": 0.0,
+          "balanced_acc": 0.4656,
+          "bearing_bootstrap_95ci": [
+            0.1684,
+            0.7292
+          ],
+          "calibration": {
+            "nll": 1.2815,
+            "brier": 0.7767,
+            "ece": 0.2916,
+            "aurc": 0.7079
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 0.7625,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0625,
+            "KI16": 0.25,
+            "KI17": 0.8,
+            "KI18": 0.25,
+            "KI21": 0.0125
+          },
+          "confusion_matrix": [
+            [
+              61,
+              99,
+              0
+            ],
+            [
+              3,
+              165,
+              72
+            ],
+            [
+              0,
+              215,
+              105
+            ]
+          ]
+        },
+        "compact_mlp": {
+          "macro_f1_ensemble": 0.5737,
+          "macro_f1_seed_mean": 0.5669,
+          "macro_f1_seed_std": 0.0085,
+          "balanced_acc": 0.5514,
+          "bearing_bootstrap_95ci": [
+            0.1684,
+            0.8559
+          ],
+          "calibration": {
+            "nll": 1.2476,
+            "brier": 0.7117,
+            "ece": 0.2295,
+            "aurc": 0.5182
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 0.9625,
+            "KA30": 0.0,
+            "KI16": 0.0,
+            "KI17": 1.0,
+            "KI18": 1.0,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              4,
+              157,
+              79
+            ],
+            [
+              0,
+              160,
+              160
+            ]
+          ]
+        },
+        "xgboost": {
+          "macro_f1_ensemble": 0.5086,
+          "macro_f1_seed_mean": 0.506,
+          "macro_f1_seed_std": 0.0018,
+          "balanced_acc": 0.4951,
+          "bearing_bootstrap_95ci": [
+            0.1512,
+            0.7755
+          ],
+          "calibration": {
+            "nll": 1.1108,
+            "brier": 0.6857,
+            "ece": 0.2505,
+            "aurc": 0.7609
+          },
+          "per_bearing_acc": {
+            "K005": 0.0,
+            "K006": 1.0,
+            "KA16": 1.0,
+            "KA22": 1.0,
+            "KA30": 0.0,
+            "KI16": 0.25,
+            "KI17": 0.8,
+            "KI18": 0.225,
+            "KI21": 0.0
+          },
+          "confusion_matrix": [
+            [
+              80,
+              80,
+              0
+            ],
+            [
+              3,
+              160,
+              77
+            ],
+            [
+              0,
+              218,
+              102
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "study_c_compound_kb_stress": {
+    "model": "study_a_multimodal_lr",
+    "val_selective_threshold_p20": 0.4266,
+    "note": "Out-of-taxonomy compound damage (inner+outer); NEVER coerced into single-fault accuracy.",
+    "per_bearing": {
+      "KB23": {
+        "n_samples": 80,
+        "pred_counts": {
+          "healthy": 0,
+          "outer": 80,
+          "inner": 0
+        },
+        "mean_max_conf": 0.7806,
+        "unknown_abstention_rate": 0.0
+      },
+      "KB24": {
+        "n_samples": 80,
+        "pred_counts": {
+          "healthy": 0,
+          "outer": 80,
+          "inner": 0
+        },
+        "mean_max_conf": 0.8701,
+        "unknown_abstention_rate": 0.0
+      },
+      "KB27": {
+        "n_samples": 80,
+        "pred_counts": {
+          "healthy": 0,
+          "outer": 0,
+          "inner": 80
+        },
+        "mean_max_conf": 0.7368,
+        "unknown_abstention_rate": 0.0
+      }
+    }
+  },
+  "z11_waveform_fusion_robustness": {
+    "test_bearings": [
+      "K003",
+      "K005",
+      "K006",
+      "KA22",
+      "KA30",
+      "KI17",
+      "KI18",
+      "KI21"
+    ],
+    "n_test": 640,
+    "modes": {
+      "concat": {
+        "params": 10443,
+        "all_missing_unknown_rate": 1.0,
+        "per_shift": {
+          "clean": {
+            "macro_f1_mean": 0.4284,
+            "macro_f1_std": 0.0173,
+            "aurc_mean": 0.5896
+          },
+          "missing_vibration": {
+            "macro_f1_mean": 0.1818,
+            "macro_f1_std": 0.0,
+            "aurc_mean": 0.6286
+          },
+          "missing_currents": {
+            "macro_f1_mean": 0.3434,
+            "macro_f1_std": 0.1164,
+            "aurc_mean": 0.5355
+          },
+          "gaussian_noise_0_5": {
+            "macro_f1_mean": 0.4001,
+            "macro_f1_std": 0.0339,
+            "aurc_mean": 0.5912
+          },
+          "clipping_1_5sigma": {
+            "macro_f1_mean": 0.3355,
+            "macro_f1_std": 0.0372,
+            "aurc_mean": 0.5992
+          },
+          "bias_drift_1_0": {
+            "macro_f1_mean": 0.2769,
+            "macro_f1_std": 0.056,
+            "aurc_mean": 0.5129
+          }
+        }
+      },
+      "equal_pool": {
+        "params": 10299,
+        "all_missing_unknown_rate": 1.0,
+        "per_shift": {
+          "clean": {
+            "macro_f1_mean": 0.3215,
+            "macro_f1_std": 0.0498,
+            "aurc_mean": 0.6372
+          },
+          "missing_vibration": {
+            "macro_f1_mean": 0.1657,
+            "macro_f1_std": 0.0229,
+            "aurc_mean": 0.6576
+          },
+          "missing_currents": {
+            "macro_f1_mean": 0.3071,
+            "macro_f1_std": 0.076,
+            "aurc_mean": 0.6444
+          },
+          "gaussian_noise_0_5": {
+            "macro_f1_mean": 0.3535,
+            "macro_f1_std": 0.0655,
+            "aurc_mean": 0.6226
+          },
+          "clipping_1_5sigma": {
+            "macro_f1_mean": 0.3096,
+            "macro_f1_std": 0.0339,
+            "aurc_mean": 0.6371
+          },
+          "bias_drift_1_0": {
+            "macro_f1_mean": 0.1882,
+            "macro_f1_std": 0.0095,
+            "aurc_mean": 0.697
+          }
+        }
+      },
+      "mask_only": {
+        "params": 10324,
+        "all_missing_unknown_rate": 1.0,
+        "per_shift": {
+          "clean": {
+            "macro_f1_mean": 0.3972,
+            "macro_f1_std": 0.0198,
+            "aurc_mean": 0.5512
+          },
+          "missing_vibration": {
+            "macro_f1_mean": 0.1657,
+            "macro_f1_std": 0.0229,
+            "aurc_mean": 0.6633
+          },
+          "missing_currents": {
+            "macro_f1_mean": 0.3695,
+            "macro_f1_std": 0.0689,
+            "aurc_mean": 0.5948
+          },
+          "gaussian_noise_0_5": {
+            "macro_f1_mean": 0.4277,
+            "macro_f1_std": 0.0193,
+            "aurc_mean": 0.5305
+          },
+          "clipping_1_5sigma": {
+            "macro_f1_mean": 0.3055,
+            "macro_f1_std": 0.0625,
+            "aurc_mean": 0.5437
+          },
+          "bias_drift_1_0": {
+            "macro_f1_mean": 0.1862,
+            "macro_f1_std": 0.0062,
+            "aurc_mean": 0.5046
+          }
+        }
+      },
+      "quality_gated": {
+        "params": 10764,
+        "all_missing_unknown_rate": 1.0,
+        "per_shift": {
+          "clean": {
+            "macro_f1_mean": 0.3429,
+            "macro_f1_std": 0.0425,
+            "aurc_mean": 0.6273
+          },
+          "missing_vibration": {
+            "macro_f1_mean": 0.1333,
+            "macro_f1_std": 0.0,
+            "aurc_mean": 0.7509
+          },
+          "missing_currents": {
+            "macro_f1_mean": 0.3415,
+            "macro_f1_std": 0.1142,
+            "aurc_mean": 0.5987
+          },
+          "gaussian_noise_0_5": {
+            "macro_f1_mean": 0.3679,
+            "macro_f1_std": 0.0137,
+            "aurc_mean": 0.6168
+          },
+          "clipping_1_5sigma": {
+            "macro_f1_mean": 0.3069,
+            "macro_f1_std": 0.0494,
+            "aurc_mean": 0.6428
+          },
+          "bias_drift_1_0": {
+            "macro_f1_mean": 0.1727,
+            "macro_f1_std": 0.0129,
+            "aurc_mean": 0.7172
+          }
+        }
+      }
+    }
+  }
+}

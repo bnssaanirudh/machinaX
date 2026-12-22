@@ -2,34 +2,18 @@
   "gate": "G12",
   "tickets": ["C111", "C112", "C113", "C114", "C115", "C116", "C117", "C118", "C119", "C120"],
   "status": "PARTIAL",
-  "summary_path": "artifacts/runs/phase12_research/phase12_summary.json",
-  "datasets": {
-    "paderborn_C111": "ADAPTER_AND_MANIFEST_TEMPLATE_PENDING_FULL_RAR_DOWNLOAD",
-    "xjtu_sy_C112": "ADAPTER_AND_CAUSAL_SPLITTER_PENDING_ARCHIVE_DOWNLOAD",
-    "femto_phm2012_C113": "VERIFIED_SPARSE_REAL_SUBSET_55_CSVS_3_BEARINGS",
-    "ims_C114": "ADAPTER_AND_SPLITTER_PENDING_1_06GB_ZIP"
-  },
-  "C115_3seed_uci447": {
-    "xgboost": 0.8365,
-    "compact_transformer_1d": 0.6615,
-    "inception_time_1d": 0.5487,
-    "retained_best_clean_classical": "logistic_regression (0.8737)"
-  },
-  "C116_patch_mae_ssl_frozen_probe": 0.6471,
-  "C117_negative_finding": "Raw input-side context features improved clean F1 slightly (0.4595 vs 0.4545) but HURT severely under 6-ch dropout + 0.5 noise shift (0.2522 vs 0.3552, -0.1030).",
-  "C118_cwru_spectral_rf": {
-    "lolo_range": "0.9891-1.0000 (NOT unseen equipment)",
-    "lodo_held_0_007": 0.956,
-    "lodo_held_0_014": 0.7465
-  },
-  "C119_cmapss_early_warning_median_lead_cycles": {
-    "FD001": 31.0,
-    "FD002": 34.5,
-    "FD003": 39.0,
-    "FD004": 39.0
-  },
-  "unresolved": [
-    "Full Paderborn (CC BY 4.0 multi-RAR), XJTU-SY, IMS (1.06 GB), and full PHM2012 archives not downloaded.",
-    "External multi-GB foundation models (Chronos/Moirai/TimesFM) audited by license only; not benchmarked locally."
-  ]
+  "completed_real_corpora": [
+    "UCI Hydraulic 447 (2,205 cycles)",
+    "CWRU 12 kHz (28 .mat files)",
+    "NASA C-MAPSS FD001-4 (13/13 SHA-256, simulated)",
+    "IEEE PHM 2012/PRONOSTIA Full (C113 DONE, 6->11 bearings, Z09 audited)",
+    "Paderborn Zenodo 15845309 Full (C111 DONE, 31/31 bearings, CC BY 4.0, 2,480 .mat files, Z06/Z11/Z12 verified)",
+    "NASA IMS Official (C114 DONE, 9,464 snapshots, SHA-256 6cb42c263b02, Z08/Z12 verified)"
+  ],
+  "pending_items": [
+    "C112 XJTU-SY (interactive cloud folders only; no direct unauthenticated raw archive or SPDX license)",
+    "External foundation model weights (Z10 HF API audited; Salesforce/moirai-1.1-R-small corrected to cc-by-nc-4.0)"
+  ],
+  "z11_waveform_fusion_negative_finding": "On untouched 8 real Paderborn bearings, all 4 matched 3-seed waveform fusion heads (concat 0.4284, mask_only 0.3972, quality_gated 0.3429, equal_pool 0.3215) trailed spectral LR 0.6243; all 4 achieved 100% all-missing UNKNOWN abstention.",
+  "protocol_sha256_paderborn_31": "6f046b9bbc30bc405e1b8b1cb38d526f6e5f9c5fe0439ba674a29e5d0d674e11"
 }

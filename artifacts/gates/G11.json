@@ -2,26 +2,13 @@
   "gate": "G11",
   "tickets": ["C101", "C102", "C103", "C104", "C105", "C106", "C107", "C108", "C109", "C110"],
   "status": "PARTIAL",
-  "starting_local_commit": "d525f98",
-  "starting_remote_main_commit": "8017b46",
-  "cmapss_official_sha256_verified": true,
-  "cmapss_official_zip_sha256": "74bef434a34db25c7bf72e668ea4cd52afe5f2cf8e44367c55a82bfd91a5a34f",
-  "cmapss_exact_byte_matches": "13/13",
-  "live_tcp_mqtt_loopback_test": "PASS",
-  "live_tcp_opcua_loopback_test": "PASS",
-  "unified_envelope_v2_jsonschema": "PASS",
-  "gateway_isolation_backpressure_clockskew": "PASS",
-  "docker_mosquitto_live_container": "PENDING_DOCKER_DAEMON_STOPPED",
-  "host_hw_qualification": "PASS_HOST_OR_EMULATION_ONLY",
-  "physical_arm64_jetson_plc": "BLOCKED_NO_HARDWARE_ATTACHED",
-  "reliability_soak_actual_duration_s": 3.609,
-  "reliability_soak_24h_completed": false,
-  "reconciled_tickets": {
-    "C36": "DONE",
-    "C42": "DONE",
-    "C82": "PARTIAL",
-    "C87": "BLOCKED",
-    "C90": "PARTIAL",
-    "C100": "PARTIAL"
-  }
+  "verified_remote_sha": "66a3065842bb938b503500f06627bcd8f969d849",
+  "verified_live_services_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419",
+  "done": ["C101", "C102", "C103", "C105", "C106", "C109"],
+  "partial": ["C104", "C107", "C108", "C110"],
+  "unresolved": [
+    "C104: encrypted X.509 OPC-UA loopback verified; physical plant PLC endpoint & CA-signed mutual-TLS certs pending.",
+    "C107: Windows x86_64 host only (host_or_emulation); physical ARM64/Jetson/IPC target hardware pending.",
+    "C108: 60.0s idle, 900.406s (15-min), and Z13 clean 180.0s fault-injected preflight (16,867 sent = 16,783 acc + 84 dup + 0 drop, skew=17, OOO=17, malformed=42, tenant_rej=42, steady p99=8.430 ms, 5/5 SLOs PASS) verified; 1h attempt interrupted at ~1,230s by host restart (exit 1073807364); dedicated 24h continuous host soak pending."
+  ]
 }

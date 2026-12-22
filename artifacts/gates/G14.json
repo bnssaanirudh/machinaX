@@ -2,22 +2,29 @@
   "gate": "G14",
   "tickets": ["C131", "C132", "C133", "C134", "C135", "C136", "C137", "C138", "C139", "C140"],
   "status": "PARTIAL",
+  "verified_remote_sha": "66a3065842bb938b503500f06627bcd8f969d849",
+  "verified_live_services_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419",
   "storage_backends": {
     "sqlite_wal_edge": "VERIFIED_LIVE_TESTS",
-    "postgres_timescaledb_migrations": "AUTHORED_SQL_PENDING_LIVE_PG_CONTAINER"
+    "postgres_timescaledb_migrations": "VERIFIED_LIVE_TIMESCALE_2_17_2_PG16_CI_50803014419"
   },
-  "outbox_retries_and_dead_letter": "VERIFIED_AT_LEAST_ONCE_LOCAL",
+  "pg_dump_pg_restore_round_trip": "VERIFIED_CI_50803014419",
+  "mosquitto_auth_acl_anon_reject": "VERIFIED_CI_50803014419",
+  "five_service_prod_compose_boot_and_restart": "VERIFIED_CI_50803014419",
+  "outbox_retries_and_dead_letter": "VERIFIED_AT_LEAST_ONCE_SQLITE_ONLY_Z02_PG_GAP",
   "multitenant_isolation_cross_tenant_tests": "PASS",
   "jwt_scrypt_rbac_revocation": "PASS",
   "oidc_hook": "READY_CONFIG_STUB",
-  "prometheus_metrics_endpoint": "PASS",
+  "prometheus_metrics_endpoint": "PASS_AND_SCRAPED_UP_IN_COMPOSE_CI",
+  "grafana_health_in_compose_ci": "PASS_API_HEALTH_ONLY",
   "bandit_med_high_findings": 0,
   "bandit_fixed_findings": "6->0 (torch.load weights_only=True across src/machinasense/)",
   "cyclonedx_sbom": "artifacts/security/sbom.cdx.json (141 components, spec 1.5)",
-  "docker_compose_prod_and_k8s_manifests": "AUTHORED_PENDING_CLUSTER_AND_DOCKER_DAEMON",
+  "kubernetes_manifests": "STATIC_VALIDATED_Z03_NO_CLUSTER",
   "cloud_staging_provisioned": false,
   "unresolved": [
-    "Live PostgreSQL/TimescaleDB container execution test pending Docker Desktop startup (C131/C132).",
+    "Kubernetes live runtime NOT executed (no kind/k3d/minikube/helm; Docker daemon stopped locally; Z03 gaps: readOnlyRootFilesystem, NetworkPolicy, PDB, Ingress).",
+    "Z02 Compose/backend gaps: OutboxEventWorker directly uses SQLite conn/'?' (needs Postgres backend methods), ModelGovernanceWorkflow is in-memory, no broker->DB bridge service inside docker-compose.prod.yml, no frontend container in prod Compose.",
     "Cloud staging deployment (C139) intentionally NOT provisioned without owner budget & authorization."
   ]
 }

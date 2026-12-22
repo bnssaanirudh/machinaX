@@ -1,23 +1,30 @@
 """Durable outbox event processor with exponential backoff retries & dead-letter queue (C133).
 
-Explicitly provides AT-LEAST-ONCE local processing with idempotent consumer keys.
+Backend-agnostic across SQLite PlatformRepository and PostgreSQL PostgresPlatformRepository
+(uses repository methods instead of raw SQLite conn / '?' queries).
+Explicitly provides AT-LEAST-ONCE processing with idempotent consumer keys.
 Does NOT claim distributed network-wide exactly-once delivery.
 """
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Protocol
 
-from machinasense.storage.repository import PlatformRepository
+
+class OutboxRepoProtocol(Protocol):
+    def claim_outbox_pending(self, *, now_epoch_s: float, limit: int = 50) -> list[dict[str, Any]]: ...
+    def mark_outbox_delivered(self, event_id: str, attempts: int) -> None: ...
+    def mark_outbox_retry(self, event_id: str, attempts: int, next_retry_epoch_s: float, error_msg: str) -> None: ...
+    def mark_outbox_dead_letter(self, event_id: str, attempts: int, error_msg: str) -> None: ...
+    def outbox_counts(self) -> dict[str, int]: ...
 
 
 class OutboxEventWorker:
     def __init__(
         self,
-        repo: PlatformRepository,
+        repo: OutboxRepoProtocol,
         *,
         max_attempts: int = 3,
         base_backoff_s: float = 0.05,
@@ -32,49 +39,26 @@ class OutboxEventWorker:
         *,
         batch_size: int = 50,
     ) -> dict[str, int]:
-        now = time.time()
-        with self.repo._lock:
-            rows = self.repo.conn.execute(
-                "SELECT * FROM outbox_events WHERE status='PENDING' AND next_retry_at <= ? ORDER BY created_at ASC LIMIT ?",
-                (now, batch_size),
-            ).fetchall()
-
+        rows = self.repo.claim_outbox_pending(now_epoch_s=time.time(), limit=batch_size)
         delivered = retried = dead = 0
         for row in rows:
             ev_id = str(row["event_id"])
             attempts = int(row["attempts"]) + 1
-            payload = json.loads(row["payload_json"])
+            payload = row["payload"]
             try:
                 handler(payload)
-                with self.repo._lock:
-                    self.repo.conn.execute(
-                        "UPDATE outbox_events SET status='DELIVERED', attempts=?, last_error='' WHERE event_id=?",
-                        (attempts, ev_id),
-                    )
+                self.repo.mark_outbox_delivered(ev_id, attempts)
                 delivered += 1
             except Exception as exc:
                 err_s = f"{type(exc).__name__}: {exc}"
                 if attempts >= self.max_attempts:
-                    with self.repo._lock:
-                        self.repo.conn.execute(
-                            "UPDATE outbox_events SET status='DEAD_LETTER', attempts=?, last_error=? WHERE event_id=?",
-                            (attempts, err_s, ev_id),
-                        )
+                    self.repo.mark_outbox_dead_letter(ev_id, attempts, err_s)
                     dead += 1
                 else:
                     delay = self.base_backoff_s * (2 ** (attempts - 1))
-                    with self.repo._lock:
-                        self.repo.conn.execute(
-                            "UPDATE outbox_events SET attempts=?, next_retry_at=?, last_error=? WHERE event_id=?",
-                            (attempts, time.time() + delay, err_s, ev_id),
-                        )
+                    self.repo.mark_outbox_retry(ev_id, attempts, time.time() + delay, err_s)
                     retried += 1
         return {"delivered": delivered, "retried": retried, "dead_letter": dead}
 
     def counts(self) -> dict[str, int]:
-        with self.repo._lock:
-            rows = self.repo.conn.execute("SELECT status, COUNT(*) AS cnt FROM outbox_events GROUP BY status").fetchall()
-        out = {"PENDING": 0, "DELIVERED": 0, "DEAD_LETTER": 0}
-        for r in rows:
-            out[str(r["status"])] = int(r["cnt"])
-        return out
+        return self.repo.outbox_counts()

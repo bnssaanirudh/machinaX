@@ -219,8 +219,8 @@ def render_markdown(data: dict[str, Any]) -> str:
 def validate_register(data: dict[str, Any]) -> None:
     tasks = data.get("tasks", [])
     ids = [t["id"] for t in tasks]
-    if len(ids) not in (100, 150):
-        raise ValueError(f"Expected 100 or 150 tickets, got {len(ids)}")
+    if len(ids) not in (100, 150, 160):
+        raise ValueError(f"Expected 100, 150, or 160 tickets, got {len(ids)}")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate ticket IDs")
     id_set = set(ids)

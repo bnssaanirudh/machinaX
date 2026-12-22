@@ -1,0 +1,91 @@
+{
+  "ticket": "Z12_Z19_independent_audit",
+  "historical_checksums": {
+    "qual_20261221_v030": {
+      "ok": 8,
+      "bad": 0,
+      "bad_files": []
+    },
+    "qual_20261221_f01_f25": {
+      "ok": 5,
+      "bad": 0,
+      "bad_files": []
+    }
+  },
+  "paderborn_31": {
+    "protocol_sha256": "6f046b9bbc30bc405e1b8b1cb38d526f6e5f9c5fe0439ba674a29e5d0d674e11",
+    "study_a_untouched_real_confirmatory": {
+      "bearing_disjoint": true,
+      "models": {
+        "logistic_regression": {
+          "n_samples": 640,
+          "f1_recomputed": 0.6243,
+          "f1_reported": 0.6243,
+          "f1_match": true,
+          "bal_recomputed": 0.6167,
+          "bal_reported": 0.6167,
+          "bal_match": true
+        },
+        "random_forest": {
+          "n_samples": 640,
+          "f1_recomputed": 0.3926,
+          "f1_reported": 0.3926,
+          "f1_match": true,
+          "bal_recomputed": 0.366,
+          "bal_reported": 0.366,
+          "bal_match": true
+        },
+        "hist_gbr": {
+          "n_samples": 640,
+          "f1_recomputed": 0.3778,
+          "f1_reported": 0.3778,
+          "f1_match": true,
+          "bal_recomputed": 0.3597,
+          "bal_reported": 0.3597,
+          "bal_match": true
+        }
+      }
+    },
+    "study_b_artificial_to_real_shift": {
+      "bearing_disjoint": true,
+      "models": {
+        "logistic_regression": {
+          "n_samples": 720,
+          "f1_recomputed": 0.5062,
+          "f1_reported": 0.5062,
+          "f1_match": true,
+          "bal_recomputed": 0.4771,
+          "bal_reported": 0.4771,
+          "bal_match": true
+        },
+        "random_forest": {
+          "n_samples": 720,
+          "f1_recomputed": 0.4794,
+          "f1_reported": 0.4794,
+          "f1_match": true,
+          "bal_recomputed": 0.4722,
+          "bal_reported": 0.4722,
+          "bal_match": true
+        },
+        "hist_gbr": {
+          "n_samples": 720,
+          "f1_recomputed": 0.4754,
+          "f1_reported": 0.4754,
+          "f1_match": true,
+          "bal_recomputed": 0.4656,
+          "bal_reported": 0.4656,
+          "bal_match": true
+        }
+      }
+    },
+    "kb_compound_separate": true
+  },
+  "nasa_ims": {
+    "n_runs": 3,
+    "failed_detected": 4,
+    "n_documented_failures": 4,
+    "fa_recomputed": 0.1477,
+    "fa_reported": 0.1477,
+    "fa_match": true
+  }
+}

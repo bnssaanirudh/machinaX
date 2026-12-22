@@ -2,11 +2,12 @@
   "gate": "G15",
   "tickets": "C01-C150",
   "status": "PARTIAL",
-  "starting_local_commit": "d525f98",
-  "starting_remote_main_commit": "8017b46",
+  "verified_remote_main_commit": "66a3065842bb938b503500f06627bcd8f969d849",
+  "verified_standard_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014697",
+  "verified_live_services_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419",
   "register_counts": {
-    "DONE": 134,
-    "PARTIAL": 15,
+    "DONE": 136,
+    "PARTIAL": 13,
     "BLOCKED": 1,
     "TOTAL": 150
   },
@@ -16,10 +17,10 @@
     "G11": "PARTIAL", "G12": "PARTIAL", "G13": "PASS", "G14": "PARTIAL", "G15": "PARTIAL"
   },
   "qualification_layers": {
-    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean, Bandit 0 med/high, SBOM 141 components, F01-F05 prod contracts (/ready, fail-closed JWT/DSN, v2 Dockerfile/Compose/K8s) + offline pytest PASS, X.509 OPC-UA & live loopback MQTT, React/TS/Vite 8-view frontend verified live against FastAPI /v2 in headless Chrome E2E, remote CI 50760641046 PASS on 67fb4bf",
-    "staging_deployment": "PARTIAL — live timescale/timescaledb:2.17.2-pg16 (migrations, isolation, /v2 API, pg_dump/pg_restore) & eclipse-mosquitto:2.0.20 (anon-reject, ACL publish-block, auth subscribe) verified in remote CI 50760641070 on 67fb4bf; F05 5-service prod Compose smoke added locally (push deferred); k8s cluster & authorized cloud staging (C139) remain pending",
-    "laboratory_experiments": "PASS_WITH_EXPLICIT_SCOPE — real UCI 447 (3-seed + XGBoost/Transformer/InceptionTime/SSL/adaptive ablations), official NASA C-MAPSS FD001-4 (13/13 SHA-256 + naive baselines + early warning), CWRU 12 kHz (LOLO/LODO + transfer + spectral RF), FULL IEEE PHM 2012 / PRONOSTIA (C113 DONE: 6 train + 11 test, RF 0.1966 score vs 0.0214 naive, 90.91% early warning), 9/31 real-damage Paderborn (C111 PARTIAL, CC BY 4.0, multimodal LR 0.5321 vs vib 0.3839 / cur 0.3247), synthetic AI4I 2020 (never pooled). Remaining 22/31 Paderborn, XJTU-SY (cloud folders), IMS (HTTP 403/404) & multi-GB foundation weights deferred.",
-    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (host_or_emulation); no ARM64 RPi, Jetson, Linux IPC or physical PLC attached; 24h soak NOT executed (900.406s / 67,346 events & 60.0s / 5,863 events preflights passed, is_24h_soak=false)",
+    "local_software": "PASS — 150-ticket register validated, Ruff/mypy clean, Bandit 0 med/high, SBOM 141 components, F01-F05 + Z02 tests PASS, X.509 OPC-UA & live loopback MQTT, React/TS/Vite 8-view frontend built (total JS+CSS 682.49 KiB / 189.39 KiB gzip), standard remote CI 50803014697 (13/13) PASS on 66a3065",
+    "staging_deployment": "PARTIAL — Remote Live Services CI 50803014419 (9/9) PASS on 66a3065: live TimescaleDB 2.17.2-pg16, pg_dump/pg_restore, Mosquitto 2.0.20 auth/ACL/anon-reject, AND full 5-service prod Compose boot (postgres, api v2, mosquitto, prometheus UP, grafana OK, API restart + PG persistence). Kubernetes runtime (Z03 static only), Z02 backend gaps (OutboxEventWorker SQLite-only, in-memory governance), and authorized cloud staging (C139) remain open",
+    "laboratory_experiments": "PASS_WITH_EXPLICIT_SCOPE — UCI 447 (3-seed + ablations), NASA C-MAPSS FD001-4 (13/13 SHA-256), CWRU 12 kHz (LOLO/LODO), FULL IEEE PHM 2012/PRONOSTIA (C113 DONE, Z09 audited), ALL 31/31 Paderborn Zenodo 15845309 (C111 DONE, CC BY 4.0, Z06/Z11/Z12 verified: LR 0.6243 untouched 8 real bearings, Study B art->real MLP 0.5737 / vib RF 0.5944, KB compound 0% UNKNOWN, Z11 waveform fusion 100% all-missing UNKNOWN), OFFICIAL NASA IMS (C114 DONE, 9,464 snapshots, 4/4 detected, Set1 1.0309x FA 0.1477 vs 1.5x sensitivity 0.0 FA), synthetic AI4I 2020. XJTU-SY (C112 cloud folders) & foundation weights (Z10; moirai-1.1-R-small cc-by-nc-4.0) remain pending",
+    "physical_hardware": "BLOCKED — C87/C107 measured Windows x86_64 host only (host_or_emulation); no ARM64 RPi, Jetson, Linux IPC or physical PLC attached; 24h soak NOT executed (60.0s, 900.406s, and clean 180.0s Z13 fault-injected preflight [steady p99=8.430 ms, 5/5 SLOs PASS] verified; 1h attempt interrupted at ~1,230s by host restart, is_24h_soak=false)",
     "real_industrial_field_operations": "NOT_QUALIFIED — no live plant deployment, no safety certification, no external fleet validation, no legal patentability/FTO assertion"
   },
   "confidential_ip_excluded_from_public_main": [

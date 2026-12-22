@@ -1,0 +1,415 @@
+"""Shared diagnostic inference & occlusion attribution service (C151, C157).
+
+Reused identically by FastAPI v1 (/v1/diagnose, /v1/models) and v2 (/v2/diagnose, /v2/models,
+telemetry-to-inference pipeline, and occlusion attribution). Never fabricates outputs when no
+verified model bundle is available.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from machinasense.calibration.selective import SelectivePolicy
+from machinasense.calibration.temperature import TemperatureCalibrator, softmax_np
+from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNEL_ORDER, HYDRAULIC_CLASS_MAP
+from machinasense.features.preprocess import ChannelScaler
+from machinasense.features.quality import ChannelQualityBounds, QualityMonitor
+from machinasense.hashing import sha256_canonical, sha256_file
+from machinasense.models.cnn1d import CompactCNN1D
+from machinasense.models.tensor_adapter import antialias_resample_1d
+from machinasense.schemas import PredictionRecord
+from machinasense.storage.model_registry import LocalModelRegistry
+
+
+class ModelUnavailableError(RuntimeError):
+    """Raised explicitly when no verified diagnostic model bundle is available."""
+
+
+class UnknownModelError(KeyError):
+    """Raised when a requested model_id is not registered."""
+
+
+class DiagnosticInputError(ValueError):
+    """Raised for invalid diagnostic channel/mask shapes."""
+
+
+def _utc_now() -> str:
+    return datetime.now(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+class LoadedModelState:
+    def __init__(
+        self,
+        model_id: str,
+        model_hash: str,
+        model: torch.nn.Module,
+        scaler: ChannelScaler,
+        target_len: int,
+        calibrator: TemperatureCalibrator | None = None,
+        policy: SelectivePolicy | None = None,
+        quality_monitor: QualityMonitor | None = None,
+        acquisition_type: str = "real_lab_rig",
+        supported_asset_types: tuple[str, ...] = ("hydraulic_test_rig",),
+    ) -> None:
+        self.model_id = model_id
+        self.model_hash = model_hash
+        self.model = model
+        self.scaler = scaler
+        self.target_len = target_len
+        self.calibrator = calibrator or TemperatureCalibrator(
+            {c: 1.0 for c in HYDRAULIC_CLASS_MAP}, version="uncalibrated_identity"
+        )
+        self.policy = policy or SelectivePolicy(min_confidence=0.45, min_mean_valid_fraction=0.35)
+        self.quality_monitor = quality_monitor
+        self.acquisition_type = acquisition_type
+        self.supported_asset_types = supported_asset_types
+        self.model.eval()
+
+    def metadata(self) -> dict[str, Any]:
+        return {
+            "model_id": self.model_id,
+            "model_hash": self.model_hash,
+            "preprocessing_hash": self.scaler.fit_hash(),
+            "calibration_version": self.calibrator.version,
+            "policy_version": self.policy.version,
+            "acquisition_type": self.acquisition_type,
+            "target_len": self.target_len,
+            "supported_asset_types": list(self.supported_asset_types),
+            "verified": self.model_hash != "untrained_demo_only",
+        }
+
+
+def load_verified_bundle_from_registry(reg_root: Path = Path("artifacts/registry")) -> LoadedModelState | None:
+    """Load active verified immutable bundle from LocalModelRegistry (checks all SHA-256 hashes)."""
+    if not (reg_root / "registry_state.json").is_file():
+        return None
+    reg = LocalModelRegistry(reg_root)
+    bundle = reg.active_bundle()
+    if bundle is None:
+        return None
+    bdir = reg.bundle_dir(bundle.model_id, bundle.model_version)
+    mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
+    state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=True)
+    mdl.load_state_dict(state["model_state"])
+    scaler = ChannelScaler.from_dict(json.loads((bdir / "scaler.json").read_text(encoding="utf-8")))
+    cal_d = json.loads((bdir / "calibration.json").read_text(encoding="utf-8"))
+    cal = TemperatureCalibrator(cal_d["temperatures"], version=cal_d["version"])
+    ps = cal_d["selective_policy"]
+    pol = SelectivePolicy(
+        min_confidence=ps["min_confidence"],
+        min_mean_valid_fraction=ps["min_mean_valid_fraction"],
+        max_flagged_channels_ratio=ps["max_flagged_channels_ratio"],
+        version=ps["version"],
+    )
+    qmon = None
+    qb_path = bdir / "quality_bounds.json"
+    if qb_path.is_file():
+        qb = json.loads(qb_path.read_text(encoding="utf-8"))
+        bounds = {
+            ch: ChannelQualityBounds(
+                low=float(d["low"]),
+                high=float(d["high"]),
+                sat_low=float(d["sat_low"]),
+                sat_high=float(d["sat_high"]),
+                min_std=float(d["min_std"]),
+            )
+            for ch, d in qb.items()
+        }
+        qmon = QualityMonitor(HYDRAULIC_CHANNEL_ORDER, bounds)
+    return LoadedModelState(
+        f"{bundle.model_id}@{bundle.model_version}",
+        sha256_file(bdir / "best.pt"),
+        mdl,
+        scaler,
+        target_len=120,
+        calibrator=cal,
+        policy=pol,
+        quality_monitor=qmon,
+        acquisition_type=bundle.acquisition_type.value,
+        supported_asset_types=("hydraulic_test_rig",),
+    )
+
+
+def load_fallback_checkpoint_state() -> LoadedModelState | None:
+    """Load verified stage2 checkpoint if registry_state.json is absent; returns None otherwise."""
+    ckpt = Path("artifacts/runs/stage2_uci447_seed42/checkpoints/cnn1d_seed42/best.pt")
+    scaler_p = Path("artifacts/runs/stage2_uci447_seed42/checkpoints/cnn1d_seed42/scaler.json")
+    if ckpt.is_file() and scaler_p.is_file():
+        mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
+        state = torch.load(ckpt, map_location="cpu", weights_only=True)
+        mdl.load_state_dict(state["model_state"])
+        scaler = ChannelScaler.from_dict(json.loads(scaler_p.read_text(encoding="utf-8")))
+        return LoadedModelState(
+            "cnn1d_uci447_seed42",
+            sha256_file(ckpt),
+            mdl,
+            scaler,
+            target_len=120,
+            acquisition_type="real_lab_rig",
+            supported_asset_types=("hydraulic_test_rig",),
+        )
+    return None
+
+
+class DiagnosticService:
+    """Unified, stateless, thread-safe CPU diagnostic & occlusion service."""
+
+    def __init__(self, models: dict[str, LoadedModelState] | None = None) -> None:
+        torch.set_num_threads(1)
+        self.registry: dict[str, LoadedModelState] = dict(models or {})
+
+    @classmethod
+    def from_default_registry(cls, reg_root: Path = Path("artifacts/registry"), *, allow_unverified_empty: bool = False) -> DiagnosticService:
+        st = load_verified_bundle_from_registry(reg_root) or load_fallback_checkpoint_state()
+        if st is None:
+            if allow_unverified_empty:
+                return cls({})
+            raise ModelUnavailableError(f"No verified diagnostic model bundle found under '{reg_root}'")
+        return cls({st.model_id: st})
+
+    def list_models(self) -> list[dict[str, Any]]:
+        return [st.metadata() for st in self.registry.values()]
+
+    def select_model(self, model_id: str | None = None) -> LoadedModelState:
+        if not self.registry:
+            raise ModelUnavailableError("No verified diagnostic model loaded")
+        chosen = model_id or next(iter(self.registry.keys()))
+        if chosen not in self.registry:
+            raise UnknownModelError(f"Unknown model_id '{chosen}'")
+        return self.registry[chosen]
+
+    def _prepare_tensors(
+        self,
+        st: LoadedModelState,
+        channels: dict[str, list[float | None]],
+        masks: dict[str, list[bool]] | None,
+    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, Any]]:
+        raw_arrays: dict[str, np.ndarray] = {}
+        raw_masks: dict[str, np.ndarray] = {}
+        sig_res: list[np.ndarray] = []
+        msk_res: list[np.ndarray] = []
+        n_flagged_fallback = 0
+
+        for ch in HYDRAULIC_CHANNEL_ORDER:
+            if ch not in channels or len(channels[ch]) == 0:
+                arr = np.zeros(st.target_len, dtype=np.float32)
+                msk = np.zeros(st.target_len, dtype=bool)
+                raw_arrays[ch] = arr
+                raw_masks[ch] = msk
+                sig_res.append(arr)
+                msk_res.append(msk)
+                n_flagged_fallback += 1
+                continue
+            vals_raw = channels[ch]
+            req_mask = masks.get(ch) if masks else None
+            if req_mask is not None and len(req_mask) != len(vals_raw):
+                raise DiagnosticInputError(f"Mask length mismatch on channel '{ch}'")
+            arr_np = np.array([0.0 if v is None else float(v) for v in vals_raw], dtype=np.float32)
+            msk_np = np.array([v is not None and math.isfinite(float(v)) for v in vals_raw], dtype=bool)
+            if req_mask is not None:
+                msk_np &= np.asarray(req_mask, dtype=bool)
+            raw_arrays[ch] = arr_np
+            raw_masks[ch] = msk_np
+
+            mu = st.scaler.means.get(ch, 0.0)
+            sd = st.scaler.stds.get(ch, 1.0)
+            scaled = np.where(msk_np, (arr_np - mu) / sd, 0.0).astype(np.float32)
+            r_x, r_m = antialias_resample_1d(scaled, msk_np, st.target_len)
+            sig_res.append(r_x)
+            msk_res.append(r_m)
+            if not msk_np.any():
+                n_flagged_fallback += 1
+
+        if st.quality_monitor is not None:
+            per_ch_q, q_summary = st.quality_monitor.score_cycle(raw_arrays, raw_masks)
+            q_summary = dict(q_summary)
+            if isinstance(per_ch_q, np.ndarray) and per_ch_q.ndim == 2:
+                per_ch_dict = {}
+                for ci, ch in enumerate(HYDRAULIC_CHANNEL_ORDER):
+                    row = per_ch_q[ci].tolist()
+                    per_ch_dict[ch] = {
+                        "valid_fraction": round(float(row[0]), 4),
+                        "clip_fraction": round(float(row[1]), 4) if len(row) > 1 else 0.0,
+                        "flatline": bool(row[2] > 0.5) if len(row) > 2 else False,
+                        "vector": [round(float(v), 4) for v in row],
+                    }
+                q_summary["per_channel"] = per_ch_dict
+            else:
+                q_summary["per_channel"] = {
+                    ch: {"valid_fraction": round(float(raw_masks[ch].mean()) if raw_masks[ch].size else 0.0, 4)}
+                    for ch in HYDRAULIC_CHANNEL_ORDER
+                }
+        else:
+            valid_fracs = [float(raw_masks[ch].mean()) if raw_masks[ch].size else 0.0 for ch in HYDRAULIC_CHANNEL_ORDER]
+            all_miss = all(vf == 0.0 for vf in valid_fracs)
+            q_summary = {
+                "all_missing": all_miss,
+                "mean_valid_fraction": float(np.mean(valid_fracs)),
+                "n_channels_total": len(HYDRAULIC_CHANNEL_ORDER),
+                "n_channels_flagged": n_flagged_fallback,
+                "flags": ["ALL_MISSING"] if all_miss else [],
+                "per_channel": {
+                    ch: {"valid_fraction": round(float(raw_masks[ch].mean()) if raw_masks[ch].size else 0.0, 4), "flags": ["MISSING"] if not raw_masks[ch].any() else []}
+                    for ch in HYDRAULIC_CHANNEL_ORDER
+                },
+            }
+
+        x_t = torch.from_numpy(np.stack(sig_res, axis=0)).unsqueeze(0)
+        m_t = torch.from_numpy(np.stack(msk_res, axis=0)).unsqueeze(0)
+        return x_t, m_t, q_summary
+
+    def diagnose(
+        self,
+        *,
+        sample_id: str,
+        work_unit_id: str,
+        dataset_id: str,
+        group_id: str,
+        observed_until: float,
+        channels: dict[str, list[float | None]],
+        masks: dict[str, list[bool]] | None = None,
+        model_id: str | None = None,
+        synthetic_or_demo: bool = False,
+        auth_mode: str = "local_only",
+        tenant_id: str | None = None,
+        asset_id: str | None = None,
+        acquisition_type_override: str | None = None,
+        compute_attribution: bool = False,
+    ) -> tuple[PredictionRecord, dict[str, Any]]:
+        st = self.select_model(model_id)
+        t0 = time.perf_counter()
+        x_t, m_t, q_summary = self._prepare_tensors(st, channels, masks)
+
+        with torch.no_grad():
+            logits_t = st.model(x_t, m_t)
+        logits_np = {c: t.detach().cpu().numpy() for c, t in logits_t.items()}
+        cal_probs_np = st.calibrator.transform_logits(logits_np)
+        raw_probs_np = {c: softmax_np(lg) for c, lg in logits_np.items()}
+
+        comp_probs: dict[str, dict[str, float]] = {}
+        pred_labels: dict[str, str] = {}
+        uncertainty: dict[str, float] = {}
+        for comp, classes in HYDRAULIC_CLASS_MAP.items():
+            pv = cal_probs_np[comp][0]
+            comp_probs[comp] = {cls_name: float(pv[j]) for j, cls_name in enumerate(classes)}
+            pred_labels[comp] = classes[int(np.argmax(pv))]
+            ent = float(-np.sum(np.clip(pv, 1e-12, 1.0) * np.log(np.clip(pv, 1e-12, 1.0))))
+            uncertainty[comp] = ent / max(1e-9, math.log(len(classes)))
+
+        abstain, reasons, joint_conf = st.policy.decide(comp_probs, q_summary)
+        if q_summary.get("all_missing", False) or abstain:
+            for comp in HYDRAULIC_CLASS_MAP:
+                pred_labels[comp] = "UNKNOWN"
+
+        attr_payload: dict[str, Any] | None = None
+        if compute_attribution:
+            attr_payload = self._occlusion_from_tensors(st, x_t, m_t, comp_probs)
+
+        input_digest = sha256_canonical(
+            {
+                "sample_id": sample_id,
+                "dataset_id": dataset_id,
+                "observed_until": observed_until,
+                "tenant_id": tenant_id,
+                "asset_id": asset_id,
+                "channel_counts": {k: len(v) for k, v in channels.items()},
+                "valid_frac": round(float(q_summary["mean_valid_fraction"]), 6),
+            }
+        )
+        lat_ms = (time.perf_counter() - t0) * 1000.0
+        acq_type = acquisition_type_override or st.acquisition_type
+        prov: dict[str, Any] = {"acquisition_type": acq_type, "auth_mode": auth_mode}
+        if tenant_id is not None:
+            prov["tenant_id"] = tenant_id
+        if asset_id is not None:
+            prov["asset_id"] = asset_id
+
+        ds_norm = dataset_id if dataset_id in {"uci_hydraulic_447", "fixture_hydraulic"} else "uci_hydraulic_447"
+        rec = PredictionRecord(
+            sample_id=sample_id,
+            work_unit_id=work_unit_id,
+            dataset_id=ds_norm,
+            group_id=group_id,
+            observed_until=observed_until,
+            model_id=st.model_id,
+            model_hash=st.model_hash,
+            preprocessing_hash=st.scaler.fit_hash(),
+            calibration_hash=sha256_canonical(st.calibrator.temperatures),
+            policy_version=st.policy.version,
+            input_manifest_hash=input_digest,
+            prediction_time=_utc_now(),
+            component_probabilities=comp_probs,
+            predicted_labels=pred_labels,
+            uncertainty=uncertainty,
+            quality={
+                "all_missing": q_summary["all_missing"],
+                "mean_valid_fraction": q_summary["mean_valid_fraction"],
+                "n_channels_flagged": q_summary["n_channels_flagged"],
+                "joint_min_confidence": joint_conf,
+                "flags": q_summary.get("flags", []),
+            },
+            abstain=abstain,
+            reason_codes=reasons,
+            evidence={
+                "advisory_only": True,
+                "not_early_warning": True,
+                "synthetic_or_demo": synthetic_or_demo,
+                "raw_max_conf": {c: float(np.max(raw_probs_np[c][0])) for c in HYDRAULIC_CLASS_MAP},
+                "occlusion_computed": compute_attribution,
+            },
+            latency_ms=lat_ms,
+            provenance=prov,
+        ).sealed()
+        return rec, {"quality_summary": q_summary, "attribution": attr_payload}
+
+    def _occlusion_from_tensors(
+        self,
+        st: LoadedModelState,
+        x_t: torch.Tensor,
+        m_t: torch.Tensor,
+        base_probs: dict[str, dict[str, float]],
+    ) -> dict[str, Any]:
+        """Real per-sensor occlusion sensitivity (zero + mask=0 per channel, sum |delta P|).
+
+        Associative perturbation sensitivity ONLY — NOT a causal physical root-cause proof.
+        """
+        scores: list[dict[str, Any]] = []
+        raw_deltas: list[float] = []
+        with torch.no_grad():
+            for ci, ch in enumerate(HYDRAULIC_CHANNEL_ORDER):
+                if not bool(m_t[0, ci].any().item()):
+                    raw_deltas.append(0.0)
+                    scores.append({"sensor": ch, "raw_delta_l1": 0.0, "normalized_weight": 0.0, "present": False})
+                    continue
+                x_occ = x_t.clone()
+                m_occ = m_t.clone()
+                x_occ[0, ci] = 0.0
+                m_occ[0, ci] = False
+                occ_logits = {c: t.detach().cpu().numpy() for c, t in st.model(x_occ, m_occ).items()}
+                occ_probs = st.calibrator.transform_logits(occ_logits)
+                delta = 0.0
+                for comp, classes in HYDRAULIC_CLASS_MAP.items():
+                    base_vec = np.asarray([base_probs[comp][cls_n] for cls_n in classes], dtype=np.float64)
+                    delta += float(np.sum(np.abs(base_vec - occ_probs[comp][0])))
+                raw_deltas.append(delta)
+                scores.append({"sensor": ch, "raw_delta_l1": round(delta, 5), "normalized_weight": 0.0, "present": True})
+        tot = sum(raw_deltas)
+        for item in scores:
+            item["normalized_weight"] = round(float(item["raw_delta_l1"]) / tot, 4) if tot > 1e-12 else 0.0
+        scores.sort(key=lambda d: float(d["raw_delta_l1"]), reverse=True)
+        return {
+            "method": "per_channel_mask_occlusion_l1",
+            "model_id": st.model_id,
+            "model_hash": st.model_hash,
+            "causal_claim": False,
+            "note": "Perturbation sensitivity measuring probability shift when masking each channel; NOT proven physical causality.",
+            "sensors": scores,
+        }

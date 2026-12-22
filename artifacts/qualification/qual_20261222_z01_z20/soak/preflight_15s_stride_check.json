@@ -1,0 +1,37 @@
+{
+  "accepted": 1370,
+  "actual_elapsed_s": 15.0,
+  "all_slos_passed": true,
+  "cpu_time_s": 1.922,
+  "dropped": 0,
+  "duplicates": 6,
+  "end_utc": "2026-12-22T04:09:09.571159+00:00",
+  "events_sent": 1376,
+  "is_24h_soak": false,
+  "p50_ms": 2.118,
+  "p95_ms": 4.254,
+  "p99_ms": 8.865,
+  "rss_delta_mb": 5.82,
+  "rss_end_mb": 45.52,
+  "rss_start_mb": 39.7,
+  "slos": {
+    "hash_chain_valid": true,
+    "p95_le_50ms": true,
+    "p99_le_100ms": true,
+    "zero_dropped": true
+  },
+  "sqlite_chain_msg": "OK (1370 records verified)",
+  "sqlite_chain_ok": true,
+  "sqlite_rows": 1370,
+  "start_utc": "2026-12-22T04:08:54.408083+00:00",
+  "throughput_events_per_s": 91.73,
+  "ticket": "C108_W18_preflight",
+  "timeseries_snapshots": [
+    {
+      "elapsed_s": 10.0,
+      "events": 915,
+      "p95_ms_so_far": 4.414,
+      "rss_mb": 43.68
+    }
+  ]
+}

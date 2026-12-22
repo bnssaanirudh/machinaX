@@ -1,0 +1,11 @@
+{
+  "ticket": "C108_Z13_preflight_3600s_attempt",
+  "target_duration_s": 3600,
+  "actual_elapsed_s_approx": 1230,
+  "exit_code": 1073807364,
+  "exit_code_hex": "0x40010004",
+  "outcome": "INTERRUPTED_BY_HOST_SESSION_RESTART",
+  "output_file_written": false,
+  "counted_as_1h_or_24h": false,
+  "note": "Honest record: task-2222 ran 20m30s before Windows/session shutdown terminated the process; no artifact was fabricated or stitched."
+}

@@ -20,15 +20,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from machinasense.calibration.selective import SelectivePolicy
-from machinasense.calibration.temperature import TemperatureCalibrator, softmax_np
 from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNEL_ORDER, HYDRAULIC_CLASS_MAP
 from machinasense.features.preprocess import ChannelScaler
-from machinasense.features.quality import QualityMonitor
-from machinasense.hashing import sha256_canonical
 from machinasense.models.cnn1d import CompactCNN1D
-from machinasense.models.tensor_adapter import antialias_resample_1d
-from machinasense.schemas import FORBIDDEN_LEAKAGE_KEYS, PredictionRecord
+from machinasense.schemas import FORBIDDEN_LEAKAGE_KEYS
+from machinasense.serving.diagnostic_service import (
+    DiagnosticInputError,
+    DiagnosticService,
+    LoadedModelState,
+    ModelUnavailableError,
+    UnknownModelError,
+)
 
 logger = logging.getLogger("machinasense.api")
 
@@ -66,33 +68,6 @@ class DiagnoseRequest(BaseModel):
                 if item is not None and not math.isfinite(item):
                     raise ValueError(f"Non-finite value (NaN/Inf) in channel '{ch}'; use null/mask for missingness")
         return v
-
-
-class LoadedModelState:
-    def __init__(
-        self,
-        model_id: str,
-        model_hash: str,
-        model: torch.nn.Module,
-        scaler: ChannelScaler,
-        target_len: int,
-        calibrator: TemperatureCalibrator | None = None,
-        policy: SelectivePolicy | None = None,
-        quality_monitor: QualityMonitor | None = None,
-        acquisition_type: str = "real_lab_rig",
-    ) -> None:
-        self.model_id = model_id
-        self.model_hash = model_hash
-        self.model = model
-        self.scaler = scaler
-        self.target_len = target_len
-        self.calibrator = calibrator or TemperatureCalibrator(
-            {c: 1.0 for c in HYDRAULIC_CLASS_MAP}, version="uncalibrated_identity"
-        )
-        self.policy = policy or SelectivePolicy(min_confidence=0.45, min_mean_valid_fraction=0.35)
-        self.quality_monitor = quality_monitor
-        self.acquisition_type = acquisition_type
-        self.model.eval()
 
 
 class InMemoryRateLimiter:
@@ -149,7 +124,8 @@ def create_app(
             "Never issues commands to physical equipment."
         ),
     )
-    registry: dict[str, LoadedModelState] = dict(models or {})
+    diag_service = DiagnosticService(models)
+    registry: dict[str, LoadedModelState] = diag_service.registry
     limiter = InMemoryRateLimiter(max_requests=rate_limit_per_min, window_s=60.0)
     telemetry: dict[str, Any] = {
         "requests_total": 0,
@@ -162,6 +138,7 @@ def create_app(
     }
     app.state.telemetry = telemetry
     app.state.registry = registry
+    app.state.diagnostic_service = diag_service
 
     @app.exception_handler(RequestValidationError)
     async def sanitized_validation_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -246,21 +223,7 @@ def create_app(
     @app.get("/v1/models")
     def list_models(x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
         _verify_auth(x_api_key, "viewer")
-        return {
-            "auth_mode": auth_mode,
-            "models": [
-                {
-                    "model_id": st.model_id,
-                    "model_hash": st.model_hash,
-                    "preprocessing_hash": st.scaler.fit_hash(),
-                    "calibration_version": st.calibrator.version,
-                    "policy_version": st.policy.version,
-                    "acquisition_type": st.acquisition_type,
-                    "target_len": st.target_len,
-                }
-                for st in registry.values()
-            ],
-        }
+        return {"auth_mode": auth_mode, "models": diag_service.list_models()}
 
     @app.get("/v1/metrics")
     def metrics(x_api_key: str | None = Header(default=None)) -> dict[str, Any]:
@@ -283,142 +246,30 @@ def create_app(
         x_api_key: str | None = Header(default=None),
     ) -> dict[str, Any]:
         _verify_auth(x_api_key, "operator")
-        if not registry:
-            raise HTTPException(status_code=503, detail="No diagnostic model loaded")
-        chosen_id = req.model_id or next(iter(registry.keys()))
-        if chosen_id not in registry:
-            raise HTTPException(status_code=404, detail=f"Unknown model_id '{chosen_id}'")
-        st = registry[chosen_id]
+        try:
+            rec, extra = diag_service.diagnose(
+                sample_id=req.sample_id,
+                work_unit_id=req.work_unit_id,
+                dataset_id=req.dataset_id,
+                group_id=req.group_id,
+                observed_until=req.observed_until,
+                channels=req.channels,
+                masks=req.masks,
+                model_id=req.model_id,
+                synthetic_or_demo=req.synthetic_or_demo,
+                auth_mode=auth_mode,
+            )
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except UnknownModelError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except DiagnosticInputError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-        t0 = time.perf_counter()
-        raw_arrays: dict[str, np.ndarray] = {}
-        raw_masks: dict[str, np.ndarray] = {}
-        sig_res: list[np.ndarray] = []
-        msk_res: list[np.ndarray] = []
-        n_flagged_fallback = 0
-
-        for ch in HYDRAULIC_CHANNEL_ORDER:
-            if ch not in req.channels or len(req.channels[ch]) == 0:
-                arr = np.zeros(st.target_len, dtype=np.float32)
-                msk = np.zeros(st.target_len, dtype=bool)
-                raw_arrays[ch] = arr
-                raw_masks[ch] = msk
-                sig_res.append(arr)
-                msk_res.append(msk)
-                n_flagged_fallback += 1
-                continue
-            vals_raw = req.channels[ch]
-            req_mask = req.masks.get(ch) if req.masks else None
-            if req_mask is not None and len(req_mask) != len(vals_raw):
-                raise HTTPException(status_code=422, detail=f"Mask length mismatch on channel '{ch}'")
-            arr_np = np.array([0.0 if v is None else float(v) for v in vals_raw], dtype=np.float32)
-            msk_np = np.array([v is not None for v in vals_raw], dtype=bool)
-            if req_mask is not None:
-                msk_np &= np.asarray(req_mask, dtype=bool)
-            raw_arrays[ch] = arr_np
-            raw_masks[ch] = msk_np
-
-            mu = st.scaler.means.get(ch, 0.0)
-            sd = st.scaler.stds.get(ch, 1.0)
-            scaled = np.where(msk_np, (arr_np - mu) / sd, 0.0).astype(np.float32)
-            r_x, r_m = antialias_resample_1d(scaled, msk_np, st.target_len)
-            sig_res.append(r_x)
-            msk_res.append(r_m)
-            if not msk_np.any():
-                n_flagged_fallback += 1
-
-        if st.quality_monitor is not None:
-            _, q_summary = st.quality_monitor.score_cycle(raw_arrays, raw_masks)
-        else:
-            valid_fracs = [float(raw_masks[ch].mean()) if raw_masks[ch].size else 0.0 for ch in HYDRAULIC_CHANNEL_ORDER]
-            all_miss = all(vf == 0.0 for vf in valid_fracs)
-            q_summary = {
-                "all_missing": all_miss,
-                "mean_valid_fraction": float(np.mean(valid_fracs)),
-                "n_channels_total": len(HYDRAULIC_CHANNEL_ORDER),
-                "n_channels_flagged": n_flagged_fallback,
-                "flags": ["ALL_MISSING"] if all_miss else [],
-            }
-        telemetry["last_quality_mean_valid"] = q_summary["mean_valid_fraction"]
-
-        x_t = torch.from_numpy(np.stack(sig_res, axis=0)).unsqueeze(0)
-        m_t = torch.from_numpy(np.stack(msk_res, axis=0)).unsqueeze(0)
-        with torch.no_grad():
-            logits_t = st.model(x_t, m_t)
-        logits_np = {c: t.detach().cpu().numpy() for c, t in logits_t.items()}
-        cal_probs_np = st.calibrator.transform_logits(logits_np)
-        raw_probs_np = {c: softmax_np(lg) for c, lg in logits_np.items()}
-
-        comp_probs: dict[str, dict[str, float]] = {}
-        pred_labels: dict[str, str] = {}
-        uncertainty: dict[str, float] = {}
-        for comp, classes in HYDRAULIC_CLASS_MAP.items():
-            pv = cal_probs_np[comp][0]
-            comp_probs[comp] = {cls_name: float(pv[j]) for j, cls_name in enumerate(classes)}
-            pred_labels[comp] = classes[int(np.argmax(pv))]
-            # Predictive entropy (normalized)
-            ent = float(-np.sum(np.clip(pv, 1e-12, 1.0) * np.log(np.clip(pv, 1e-12, 1.0))))
-            uncertainty[comp] = ent / max(1e-9, math.log(len(classes)))
-
-        abstain, reasons, joint_conf = st.policy.decide(comp_probs, q_summary)
-        if q_summary.get("all_missing", False):
-            # Force uniform uncertainty indicator and UNKNOWN on all-missing input
-            for comp in HYDRAULIC_CLASS_MAP:
-                pred_labels[comp] = "UNKNOWN"
-        elif abstain:
-            for comp in HYDRAULIC_CLASS_MAP:
-                pred_labels[comp] = "UNKNOWN"
-            for rc in reasons:
+        telemetry["last_quality_mean_valid"] = extra["quality_summary"]["mean_valid_fraction"]
+        if rec.abstain and not rec.quality.get("all_missing"):
+            for rc in rec.reason_codes:
                 telemetry["abstain_reasons"][rc] += 1
-
-        # Compact digest without storing sensitive raw payloads
-        input_digest = sha256_canonical(
-            {
-                "sample_id": req.sample_id,
-                "dataset_id": req.dataset_id,
-                "observed_until": req.observed_until,
-                "channel_counts": {k: len(v) for k, v in req.channels.items()},
-                "valid_frac": round(float(q_summary["mean_valid_fraction"]), 6),
-            }
-        )
-        lat_ms = (time.perf_counter() - t0) * 1000.0
-        rec = PredictionRecord(
-            sample_id=req.sample_id,
-            work_unit_id=req.work_unit_id,
-            dataset_id=req.dataset_id if req.dataset_id in {"uci_hydraulic_447", "fixture_hydraulic"} else "uci_hydraulic_447",
-            group_id=req.group_id,
-            observed_until=req.observed_until,
-            model_id=st.model_id,
-            model_hash=st.model_hash,
-            preprocessing_hash=st.scaler.fit_hash(),
-            calibration_hash=sha256_canonical(st.calibrator.temperatures),
-            policy_version=st.policy.version,
-            input_manifest_hash=input_digest,
-            prediction_time=_utc_now(),
-            component_probabilities=comp_probs,
-            predicted_labels=pred_labels,
-            uncertainty=uncertainty,
-            quality={
-                "all_missing": q_summary["all_missing"],
-                "mean_valid_fraction": q_summary["mean_valid_fraction"],
-                "n_channels_flagged": q_summary["n_channels_flagged"],
-                "joint_min_confidence": joint_conf,
-                "flags": q_summary.get("flags", []),
-            },
-            abstain=abstain,
-            reason_codes=reasons,
-            evidence={
-                "advisory_only": True,
-                "not_early_warning": True,
-                "synthetic_or_demo": req.synthetic_or_demo,
-                "raw_max_conf": {c: float(np.max(raw_probs_np[c][0])) for c in HYDRAULIC_CLASS_MAP},
-            },
-            latency_ms=lat_ms,
-            provenance={
-                "acquisition_type": st.acquisition_type,
-                "auth_mode": auth_mode,
-            },
-        ).sealed()
 
         if audit_store is not None:
             try:

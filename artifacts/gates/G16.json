@@ -1,0 +1,19 @@
+{
+  "gate": "G16",
+  "phase": "XVI_core_product_integration_v04",
+  "tickets": ["C151", "C152", "C153", "C154", "C155", "C156", "C157", "C158", "C159", "C160"],
+  "status": "PASS_LOCAL_SOFTWARE",
+  "register_counts_c151_c160": { "DONE": 10, "PARTIAL": 0, "BLOCKED": 0, "TOTAL": 10 },
+  "register_counts_c01_c160": { "DONE": 146, "PARTIAL": 13, "BLOCKED": 1, "TOTAL": 160 },
+  "real_bugs_fixed": [
+    "ProspectiveEarlyWarningMonitor line 85 counted any early false alarm (RUL>0) as detection; fixed to 0 < RUL <= 2 * warning_horizon_cycles + monotonic RUL check and recomputed C-MAPSS FD001-FD004.",
+    "QualityMonitor ndarray serialized cleanly to per-channel JSON dict inside DiagnosticService.",
+    "TelemetryEnvelopeV2 unit placeholder fixed using HYDRAULIC_CHANNELS[ch].unit."
+  ],
+  "golden_path_verified": "tests/integration/test_c160_golden_path.py (3/3 PASS: 15-step workflow incl. real cnn1d_uci447@1.1.0 inference, occlusion attribution, restart persistence, alert audit history, all_missing UNKNOWN, cross-tenant 403/404, logout 401, actuation_enabled=false)",
+  "caveats": [
+    "PostgreSQL migration 003_diagnostics.sql live execution awaits next authorized CI push (local Docker daemon stopped).",
+    "ModelGovernanceWorkflow and JWT revocation list remain in-memory.",
+    "Full live Playwright/browser click-through against running prod stack remains recommended before hackathon stage demo."
+  ]
+}

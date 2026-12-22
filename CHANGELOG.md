@@ -1,5 +1,26 @@
 # Changelog — MachinaSense-X
 
+## 0.3.0-rc1 (2026-12-22) — Local Closure Polish (Outbox PG, Hardened K8s, Chronos-T5-tiny Probe, Frontend 136/150)
+
+- **`OutboxEventWorker` (`C133`):** Refactored to backend-agnostic `OutboxRepoProtocol` across SQLite `PlatformRepository` and PostgreSQL `PostgresPlatformRepository` (`to_timestamp` + `FOR UPDATE SKIP LOCKED`). Verified via real SQLite + `FakePostgresRepo` unit test.
+- **Kubernetes Hardening (`C138` static):** Added `readOnlyRootFilesystem: true` + `/tmp` `emptyDir`, `infra/k8s/network-policy.yaml`, and `infra/k8s/pdb.yaml` (live cluster still unavailable locally).
+- **Chronos-T5-tiny CPU Foundation Probe (`Z10`/`C120`):** Real frozen-embedding probe of `amazon/chronos-t5-tiny` (`66d386d4`, `apache-2.0`, `8M`) on untouched 8 real Paderborn bearings → `macro-F1 = 0.4640` (`bal = 0.4701`), beating `majority` (`0.1818`) and 3-seed waveform `concat` (`0.4284`) with zero `0%`-bearing collapse, while trailing spectral `LR` (`0.6243`).
+- **Frontend Sync (`Z04`):** Updated `client.ts`, `LandingPage.tsx`, and `ConsoleApp.tsx` to `136/150`, Paderborn `31/31` (`C111 DONE`), `5-service Compose CI PASS`, and `6 industrial corpora + AI4I`; rebuilt cleanly (`tsc --noEmit && vite build`).
+
+## 0.3.0-rc1 (2026-12-22) — Z01–Z20 Evidence Reconciliation, Full Paderborn 31/31 & Official NASA IMS
+
+- **`C111` → `DONE` (ALL 31/31 Paderborn Zenodo `15845309`, `CC BY 4.0`, `2,480` `.mat` files, MD5 + SHA-256 verified):** Preregistered `PADERBORN_31_PROTOCOL.md` (`sha256=6f046b9bbc30...`), `Z12` recomputed EXACT MATCH. Study A (untouched 8 real bearings): multimodal `LR` `0.6243` (CI `[0.2471, 0.8875]`, 5/8 bearings `100%`, 3/8 near `0%`) > `MLP` `0.5218` > `RF` `0.3926` > `HGBR` `0.3778` > `XGB` `0.3755`. Study B (art→real): `MLP` `0.5737`, `RF vib_only` `0.5944`. Study C (compound `KB23/24/27`): closed-set `LR` `0.0%` `UNKNOWN` abstention. `Z11` 3-seed waveform fusion: all 4 modes trailed spectral `LR`, all 4 achieved `100%` all-missing `UNKNOWN`.
+- **`C114` → `DONE` (Official NASA `data.nasa.gov/docs/legacy/IMS.zip`, `HTTP 200`, `1.06 GB`, SHA-256 `6cb42c263b02...`, `9,464` snapshots):** Run-disjoint anomaly/degradation (`Z12` EXACT MATCH): `4/4` failures detected, median lead `194.25 hr` (`63.28%` life), primary `p99.5` `FA=0.1477` (all `1,114/1,114` FA from Set 1 due to tight Set 2+3 threshold `1.0309×`); separate secondary `1.5×` sensitivity → `4/4` & `0.0000` FA. Register moves **`134/15/1 → 136 DONE / 13 PARTIAL / 1 BLOCKED`**.
+
+- **Reconciled Verified Remote CI (`66a3065`):** Standard CI [`50803014697`](https://github.com/bnssaanirudh/machinaX/actions/runs/50803014697) (13/13) and Live Services CI [`50803014419`](https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419) (9/9, **including full 5-service production Docker Compose boot, Prometheus scrape `UP`, Grafana `/api/health`, and API restart Postgres persistence**) both **`completed / success`**.
+- **Z02/Z03/Z09/Z10 Audits (`qual_20261222_z01_z20`):**
+  - `Z02`: Added `tests/integration/test_z02_prod_gap_audit.py` (`401`/`403`/RBAC/idempotency/alert-ack/outbox-DLQ/`503`-readiness/revocation) and documented real gaps (`OutboxEventWorker` SQLite-only, in-memory `ModelGovernanceWorkflow`, no broker→DB worker or frontend container in prod Compose).
+  - `Z03`: Static Kubernetes validation (`kubectl` client `v1.34.1`, non-root `10001`, `drop ALL`, `/ready`, HPA `2..6`); live cluster remains pending.
+  - `Z09`: Re-verified `C113` PHM2012 SHA-256 & recomputed metrics (`RF` `0.1966` is 3-seed ensemble mean vs `0.1734 ± 0.0265` seed mean; `26/26` early-warning FA came from `Bearing2_3`; `Bearing1_6` undetected).
+  - `Z10`: Live HuggingFace API check corrected `Salesforce/moirai-1.1-R-small` license from `Apache-2.0` to **`cc-by-nc-4.0`**.
+- **Z13 Duplicate-Stride Verification:** Verified `seq - n_assets` fix in `scripts/run_w18_preflight.py` (`15.0 s`: `1,376` sent = `1,370` accepted + `6` duplicates, `0` dropped, hash chain OK).
+- **Z04 Frontend Bundle Audit:** Reported full JS+CSS bundle honestly (`682.49 KiB`, `189.39 KiB` gzip; `tsc --noEmit && vite build` clean).
+
 ## 0.3.0-rc1 (2026-12-21) — Qualification Closure & Production v2 Wiring
 
 - **Verified Remote Live Container CI (`67fb4bf` / `555d070`, `C103`, `C131`, `C132` → `DONE`; `133 DONE / 16 PARTIAL / 1 BLOCKED`):**

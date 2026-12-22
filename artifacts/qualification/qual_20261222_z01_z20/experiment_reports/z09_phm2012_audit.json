@@ -1,0 +1,102 @@
+{
+  "package": "Z09",
+  "ticket": "C113",
+  "zip_sha256": "9bef982d616f05c03222df829ddc5db9dd168adbbf1acbdee3aa649e5c4370d6",
+  "zip_sha256_expected_match": true,
+  "bearing_disjoint": true,
+  "n_train_bearings": 6,
+  "n_test_bearings": 11,
+  "recomputed_metrics": {
+    "naive_const_train_mean_rul": {
+      "n_bearings": 11,
+      "mae_recomputed": 5552.2,
+      "mae_reported": 5552.3,
+      "mae_match": false,
+      "rmse_recomputed": 6092.6,
+      "rmse_reported": 6092.7,
+      "rmse_match": true,
+      "score_recomputed": 0.0247,
+      "score_reported": 0.0247,
+      "score_match": true,
+      "seed_score_mean": null,
+      "seed_score_std": null,
+      "note": "deterministic naive baseline"
+    },
+    "naive_median_life_minus_elapsed": {
+      "n_bearings": 11,
+      "mae_recomputed": 3994.5,
+      "mae_reported": 3994.5,
+      "mae_match": true,
+      "rmse_recomputed": 4632.4,
+      "rmse_reported": 4632.4,
+      "rmse_match": true,
+      "score_recomputed": 0.0214,
+      "score_reported": 0.0214,
+      "score_match": true,
+      "seed_score_mean": null,
+      "seed_score_std": null,
+      "note": "deterministic naive baseline"
+    },
+    "ridge": {
+      "n_bearings": 11,
+      "mae_recomputed": 5868.0,
+      "mae_reported": 5868.0,
+      "mae_match": true,
+      "rmse_recomputed": 7767.7,
+      "rmse_reported": 7767.7,
+      "rmse_match": true,
+      "score_recomputed": 0.1025,
+      "score_reported": 0.1025,
+      "score_match": true,
+      "seed_score_mean": 0.1025,
+      "seed_score_std": 0.0,
+      "note": "phm2012_asymmetric_score is evaluated on the 3-seed ensemble mean prediction"
+    },
+    "random_forest": {
+      "n_bearings": 11,
+      "mae_recomputed": 3610.8,
+      "mae_reported": 3610.8,
+      "mae_match": true,
+      "rmse_recomputed": 4831.0,
+      "rmse_reported": 4831.0,
+      "rmse_match": true,
+      "score_recomputed": 0.1966,
+      "score_reported": 0.1966,
+      "score_match": true,
+      "seed_score_mean": 0.1734,
+      "seed_score_std": 0.0265,
+      "note": "phm2012_asymmetric_score is evaluated on the 3-seed ensemble mean prediction"
+    },
+    "hist_gbr": {
+      "n_bearings": 11,
+      "mae_recomputed": 3889.1,
+      "mae_reported": 3889.1,
+      "mae_match": true,
+      "rmse_recomputed": 4705.6,
+      "rmse_reported": 4705.6,
+      "rmse_match": true,
+      "score_recomputed": 0.1185,
+      "score_reported": 0.1185,
+      "score_match": true,
+      "seed_score_mean": 0.1185,
+      "seed_score_std": 0.0,
+      "note": "phm2012_asymmetric_score is evaluated on the 3-seed ensemble mean prediction"
+    }
+  },
+  "early_warning_audit": {
+    "total_early_snapshots": 8652,
+    "total_fa_snapshots": 26,
+    "recomputed_fa_rate": 0.003,
+    "reported_fa_rate": 0.003,
+    "bearing2_3_share_of_fa": "26/26",
+    "undetected_bearings": [
+      "Bearing1_6"
+    ],
+    "bearings_where_n_base_lt_20": {
+      "Bearing2_7": 230
+    },
+    "lookahead_finding": "Bearing2_7 (n_full=230) used n_base=int(0.05*230)=11 in early-warning full-series pass (minor baseline-length lookahead <= 20); truncation-point RUL used strictly n_trunc=172 -> n_base=8 (causal)."
+  },
+  "raw_redistribution_policy": "DO_NOT_REDISTRIBUTE (public GitHub mirror, original femto-st.fr retired, license unspecified; cite Nectoux et al. 2012)",
+  "c113_closure_valid": true
+}

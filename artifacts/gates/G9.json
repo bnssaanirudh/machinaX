@@ -1,31 +1,20 @@
 {
   "gate": "G9",
-  "git_sha": "5701959",
+  "git_sha": "66a3065",
   "qualification_levels": {
-    "docker_container_runtime": "VERIFIED_LOCAL_COMPOSE_NON_ROOT_HEALTHY_REAL_BUNDLE",
+    "docker_container_runtime": "VERIFIED_LOCAL_AND_REMOTE_CI_50803014419_5_SERVICE_PROD_COMPOSE",
     "dynamic_int8_quantization": "MEASURED_SLOWER_RETAIN_FP32",
     "external_target_edge_device": "BLOCKED_NO_DEVICE_ATTACHED",
     "industrial_site_qualification": "NOT_QUALIFIED",
     "local_host_cpu_benchmark": "VERIFIED",
     "offline_recorded_replay": "VERIFIED",
-    "simulated_mqtt_or_opcua_broker": "LIVE_CI_MOSQUITTO_AND_ENCRYPTED_X509_OPCUA_LOOPBACK_NO_PLANT_PLC",
+    "simulated_mqtt_or_opcua_broker": "LIVE_CI_MOSQUITTO_50803014419_AND_ENCRYPTED_X509_OPCUA_LOOPBACK_NO_PLANT_PLC",
     "torch_export_pt2_parity": "VERIFIED"
   },
   "status": "PARTIAL",
-  "tickets": [
-    "C81",
-    "C82",
-    "C83",
-    "C84",
-    "C85",
-    "C86",
-    "C87",
-    "C88",
-    "C89",
-    "C90"
-  ],
+  "tickets": ["C81", "C82", "C83", "C84", "C85", "C86", "C87", "C88", "C89", "C90"],
   "unresolved_blockers": [
-    "C82 live Mosquitto container (CI 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC/broker authorization still required.",
+    "C82 live eclipse-mosquitto:2.0.20 container (CI 50803014419) & encrypted X.509 OPC-UA loopback verified; physical plant PLC/broker authorization still required.",
     "C87 real external target edge device not attached; local host CPU measured only."
   ]
 }

@@ -1979,7 +1979,7 @@
         "tests/integration/test_phase11_connectivity.py (3/3 PASS)"
       ],
       "limitations": [
-        "Live eclipse-mosquitto:2.0.20 container (CI 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC / mutual-TLS plant broker still not authorized or attached"
+        "Live eclipse-mosquitto:2.0.20 container (CI 50803014419 / 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC / mutual-TLS plant broker still not authorized or attached"
       ],
       "commit": ""
     },
@@ -2179,7 +2179,7 @@
         "G9 cleanly separates local/container vs blocked MQTT/device/site"
       ],
       "limitations": [
-        "C82 physical plant PLC/broker authorization and C87 external target edge device remain open (live CI Mosquitto & TimescaleDB containers passed in 50760641070)"
+        "C82 physical plant PLC/broker authorization and C87 external target edge device remain open (live CI Mosquitto, TimescaleDB & 5-service prod Compose passed in 50803014419 on 66a3065)"
       ],
       "commit": ""
     },
@@ -2419,14 +2419,14 @@
         "docs/task_register.json"
       ],
       "checks": [
-        "130 DONE, 19 PARTIAL, 1 BLOCKED across C01-C150; 9/15 gates PASS (G1-G8, G13)",
-        "Remote GitHub Actions CI run 50639603615 PASS (all 13/13 steps incl. Python extras, evidence check, Docker build & React Vite build)"
+        "C01-C100 scope: 96 DONE, 3 PARTIAL (C82, C90, C100), 1 BLOCKED (C87); G1-G8 PASS, G9-G10 PARTIAL",
+        "Remote GitHub Actions CI run 50803014697 & Live Services CI run 50803014419 both PASS on origin/main 66a3065"
       ],
       "evidence": [
         "Round 5: remote CI green (incl. offline Stage I verify_evidence & docker build), strict MQTT dt/seq bool checks, cache-optimized Dockerfile, real-cycle UCI 447 smoke script verified"
       ],
       "limitations": [
-        "C36/C42/G4 resolved (official NASA 13/13 SHA-256) and C103/C131/C132 live container CI passed (50760641070); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), full 5-service Compose/k8s boot (C138), full multi-GB bearing corpora (C111-C114), and authorized cloud staging (C139)"
+        "C36/C42/G4 resolved (official NASA C-MAPSS 13/13 SHA-256) and C103/C131/C132 + 5-service prod Compose boot passed in CI 50803014419 (66a3065); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), live Kubernetes runtime (C138), remaining bearing corpora (C111/C112/C114), foundation weights (C120), and authorized cloud staging (C139)"
       ],
       "commit": ""
     },
@@ -2600,10 +2600,11 @@
       ],
       "evidence": [
         "60.0s idle preflight (qual_20261221_v030/soak/preflight_60s.json): 5,863 events, 97.72 ev/s, p99=4.621 ms, RSS +7.2 MB, chain OK",
-        "F16 15-minute uninterrupted preflight (qual_20261221_f01_f25/soak/preflight_900s.json): 900.406s, 67,346 events, 74.8 ev/s, 0 dropped, p50=1.569 ms, p95=7.003 ms, p99=73.12 ms (concurrent with dataset extraction I/O), RSS 39.64->28.93 MB, 67,346/67,346 chain OK"
+        "F16 900.406s (15-min) preflight (qual_20261221_f01_f25/soak/preflight_900s.json): 67,346 events, 74.8 ev/s, 0 dropped, p50=1.569 ms, p95=7.003 ms, p99=73.12 ms (concurrent extraction I/O), RSS 39.64->28.93 MB, 67,346/67,346 chain OK",
+        "Z13 clean 180.0s fault-injected preflight (qual_20261222_z01_z20/soak/preflight_180s_z13.json): 16,867 sent = 16,783 accepted + 84 dup + 0 dropped (exact_reconciliation=true), clock_skew=17, out_of_order=17, malformed_rejected=42, tenant_isolation_rejected=42, 93.71 ev/s, steady p50=1.831 / p95=4.280 / p99=8.430 ms, RSS 40.03->48.38 MB, 16,783/16,783 chain OK, ALL 5/5 SLOs PASS"
       ],
       "limitations": [
-        "Dedicated 24-hour (86,400s) uninterrupted host soak NOT completed (is_24h_soak=false); preflight_900s had duplicates=0 due to round-robin seq-1 stride (fixed in scripts/run_w18_preflight.py for future runs)"
+        "Dedicated 24-hour (86,400s) uninterrupted host soak NOT completed (is_24h_soak=false); 1-hour (3,600s) attempt terminated at ~1,230s by host/session restart (exit 1073807364, preflight_3600s_interrupted_note.json, NOT counted)"
       ],
       "commit": ""
     },
@@ -2645,9 +2646,11 @@
       "checks": [
         "G11 separates live loopback TCP tests & official NASA verification from pending hardware/24h soak"
       ],
-      "evidence": [],
+      "evidence": [
+        "Gate G11 reconciled on 66a3065 (CI 50803014419 live Mosquitto + TimescaleDB + 5-service Compose) plus Z13 clean 180.0s fault-injected preflight PASS (steady p99=8.430 ms)"
+      ],
       "limitations": [
-        "Physical PLC/hardware & 24h soak open"
+        "Physical plant PLC (C104), ARM64/Jetson/IPC target hardware (C107), and uninterrupted 24h soak (C108) remain open"
       ],
       "commit": ""
     },
@@ -2659,18 +2662,25 @@
         "C02"
       ],
       "priority": "P2",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
-        "src/machinasense/data/bearing_benchmarks.py"
+        "src/machinasense/data/bearing_benchmarks.py",
+        "scripts/acquire_paderborn_remaining.py",
+        "scripts/run_f07_paderborn_9bearing.py",
+        "scripts/run_z06_paderborn_31bearing.py",
+        "docs/PADERBORN_31_PROTOCOL.md"
       ],
       "checks": [
-        "Zenodo 15845309 HTTP 200 CC BY 4.0 verified; bearing-disjoint splitter & manifest template tested"
+        "ALL 31/31 Zenodo 15845309 (CC BY 4.0) bearings downloaded, official-MD5 & SHA-256 verified, 2,480 .mat files processed into compact shards (KA08 absent from Zenodo 31-file record)"
       ],
       "evidence": [
-        "Balanced 9/31 real-damage Paderborn cohort (CC BY 4.0, Zenodo 15845309, 9/9 MD5 OK, 720 .mat files) bearing-disjoint benchmark (train: K001/KA04/KI04, val: K002/KA15/KI14, test: K004/KA16/KI16): multimodal LR F1=0.5321 (vs vib-only 0.3839, cur-only 0.3247), XGBoost/HGBR 0.5152, compact_mlp 0.3937; RF lowest ECE=0.0538; independent confusion-matrix audit PASS"
+        "Preregistered Study A (untouched 8 real bearings K003/K005/K006/KA22/KA30/KI17/KI18/KI21, 640 samples, protocol_sha 6f046b9bbc30): multimodal LR macro-F1=0.6243 (bal=0.6167, 95% bearing bootstrap CI [0.2471, 0.8875], ECE=0.1246; 5/8 bearings 100%, K005=1.25%, KA30=2.5%, KI17=0%) > MLP 0.5218 > RF 0.3926 > HGBR 0.3778 > XGB 0.3755 > majority 0.1818; Study A vib_only LR 0.5594, cur_only LR 0.3891",
+        "Study B (artificial->real shift, 14->9 bearings, 720 samples): multimodal MLP 0.5737, XGB 0.5086, LR 0.5062, RF vib_only 0.5944",
+        "Study C (out-of-taxonomy compound KB23/KB24/KB27): closed-set LR predicted dominant single raceway at 0.7368-0.8701 mean confidence with 0.0% UNKNOWN abstention (honest open-set finding)",
+        "Z12 independent recomputation (z12_independent_audit.json): bearing-disjoint & all metrics EXACT MATCH"
       ],
       "limitations": [
-        "9/31 Zenodo bearings evaluated (remaining 22/31 bearings deferred); with 1 training bearing/class, every model fails on at least 1 unseen test bearing (starkly below load-disjoint CWRU 0.989-1.000)"
+        "KA08 absent from Zenodo 15845309 (31 of 32 official PU bearings); high cross-bearing variance demonstrates unseen-unit diagnosis remains hard compared to load-disjoint CWRU"
       ],
       "commit": ""
     },
@@ -2712,9 +2722,9 @@
         "55 real acc_*.csv files across Bearing1_1/1_2/2_1 (RMS growth 0.54->1.22, 0.51->1.05)"
       ],
       "evidence": [
-        "Full IEEE PHM 2012 / PRONOSTIA archive acquired (wkzs111/phm-ieee-2012-data-challenge-dataset, 761.9 MB, SHA-256 9bef982d616f05c03222df829ddc5db9dd168adbbf1acbdee3aa649e5c4370d6, 42,744 extracted files): ALL 6 Learning_set + ALL 11 Test_set/Full_Test_Set bearings",
-        "Zero-leakage causal RUL benchmark (phm2012_full_report.json, independently recomputed): RF MAE=3610.8s & PHM2012 score=0.1966 (3-seed mean 0.1734+/-0.0265) vs naive median-life MAE=3994.5s / score=0.0214; HGBR MAE=3889.1s / score=0.1185; Ridge MAE=5868.0s / score=0.1025",
-        "Causal early warning (Learning_set p99.5 threshold=4.283, persistence=3): 10/11 (90.91%) detected, median lead 45.0s, false-alert rate 0.0030/early snapshot; historical 55-CSV sparse run preserved untouched"
+        "Full IEEE PHM 2012/PRONOSTIA (wkzs111/phm-ieee-2012-data-challenge-dataset, 761.9 MB, SHA-256 9bef982d616f05c03222df829ddc5db9dd168adbbf1acbdee3aa649e5c4370d6, 42,744 extracted files): ALL 6 Learning_set + ALL 11 Test_set/Full_Test_Set bearings",
+        "Z09 independent audit (z09_phm2012_audit.json): zip SHA-256 MATCH, bearing-disjoint PASS, RF 3-seed ensemble mean prediction score=0.1966 (MAE=3610.8s, RMSE=4831.0s; individual seed mean 0.1734+/-0.0265) vs naive median-life MAE=3994.5s / score=0.0214; HGBR 3889.1s / 0.1185; Ridge 5868.0s / 0.1025 (0.1s JSON-rounding diff on naive const mean)",
+        "Causal early warning (Learning_set p99.5=4.283, persistence=3): 10/11 (90.91%) detected (Bearing1_6 missed), median lead 45.0s, FA 26/8652=0.0030/early snapshot (all 26/26 FA from Bearing2_3); Bearing2_7 (n_full=230) noted for minor n_base=11 vs 20 baseline-length lookahead in full-series pass"
       ],
       "limitations": [
         "Public GitHub mirror used (original femto-st.fr retired, license unspecified \u2014 cite Nectoux et al. 2012); only 6 Learning_set bearings exist in official PHM2012 so cross-condition variance is high"
@@ -2729,16 +2739,21 @@
         "C02"
       ],
       "priority": "P2",
-      "status": "PARTIAL",
+      "status": "DONE",
       "files": [
-        "src/machinasense/data/bearing_benchmarks.py"
+        "src/machinasense/data/bearing_benchmarks.py",
+        "scripts/acquire_ims_official.py",
+        "scripts/run_z08_ims_benchmark.py"
       ],
       "checks": [
-        "Official NASA IMS.zip HTTP 200 (1.06 GB) verified; snapshot parser & fixture tested"
+        "Official NASA data.nasa.gov/docs/legacy/IMS.zip downloaded (HTTP 200, 1,061,902,801 bytes, SHA-256 6cb42c263b0281c725abf99f4b9fcf49915c949f31dbd2333877dc2e06ce9ec2) & safely extracted (9,464 snapshots: Set1=2156, Set2=984, Set3=6324)"
       ],
-      "evidence": [],
+      "evidence": [
+        "Primary leave-one-run-out p99.5 RMS-ratio anomaly benchmark (z08_ims_report.json, Z12 recomputed EXACT MATCH): 4/4 (100%) documented failures detected, median lead 194.25 hr (63.28% life fraction), early-prefix FA=0.1477 (all 1,114/1,114 FA from Set1 because Sets 2+3 yielded tight threshold 1.0309x; Set2 55.67h lead/0 FA, Set3 29.0h lead/0 FA)",
+        "Secondary fixed physical-ratio sensitivity (z08_ims_sensitivity.json, kept separate): 1.5x -> 4/4 det & 0.0000 FA; 2.0x -> 3/4 & 0.0000 FA; 3.0x -> 3/4 & 0.0000 FA"
+      ],
       "limitations": [
-        "F06 probe confirmed genuine upstream block: phm-datasets.s3.amazonaws.com/NASA/4.+Bearings.zip returned HTTP 403 Forbidden; data.nasa.gov / catalog.data.gov returned HTTP 404 Not Found (not bypassed)"
+        "Only 3 run-to-failure sets (4 documented failed bearings); insufficient independent failure trajectories for supervised ML RUL generalization (evaluated via run-disjoint degradation/anomaly detection instead)"
       ],
       "commit": ""
     },
@@ -2886,10 +2901,12 @@
         "All executed UCI/CWRU/C-MAPSS/sparse-PHM2012 runs & negative findings reported verbatim"
       ],
       "evidence": [
-        "Full PHM2012 (C113 DONE), 9/31 real-damage Paderborn bearing-disjoint multimodal ablation (C111), UCI 447 3-seed + SSL + adaptive ablations, CWRU LOLO/LODO, NASA C-MAPSS 13/13 SHA-256 + naive baselines + early warning, and F11/F15 independent recomputation audit all PASS"
+        "31/31 Paderborn (C111 DONE, Z06/Z11), FULL PHM2012 (C113 DONE, Z09), official NASA IMS (C114 DONE, Z08), UCI 447 3-seed + SSL + adaptive ablations, CWRU LOLO/LODO, NASA C-MAPSS 13/13 SHA-256 + early warning, and Z12 independent recomputation PASS",
+        "Z10 CPU foundation-model probe (z10_chronos_tiny_paderborn.json): amazon/chronos-t5-tiny (66d386d4, apache-2.0, 8M, zero fine-tuning, center 512 @ 4 kHz) on untouched 8 real Paderborn bearings -> macro-F1=0.4640 (bal=0.4701), beats majority 0.1818 & 3-seed waveform concat 0.4284, avoids 0% collapse (K005=35%, KA30=41.3%, KI17=47.5%), trails classical LR 0.6243",
+        "Z10 HF API license audit corrected Salesforce/moirai-1.1-R-small to cc-by-nc-4.0"
       ],
       "limitations": [
-        "Remaining 22/31 Paderborn bearings, XJTU-SY (cloud folders), IMS (HTTP 403/404), and multi-GB foundation model weights pending"
+        "XJTU-SY (C112, interactive cloud folders only, no SPDX license) and larger multi-hundred-MB/GB foundation checkpoints (chronos-t5-small, timesfm-2.0-500m) remain pending"
       ],
       "commit": ""
     },
@@ -3171,7 +3188,9 @@
       "checks": [
         "Retry -> DEAD_LETTER + idempotent insert tests PASS (disclaims distributed exactly-once)"
       ],
-      "evidence": [],
+      "evidence": [
+        "OutboxEventWorker refactored to backend-agnostic OutboxRepoProtocol across SQLite PlatformRepository and PostgresPlatformRepository (to_timestamp + FOR UPDATE SKIP LOCKED); tested locally via real SQLite + FakePostgresRepo"
+      ],
       "limitations": [],
       "commit": ""
     },
@@ -3279,10 +3298,11 @@
         "Non-root, probes, rolling maxUnavailable=0, resource limits, HPA 2..6 authored"
       ],
       "evidence": [
-        "F02/F04/F05 fixed Dockerfile (platform extra + migrations), docker-compose.prod.yml & k8s/api-deployment.yaml (v2 platform_api factory, /ready DB probe, fail-closed prod env, K8s allowPrivilegeEscalation=false + drop ALL); added 5-service live Compose smoke + API restart persistence to service-integration.yml; test_f01_f05_prod_contracts.py PASS"
+        "5-service prod Compose boot PASSED in remote CI 50803014419 on 66a3065",
+        "Hardened K8s manifests (Z03): readOnlyRootFilesystem=true + /tmp emptyDir, network-policy.yaml, pdb.yaml, non-root 10001, drop ALL, /ready, HPA 2..6 (z03_k8s_static_audit.json)"
       ],
       "limitations": [
-        "Local Docker daemon stopped and no local kind/k3d/minikube cluster; remote execution of the updated 5-service Compose smoke deferred pending push authorization"
+        "Live Kubernetes runtime NOT executed (no kind/k3d/minikube/helm; Docker daemon stopped locally); no Ingress TLS / Postgres StatefulSet in infra/k8s/"
       ],
       "commit": "555d070"
     },
@@ -3329,10 +3349,11 @@
         "Platform integration tests PASS, Bandit=0, SBOM=141, Prometheus live"
       ],
       "evidence": [
-        "Remote GitHub Actions Live Service Integration CI run 50759997117 (555d070) PASS: live TimescaleDB migrations/isolation/API v2, pg_dump/pg_restore round-trip, Mosquitto auth/ACL/anon-reject, prod Compose config validation"
+        "Remote Live Services CI run 50803014419 on 66a3065 PASS (9/9 steps): TimescaleDB migrations/isolation/API v2, pg_dump/pg_restore round-trip, Mosquitto auth/ACL/anon-reject, full 5-service prod Compose boot + API restart persistence",
+        "Z02 bounded gap audit (test_z02_prod_gap_audit.py): 401/403/RBAC/cross-tenant/idempotency/alert-ack/outbox-DLQ/503-readiness/token-revocation verified locally"
       ],
       "limitations": [
-        "Full 5-service prod Compose / Kubernetes cluster boot (C138) & authorized cloud staging (C139) pending"
+        "Kubernetes live runtime (C138), authorized cloud staging (C139), and Z02 gaps (OutboxEventWorker PG support, persistent governance table, broker->DB Compose bridge) remain open"
       ],
       "commit": "555d070"
     },
@@ -3549,10 +3570,278 @@
         "150-ticket register validated; G1-G15 emitted with explicit 5-layer qualification separation"
       ],
       "evidence": [
-        "F01-F25 qualification run qual_20261221_f01_f25 completed: 134 DONE / 15 PARTIAL / 1 BLOCKED (C87); F11/F15 independent recomputation PASS; F16 900.406s soak preflight PASS; verified remote CI 50760641046 & 50760641070 on 67fb4bf"
+        "Z01-Z20 completed under artifacts/qualification/qual_20261222_z01_z20/: C01-C150 = 136 DONE / 13 PARTIAL / 1 BLOCKED (C01-C100 = 96/3/1, C101-C150 = 40/10); Standard CI 50803014697 & Live Services CI 50803014419 PASS on 66a3065",
+        "Z12 independent recomputation verified Paderborn 31/31 (C111 DONE), official NASA IMS (C114 DONE), PHM2012 audit (C113 DONE), historical checksums (v030 8/8, f01_f25 5/5), and Z13 180s fault-injected soak (5/5 SLOs PASS, steady p99=8.430 ms)"
       ],
       "limitations": [
-        "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108), full 5-service Compose/k8s boot (C138), remaining bearing corpora (C111 22/31, C112, C114), multi-GB foundation weights (C120), and authorized cloud staging (C139) remain open"
+        "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108; 1h attempt interrupted by host restart at ~1,230s), live Kubernetes runtime (C138), Z02 backend gaps (OutboxEventWorker SQLite-only, in-memory governance), XJTU-SY (C112), external foundation weights (C120), pip-audit pillow 13.0.0 CVE-2026-137940 (no upstream PyPI fix yet), and authorized cloud staging (C139) remain open"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C151",
+      "title": "Unified inference architecture: shared DiagnosticService across v1 & v2, fail-closed 503",
+      "stage": "XVI",
+      "dependencies": [
+        "C18",
+        "C45",
+        "C134"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/diagnostic_service.py",
+        "src/machinasense/serving/api.py",
+        "src/machinasense/serving/entrypoint.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "v1 (/v1/diagnose, /v1/models) and v2 (/v2/diagnose, /v2/models, /v2/diagnostics) share identical DiagnosticService loading cnn1d_uci447@1.1.0"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py::test_c151_missing_model_fails_explicitly PASS; real bundle SHA-256 verified"
+      ],
+      "limitations": [
+        "ModelGovernanceWorkflow remains in-memory across restarts (documented in V04_KNOWN_LIMITATIONS.md)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C152",
+      "title": "Industrial telemetry-to-inference pipeline: buffering, window assembly, persistence, alerts",
+      "stage": "XVI",
+      "dependencies": [
+        "C151",
+        "C106"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/pipeline.py",
+        "migrations/postgres/003_diagnostics.sql",
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py"
+      ],
+      "checks": [
+        "TelemetryInferencePipeline enforces per-(tenant,asset) causal buffering, refuses unsupported asset types & incomplete windows, persists diagnostics, updates asset status, creates advisory alerts"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py PASS (recorded replay, unsupported turbofan 400, insufficient window INSUFFICIENT_WINDOW, all_missing UNKNOWN)"
+      ],
+      "limitations": [
+        "PostgreSQL 003_diagnostics.sql migration awaiting next authorized live PG CI push"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C153",
+      "title": "Backend-connected fleet overview replacing static INITIAL_ASSETS in connected mode",
+      "stage": "XVI",
+      "dependencies": [
+        "C152",
+        "C159"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx",
+        "frontend/src/api/client.ts"
+      ],
+      "checks": [
+        "Fetches real /v2/fleet/overview with search, status filter, sort, freshness, open alerts, provenance, loading/empty/error states"
+      ],
+      "evidence": [
+        "tsc --noEmit && vite build PASS (index-CiDJ_gwe.js 97.82 kB)"
+      ],
+      "limitations": [
+        "Offline Example mode remains explicitly opt-in when disconnected"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C154",
+      "title": "Functional sensor explorer connected to real backend telemetry with playback & export",
+      "stage": "XVI",
+      "dependencies": [
+        "C152",
+        "C153"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Replaced Math.sin waveforms with /v2/telemetry/{asset_id}, connectNulls=false gaps, channel toggles, Play/Pause scrubber, provenance-tagged CSV/JSON export"
+      ],
+      "evidence": [
+        "tsc --noEmit && vite build PASS"
+      ],
+      "limitations": [
+        "High-rate 100 Hz channels downsampled to <= 30 preview pts per channel for UI telemetry display"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C155",
+      "title": "Dynamic asset diagnostics powered by real persisted model outputs & uncertainty",
+      "stage": "XVI",
+      "dependencies": [
+        "C151",
+        "C152",
+        "C153"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Displays live component predictions, max confidence, normalized entropy uncertainty, valid fraction, abstention reasons, digest & Replay/Drop6/All-Missing triggers"
+      ],
+      "evidence": [
+        "tsc --noEmit && vite build PASS; API verified in test_c160_golden_path.py"
+      ],
+      "limitations": [
+        "Hydraulic cycle-end diagnosis is strictly contemporaneous (NOT early warning)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C156",
+      "title": "Real prognostics/RUL visualization + ProspectiveEarlyWarningMonitor bug fix & recompute",
+      "stage": "XVI",
+      "dependencies": [
+        "C119",
+        "C113"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/prognostics/early_warning.py",
+        "scripts/recompute_c156_early_warning.py",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Fixed line-85 bug counting any early false alarm (RUL>0) as detection + added monotonic RUL check; recomputed FD001-FD004; exposed /v2/prognostics/trajectories"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py::test_c156_early_warning_ignores_early_false_alarms_and_checks_monotonicity PASS; c156_early_warning_recompute.json (FD001-4 det=1.0, lead 34.0-45.0, FA 0.0028-0.0118)"
+      ],
+      "limitations": [
+        "C-MAPSS remains simulated trajectory data; PHM2012 remains real lab-rig data (never pooled)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C157",
+      "title": "Evidence-driven fault investigation with real per-sensor occlusion attribution",
+      "stage": "XVI",
+      "dependencies": [
+        "C151",
+        "C155"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/diagnostic_service.py",
+        "src/machinasense/serving/platform_api.py",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Computed real per-channel mask occlusion L1 sensitivity (causal_claim=false) persisted in diagnostics & served via /v2/diagnostics/{id}/attribution"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py PASS (17 sensors returned, causal_claim=False)"
+      ],
+      "limitations": [
+        "Perturbation sensitivity only \u2014 NOT proven physical causality"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C158",
+      "title": "Persistent alert management with Ack/Assign/Resolve/Dismiss, audit log & UI rollback",
+      "stage": "XVI",
+      "dependencies": [
+        "C131",
+        "C152"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "migrations/postgres/003_diagnostics.sql",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Added alert_audit_log table, GET /v2/alerts/{id}/history, actor/role tracking on PATCH, RBAC-gated buttons & optimistic rollback on error"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py PASS (OPEN->ACKNOWLEDGED persisted across full app/DB restart)"
+      ],
+      "limitations": [
+        "PostgreSQL 003_diagnostics.sql live execution awaits next authorized CI push"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C159",
+      "title": "Authentication, server-side logout revocation, expiry & 4 explicit operating modes",
+      "stage": "XVI",
+      "dependencies": [
+        "C135",
+        "C153"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx",
+        "frontend/src/api/client.ts"
+      ],
+      "checks": [
+        "JWT stored in sessionStorage for refresh survival, POST /v2/auth/logout revocation, expiry watcher, explicit CONNECTED_LIVE/RECORDED_REPLAY/SIMULATED_DEMO/OFFLINE_EXAMPLE modes, zero silent fallback"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py PASS (revoked JWT returns HTTP 401); tsc/build PASS"
+      ],
+      "limitations": [
+        "In-memory JWT revocation list resets on process restart (use Redis/DB table for multi-replica prod)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C160",
+      "title": "Integrated 15-step golden-path qualification, G16 & placement documentation",
+      "stage": "XVI",
+      "dependencies": [
+        "C151",
+        "C152",
+        "C153",
+        "C154",
+        "C155",
+        "C156",
+        "C157",
+        "C158",
+        "C159"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "tests/integration/test_c160_golden_path.py",
+        "artifacts/gates/G16.json",
+        "artifacts/gates/G16.md",
+        "docs/V04_INTEGRATION_REPORT.md"
+      ],
+      "checks": [
+        "15-step golden path verified end-to-end incl. real inference, restart persistence, alert audit history, all_missing UNKNOWN, cross-tenant 403/404, logout 401, actuation_enabled=false"
+      ],
+      "evidence": [
+        "test_c160_golden_path.py 3/3 PASS; Ruff 0 errors; mypy 87/87 clean; frontend build PASS"
+      ],
+      "limitations": [
+        "Full browser click-through with live backend & live Postgres 003 migration CI await running stack / push authorization"
       ],
       "commit": ""
     }

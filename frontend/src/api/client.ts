@@ -1,3 +1,146 @@
+export type OperatingMode = "CONNECTED_LIVE" | "RECORDED_REPLAY" | "SIMULATED_DEMO" | "OFFLINE_EXAMPLE";
+
+export interface AuthUser {
+  user_id: string;
+  tenant_id: string;
+  username: string;
+  role: string;
+}
+
+export interface DiagnosticRecordBody {
+  sample_id: string;
+  work_unit_id: string;
+  dataset_id: string;
+  observed_until: number;
+  model_id: string;
+  model_hash: string;
+  preprocessing_hash: string;
+  calibration_hash: string;
+  policy_version: string;
+  prediction_time: string;
+  component_probabilities: Record<string, Record<string, number>>;
+  predicted_labels: Record<string, string>;
+  uncertainty: Record<string, number>;
+  quality: {
+    all_missing: boolean;
+    mean_valid_fraction: number;
+    n_channels_flagged: number;
+    joint_min_confidence: number;
+    flags: string[];
+    per_channel?: Record<string, { valid_fraction: number; flags?: string[] }>;
+  };
+  abstain: boolean;
+  reason_codes: string[];
+  evidence: { advisory_only?: boolean; not_early_warning?: boolean; synthetic_or_demo?: boolean; occlusion_computed?: boolean };
+  latency_ms: number;
+  record_digest: string;
+  provenance: { acquisition_type: string; auth_mode?: string; tenant_id?: string; asset_id?: string };
+}
+
+export interface DiagnosticEnvelope {
+  diagnostic_id: string;
+  tenant_id: string;
+  asset_id: string;
+  acquisition_type: string;
+  created_at: number;
+  record: DiagnosticRecordBody;
+  attribution: AttributionPayload | null;
+}
+
+export interface AttributionPayload {
+  method: string;
+  model_id: string;
+  model_hash: string;
+  causal_claim: boolean;
+  note: string;
+  sensors: Array<{ sensor: string; raw_delta_l1: number; normalized_weight: number; present: boolean }>;
+}
+
+export interface FleetAssetItem extends AssetItem {
+  open_alerts: number;
+  latest_diagnostic: DiagnosticEnvelope | null;
+  last_telemetry_time_s: number | null;
+  freshness_s: number | null;
+  acquisition_type: string;
+}
+
+export interface AlertHistoryEntry {
+  audit_id: string;
+  alert_id: string;
+  actor_id: string;
+  actor_role: string;
+  prev_state: string | null;
+  new_state: string;
+  assignee: string | null;
+  review_note: string;
+  created_at: number;
+}
+
+export interface ModelMeta {
+  model_id: string;
+  model_hash: string;
+  preprocessing_hash: string;
+  calibration_version: string;
+  policy_version: string;
+  acquisition_type: string;
+  supported_asset_types: string[];
+  verified: boolean;
+}
+
+export interface PrognosticsPayload {
+  note: string;
+  phm2012_full: {
+    acquisition_type: string;
+    metrics: Record<string, { mae_s: number; rmse_s: number; median_abs_err_s: number; phm2012_asymmetric_score: number }> | null;
+    per_bearing_rf: Array<{ bearing: string; elapsed_s: number; actual_rul_s: number; pred_rul_s: number; error_s: number; a_i: number }> | null;
+    early_warning: { detection_rate: number; median_lead_time_s: number; false_alert_rate_per_early_snapshot: number } | null;
+  };
+  cmapss_simulated: {
+    acquisition_type: string;
+    c156_corrected_early_warning: {
+      bug_fixed: string;
+      subsets: Record<string, {
+        historical_pre_fix: { detection_rate: number; lead_time_median_cycles: number | null; false_alert_rate_per_healthy_cycle: number } | null;
+        corrected_post_fix: { detection_rate: number; lead_time_median_cycles: number | null; false_alert_rate_per_healthy_cycle: number };
+        sample_engine_trajectory: {
+          engine_id: string;
+          acquisition_type: string;
+          warning_horizon_cycles: number;
+          threshold: number;
+          cycles: Array<{ cycle: number; causal_hazard_prob: number; retrospective_true_rul: number }>;
+        } | null;
+      }>;
+    } | null;
+  };
+}
+
+export interface ApiResult<T> {
+  ok: boolean;
+  status: number;
+  data: T | null;
+  error: string | null;
+}
+
+export async function apiRequest<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
+  try {
+    const resp = await fetch(url, init);
+    const raw = await resp.text();
+    let parsed: unknown = null;
+    try {
+      parsed = raw ? JSON.parse(raw) : null;
+    } catch {
+      parsed = null;
+    }
+    if (!resp.ok) {
+      const detail = parsed && typeof parsed === "object" && "detail" in parsed ? String((parsed as { detail: unknown }).detail) : `HTTP ${resp.status}`;
+      return { ok: false, status: resp.status, data: null, error: detail };
+    }
+    return { ok: true, status: resp.status, data: parsed as T, error: null };
+  } catch (err) {
+    return { ok: false, status: 0, data: null, error: err instanceof Error ? err.message : "Network error" };
+  }
+}
+
 export interface AssetItem {
   tenant_id: string;
   asset_id: string;
@@ -65,11 +208,11 @@ export const OFFLINE_PHM2012_FULL = [
 ];
 
 export const OFFLINE_PADERBORN_9B = [
-  { model: "logistic_regression", vib_f1: 0.3839, cur_f1: 0.3247, multi_f1: 0.5321, ece: 0.167, note: "Multimodal +0.1482 vs vib-only" },
-  { model: "xgboost", vib_f1: 0.2897, cur_f1: 0.2628, multi_f1: 0.5152, ece: 0.1969, note: "Multimodal +0.2255 vs vib-only" },
-  { model: "hist_gbr", vib_f1: 0.2136, cur_f1: 0.191, multi_f1: 0.5152, ece: 0.3163, note: "Multimodal +0.3016 vs vib-only" },
-  { model: "random_forest", vib_f1: 0.3363, cur_f1: 0.1457, multi_f1: 0.394, ece: 0.0538, note: "Lowest ECE on unseen bearings" },
-  { model: "compact_mlp", vib_f1: 0.3249, cur_f1: 0.4039, multi_f1: 0.3937, ece: 0.2126, note: "Trails LR & boosted trees" },
+  { model: "logistic_regression", vib_f1: 0.5594, cur_f1: 0.3891, multi_f1: 0.6243, ece: 0.1246, note: "Untouched 8 real bearings (5/8=100%, 3/8 near 0%)" },
+  { model: "compact_mlp", vib_f1: 0.4193, cur_f1: 0.4063, multi_f1: 0.5218, ece: 0.1687, note: "Top neural on Study A (Study B art→real 0.5737)" },
+  { model: "random_forest", vib_f1: 0.4754, cur_f1: 0.4299, multi_f1: 0.3926, ece: 0.1691, note: "Study B vib-only reached 0.5944" },
+  { model: "hist_gbr", vib_f1: 0.4838, cur_f1: 0.4375, multi_f1: 0.3778, ece: 0.2881, note: "Trails LR on unseen real bearings" },
+  { model: "xgboost", vib_f1: 0.4639, cur_f1: 0.4644, multi_f1: 0.3755, ece: 0.1151, note: "Lowest ECE on Study A" },
 ];
 
 export const OFFLINE_CWRU_DG = [
@@ -176,9 +319,9 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
 ];
 
 export const QUALIFICATION_FACTS = [
-  { value: "134/150", label: "Tickets verified DONE (15 PARTIAL · 1 BLOCKED)" },
-  { value: "56/56", label: "Offline pytest suite passing (86 mypy files)" },
-  { value: "900.4s", label: "Uninterrupted soak preflight · 67,346 events" },
+  { value: "136/150", label: "Tickets verified DONE (13 PARTIAL · 1 BLOCKED)" },
+  { value: "59/59", label: "Offline pytest suite passing (86 mypy files)" },
+  { value: "900.4s", label: "15-min soak + 180s Z13 fault soak (steady p99 8.4ms)" },
   { value: "0", label: "Medium/High Bandit findings · SBOM 141 pkgs" },
 ];
 

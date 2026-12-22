@@ -1,0 +1,293 @@
+{
+  "note": "Secondary sensitivity analysis (separate from primary leave-one-run-out p99.5 run in z08_ims_report.json); never used to overwrite primary results.",
+  "thresholds": {
+    "1.5x": {
+      "failed_detected": "4/4",
+      "early_fa_rate": 0.0,
+      "per_run": {
+        "1st_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": 2154,
+            "lead_h": 0.2,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 2121,
+            "lead_h": 5.7,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": true,
+            "alarm_idx": 1674,
+            "lead_h": 80.2,
+            "early_fa": 0
+          }
+        ],
+        "2nd_test": [
+          {
+            "b": 1,
+            "fail": true,
+            "alarm_idx": 703,
+            "lead_h": 46.7,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": 962,
+            "lead_h": 3.5,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": false,
+            "alarm_idx": 963,
+            "lead_h": 3.3,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": 937,
+            "lead_h": 7.7,
+            "early_fa": 0
+          }
+        ],
+        "3rd_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": 6280,
+            "lead_h": 7.2,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": 6268,
+            "lead_h": 9.2,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 6163,
+            "lead_h": 26.7,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": 6164,
+            "lead_h": 26.5,
+            "early_fa": 0
+          }
+        ]
+      }
+    },
+    "2.0x": {
+      "failed_detected": "3/4",
+      "early_fa_rate": 0.0,
+      "per_run": {
+        "1st_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 2138,
+            "lead_h": 2.8,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": true,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          }
+        ],
+        "2nd_test": [
+          {
+            "b": 1,
+            "fail": true,
+            "alarm_idx": 704,
+            "lead_h": 46.5,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": 971,
+            "lead_h": 2.0,
+            "early_fa": 0
+          }
+        ],
+        "3rd_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": 6309,
+            "lead_h": 2.3,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 6177,
+            "lead_h": 24.3,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": 6239,
+            "lead_h": 14.0,
+            "early_fa": 0
+          }
+        ]
+      }
+    },
+    "3.0x": {
+      "failed_detected": "3/4",
+      "early_fa_rate": 0.0,
+      "per_run": {
+        "1st_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 2154,
+            "lead_h": 0.2,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": true,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          }
+        ],
+        "2nd_test": [
+          {
+            "b": 1,
+            "fail": true,
+            "alarm_idx": 966,
+            "lead_h": 2.8,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          }
+        ],
+        "3rd_test": [
+          {
+            "b": 1,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 2,
+            "fail": false,
+            "alarm_idx": null,
+            "lead_h": null,
+            "early_fa": 0
+          },
+          {
+            "b": 3,
+            "fail": true,
+            "alarm_idx": 6255,
+            "lead_h": 11.3,
+            "early_fa": 0
+          },
+          {
+            "b": 4,
+            "fail": false,
+            "alarm_idx": 6303,
+            "lead_h": 3.3,
+            "early_fa": 0
+          }
+        ]
+      }
+    }
+  }
+}

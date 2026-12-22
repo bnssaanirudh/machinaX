@@ -1,0 +1,31 @@
+{
+  "ticket": "Z10_C120_chronos_t5_tiny_probe",
+  "model_id": "amazon/chronos-t5-tiny",
+  "revision": "66d386d445a0bec4ac959388767900d8157f72f7",
+  "license": "apache-2.0",
+  "dataset": "paderborn_31_study_a_untouched_8_real_bearings",
+  "modality": "vibration_channel_0_center_512_at_4kHz",
+  "embed_dim": 256,
+  "load_time_s": 15.72,
+  "embed_time_s": 44.13,
+  "val_macro_f1": 0.3767,
+  "test_macro_f1": 0.464,
+  "test_balanced_acc": 0.4701,
+  "per_bearing_acc": {
+    "K003": 0.7875,
+    "K005": 0.35,
+    "K006": 0.95,
+    "KA22": 0.35,
+    "KA30": 0.4125,
+    "KI17": 0.475,
+    "KI18": 0.1625,
+    "KI21": 0.3625
+  },
+  "comparators_same_split": {
+    "majority": 0.1818,
+    "spectral_vib_only_lr": 0.5594,
+    "spectral_multimodal_lr": 0.6243,
+    "waveform_fusion_concat_3seed": 0.4284
+  },
+  "isolated_env_note": "Executed via uv run --with chronos-forecasting (note: without --no-project, uv re-synced 5 packages in .venv against pyproject.toml; requirements.lock untouched)."
+}

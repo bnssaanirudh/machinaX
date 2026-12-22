@@ -19,7 +19,7 @@
 ## 3. Secrets, Network Isolation & Rollback
 - **Required secrets (inject via secret manager / runtime env — never commit):** `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MACHINASENSE_JWT_SECRET` (`>=32` random bytes), `GRAFANA_ADMIN_PASSWORD`, `MOSQUITTO_PASSWORDS_FILE`.
 - **Fail-closed defaults:** `MACHINASENSE_ENV=production` refuses missing DSN, refuses `<32`-char JWT secret, and sets `MACHINASENSE_SEED_DEMO=0`.
-- **Backup/Restore:** `PostgresPlatformRepository.pg_dump_command()` + `pg_restore_command(..., clean=False)` wrapped in `timescaledb_pre_restore()` / `timescaledb_post_restore()` (verified live in CI `50760641070`).
+- **Backup/Restore:** `PostgresPlatformRepository.pg_dump_command()` + `pg_restore_command(..., clean=False)` wrapped in `timescaledb_pre_restore()` / `timescaledb_post_restore()` (verified live in CI `50803014419` / `50760641070`).
 - **Rollback & Teardown:** `docker compose -f infra/docker-compose.prod.yml down -v` (or `kubectl rollout undo deployment/machinasense-api` on Kubernetes) + delete ephemeral VM/volume/DNS records.
 
 ## 4. Explicit Owner Approval Checklist (Required Before `F23`)

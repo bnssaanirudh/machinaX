@@ -1,0 +1,51 @@
+{
+  "package": "Z02",
+  "tickets": ["C138", "C140"],
+  "verified_remote_ci_run": "50803014419",
+  "verified_remote_sha": "66a3065842bb938b503500f06627bcd8f969d849",
+  "compose_step9_verified": [
+    "docker compose -f infra/docker-compose.prod.yml config --quiet",
+    "docker compose -f infra/docker-compose.prod.yml up -d --build --wait --wait-timeout 180 (5 services: postgres, api v2, mosquitto, prometheus, grafana)",
+    "GET /ready -> status=ready, backend_kind=postgres",
+    "GET /health -> version=0.3.0-rc1, actuation_enabled=false",
+    "POST /v2/auth/login (demo_org/demo_admin)",
+    "POST /v2/telemetry (hyd_rig_01 PS1 seq=777001 value=161.25)",
+    "GET /metrics contains machinasense_v2_requests_total",
+    "GET grafana:3000/api/health -> database=ok (with retry loop)",
+    "GET prometheus:9090/api/v1/targets -> activeTarget health=up",
+    "docker compose restart api + GET /v2/telemetry/hyd_rig_01?sensor_id=PS1&limit=100 -> persisted seq=777001"
+  ],
+  "step9_coverage_gaps_identified": [
+    {
+      "gap": "No live mosquitto -> ReadOnlyMQTTSubscriber -> PostgresPlatformRepository bridge running inside docker-compose.prod.yml",
+      "severity": "medium",
+      "remediation": "Add optional read-only gateway worker service or CI bridge assertion before claiming end-to-end broker-to-DB Compose pipeline"
+    },
+    {
+      "gap": "ModelGovernanceWorkflow is stored in-memory inside create_platform_app() (resets on API container restart; empty when MACHINASENSE_SEED_DEMO=0)",
+      "severity": "medium",
+      "remediation": "Persist model governance records/approvals in SQLite/PostgreSQL repository table in future production hardening"
+    },
+    {
+      "gap": "v2 platform_api factory does not mount /v1/diagnose or /v1/models (model inference API runs separately in entrypoint:app); /v2/research/summary is the only artifact endpoint",
+      "severity": "medium",
+      "remediation": "Mount read-only inference router or put both services behind reverse proxy in production topology"
+    },
+    {
+      "gap": "infra/docker-compose.prod.yml has no frontend/nginx container; Grafana check only tests /api/health (not provisioned dashboard JSON query)",
+      "severity": "low",
+      "remediation": "Add static frontend/reverse-proxy container and dashboard provisioning file in staging profile"
+    },
+    {
+      "gap": "OutboxEventWorker (src/machinasense/serving/event_worker.py) SQLite-only coupling",
+      "severity": "resolved_locally_pending_pg_ci",
+      "remediation": "FIXED via OutboxRepoProtocol methods (claim_outbox_pending/mark_outbox_*/outbox_counts) on BOTH PlatformRepository (SQLite) and PostgresPlatformRepository (to_timestamp + FOR UPDATE SKIP LOCKED); unit-tested locally via FakePostgresRepo + real SQLite, live PG execution scheduled for next authorized CI push"
+    },
+    {
+      "gap": "Outbox DLQ, cross-tenant 403, negative 401, and token revocation are verified locally in test_z02_prod_gap_audit.py and partly in CI step 6, NOT yet inside step-9 Compose container",
+      "severity": "low",
+      "remediation": "Add assertions to CI step 9 on next authorized push"
+    }
+  ],
+  "local_test_file": "tests/integration/test_z02_prod_gap_audit.py"
+}

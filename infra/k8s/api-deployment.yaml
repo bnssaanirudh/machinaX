@@ -29,8 +29,12 @@ spec:
           command: ["uvicorn", "machinasense.serving.platform_api:create_platform_app_from_env", "--factory", "--host", "0.0.0.0", "--port", "8000"]
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           ports:
             - containerPort: 8000
           env:
@@ -67,6 +71,9 @@ spec:
               port: 8000
             initialDelaySeconds: 20
             periodSeconds: 20
+      volumes:
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

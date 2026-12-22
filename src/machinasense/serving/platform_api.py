@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, ConfigDict, Field
 
+from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNELS
 from machinasense.digital_twin.asset_twin import DigitalTwinAsset, build_hydraulic_rig_twin
 from machinasense.digital_twin.fleet_simulator import (
     FleetSimConfig,
@@ -24,6 +25,16 @@ from machinasense.governance.lifecycle import ModelGovernanceWorkflow
 from machinasense.integrations.cmms import build_cmms_advisory_export
 from machinasense.schemas_v2 import TelemetryEnvelopeV2
 from machinasense.serving.auth import ROLE_RANK, AuthClaims, JWTAuthService, verify_password
+from machinasense.serving.diagnostic_service import (
+    DiagnosticInputError,
+    DiagnosticService,
+    ModelUnavailableError,
+    UnknownModelError,
+)
+from machinasense.serving.pipeline import (
+    TelemetryInferencePipeline,
+    load_recorded_hydraulic_cycle,
+)
 from machinasense.storage.repository import PlatformRepository
 
 REQ_COUNTER = Counter("machinasense_v2_requests_total", "Total v2 API requests", ["endpoint", "status"])
@@ -116,6 +127,34 @@ class SimFleetRequest(BaseModel):
     seed: int = 42
 
 
+class V2DiagnoseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_id: str = Field(min_length=1, max_length=128)
+    sample_id: str = Field(min_length=1, max_length=128)
+    observed_until: float = Field(ge=0.0)
+    channels: dict[str, list[float | None]]
+    masks: dict[str, list[bool]] | None = None
+    model_id: str | None = None
+    dataset_id: str = "uci_hydraulic_447"
+    acquisition_type: str = "real_lab_rig"
+    synthetic_or_demo: bool = False
+    compute_attribution: bool = True
+
+
+class TelemetryBatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    envelopes: list[TelemetryEnvelopeV2] = Field(min_length=1, max_length=5000)
+    run_inference: bool = False
+    sample_id: str | None = None
+
+
+class ReplayRecordedRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cycle_index: int | None = Field(default=0, ge=0, le=500)
+    corrupt_mode: Literal["all_missing", "drop_6ch", "flatline"] | None = None
+    persist_telemetry: bool = True
+
+
 def _read_json_if_exists(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
@@ -126,9 +165,13 @@ def build_platform_router(
     auth: JWTAuthService,
     governance: ModelGovernanceWorkflow,
     twins: dict[tuple[str, str], DigitalTwinAsset],
+    diagnostic_service: DiagnosticService | None = None,
+    pipeline: TelemetryInferencePipeline | None = None,
     allow_demo_public_read: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix="/v2", tags=["platform-v2"])
+    diag_svc = diagnostic_service or DiagnosticService.from_default_registry(allow_unverified_empty=True)
+    pipe = pipeline or TelemetryInferencePipeline(diagnostic_service=diag_svc, repo=repo)
 
     def _require(authorization: str | None, min_role: str) -> AuthClaims:
         if not authorization or not authorization.startswith("Bearer "):
@@ -261,10 +304,215 @@ def build_platform_router(
     @router.patch("/alerts/{alert_id}")
     def update_alert(alert_id: str, req: UpdateAlertRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
-        updated = repo.update_alert(claims.tenant_id, alert_id, state=req.state, assignee=req.assignee, review_note=req.review_note)
+        updated = repo.update_alert(
+            claims.tenant_id,
+            alert_id,
+            state=req.state,
+            assignee=req.assignee,
+            review_note=req.review_note,
+            actor_id=claims.user_id,
+            actor_role=claims.role,
+        )
         if updated is None:
             raise HTTPException(status_code=404, detail="Alert not found in tenant scope")
         return updated
+
+    @router.get("/alerts/{alert_id}/history")
+    def alert_history(alert_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        return {"alert_id": alert_id, "history": repo.list_alert_history(claims.tenant_id, alert_id)}
+
+    @router.get("/models")
+    def list_v2_models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        _require(authorization, "viewer")
+        return {"models": diag_svc.list_models(), "advisory_only": True, "actuation_enabled": False}
+
+    @router.get("/fleet/overview")
+    def fleet_overview(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        assets = repo.list_assets(claims.tenant_id)
+        all_alerts = repo.list_alerts(claims.tenant_id)
+        now_s = time.time()
+        items = []
+        for a in assets:
+            aid = str(a["asset_id"])
+            diags = repo.list_diagnostics(claims.tenant_id, asset_id=aid, limit=1)
+            latest_diag = diags[0] if diags else None
+            pts = repo.query_telemetry(claims.tenant_id, aid, limit=1)
+            last_pt = pts[0] if pts else None
+            open_cnt = sum(1 for al in all_alerts if str(al["asset_id"]) == aid and str(al["state"]) == "OPEN")
+            fresh_s = round(max(0.0, now_s - float(last_pt["device_time_s"])), 1) if last_pt else None
+            items.append({
+                **a,
+                "open_alerts": open_cnt,
+                "latest_diagnostic": latest_diag,
+                "last_telemetry_time_s": float(last_pt["device_time_s"]) if last_pt else None,
+                "freshness_s": fresh_s,
+                "acquisition_type": (
+                    latest_diag["acquisition_type"] if latest_diag
+                    else (str(last_pt["acquisition_type"]) if last_pt else "no_data")
+                ),
+            })
+        return {"tenant_id": claims.tenant_id, "assets": items, "advisory_only": True, "actuation_enabled": False}
+
+    @router.post("/diagnose")
+    def v2_diagnose(req: V2DiagnoseRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        try:
+            res = pipe.diagnose_and_persist(
+                tenant_id=claims.tenant_id,
+                asset_id=req.asset_id,
+                sample_id=req.sample_id,
+                observed_until=req.observed_until,
+                channels=req.channels,
+                masks=req.masks,
+                dataset_id=req.dataset_id,
+                acquisition_type=req.acquisition_type,
+                synthetic_or_demo=req.synthetic_or_demo,
+                auth_mode="jwt_hs256",
+                model_id=req.model_id,
+                compute_attribution=req.compute_attribution,
+                actor_id=claims.user_id,
+            )
+            REQ_COUNTER.labels("/v2/diagnose", "200").inc()
+            return res
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except UnknownModelError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except DiagnosticInputError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @router.get("/diagnostics")
+    def list_v2_diagnostics(
+        asset_id: str | None = Query(default=None),
+        limit: int = Query(default=30, ge=1, le=200),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        return {"tenant_id": claims.tenant_id, "diagnostics": repo.list_diagnostics(claims.tenant_id, asset_id=asset_id, limit=limit)}
+
+    @router.get("/diagnostics/{diagnostic_id}")
+    def get_v2_diagnostic(diagnostic_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        d = repo.get_diagnostic(claims.tenant_id, diagnostic_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Diagnostic record not found in tenant scope")
+        return d
+
+    @router.get("/diagnostics/{diagnostic_id}/attribution")
+    def get_v2_attribution(diagnostic_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        d = repo.get_diagnostic(claims.tenant_id, diagnostic_id)
+        if d is None:
+            raise HTTPException(status_code=404, detail="Diagnostic record not found in tenant scope")
+        if d.get("attribution") is None:
+            raise HTTPException(status_code=404, detail="Attribution was not computed for this diagnostic record")
+        return {"diagnostic_id": diagnostic_id, "attribution": d["attribution"]}
+
+    @router.post("/telemetry/batch")
+    def ingest_telemetry_batch(req: TelemetryBatchRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        inserted = dups = 0
+        last_asset = ""
+        for env in req.envelopes:
+            _assert_tenant(claims, env.tenant_id)
+            out = pipe.ingest_envelope(env)
+            if out["duplicate"]:
+                dups += 1
+            else:
+                inserted += 1
+            last_asset = env.asset_id
+        diag_out = None
+        if req.run_inference and last_asset:
+            sid = req.sample_id or f"batch_{int(time.time() * 1000)}"
+            try:
+                diag_out = pipe.run_buffered_cycle(
+                    tenant_id=claims.tenant_id, asset_id=last_asset, sample_id=sid, auth_mode="jwt_hs256"
+                )
+            except ModelUnavailableError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {"inserted": inserted, "duplicates": dups, "pipeline": diag_out}
+
+    @router.post("/assets/{asset_id}/replay-recorded")
+    def replay_recorded_cycle(asset_id: str, req: ReplayRecordedRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        asset = repo.get_asset(claims.tenant_id, asset_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        if asset["asset_type"] != "hydraulic_test_rig":
+            raise HTTPException(status_code=400, detail=f"Recorded hydraulic replay unsupported for asset_type='{asset['asset_type']}'")
+        bundle = load_recorded_hydraulic_cycle(cycle_index=req.cycle_index, corrupt_mode=req.corrupt_mode)
+        base_t = time.time() - 60.0
+        n_persisted = 0
+        if req.persist_telemetry:
+            # Persist 60s window for primary UI channels so Sensor Explorer displays real recorded data
+            seq_base = int(time.time() * 1000) % 1_000_000_000
+            for ch in ("PS1", "TS1", "VS1", "FS1", "EPS1", "CE"):
+                vals = bundle["channels"][ch]
+                step = max(1, len(vals) // 30)
+                sampled = vals[::step][:30]
+                for i, v in enumerate(sampled):
+                    flags = ("MISSING",) if v is None else (("CORRUPTED_FLATLINE",) if req.corrupt_mode == "flatline" else ())
+                    env = TelemetryEnvelopeV2(
+                        tenant_id=claims.tenant_id,
+                        asset_id=asset_id,
+                        sensor_id=ch,
+                        source_protocol="replay",
+                        acquisition_type="synthetic_fixture" if bundle["synthetic_or_demo"] else "real_lab_rig",
+                        sequence=seq_base + i,
+                        device_time_s=round(base_t + i * 2.0, 3),
+                        ingest_time_s=round(time.time(), 3),
+                        unit=HYDRAULIC_CHANNELS[ch].unit,
+                        value=v,
+                        quality_flags=flags,
+                    )
+                    if repo.insert_telemetry_idempotent(env):
+                        n_persisted += 1
+        sid = f"{bundle['sample_id']}_{int(time.time())}"
+        try:
+            res = pipe.diagnose_and_persist(
+                tenant_id=claims.tenant_id,
+                asset_id=asset_id,
+                sample_id=sid,
+                observed_until=round(base_t + 60.0, 3),
+                channels=bundle["channels"],
+                masks=bundle["masks"],
+                dataset_id=bundle["dataset_id"],
+                acquisition_type=bundle["acquisition_type"],
+                synthetic_or_demo=bool(bundle["synthetic_or_demo"]),
+                auth_mode="jwt_hs256",
+                compute_attribution=True,
+                actor_id=claims.user_id,
+            )
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return {**res, "telemetry_points_persisted": n_persisted, "sample_id": sid, "corrupt_mode": req.corrupt_mode}
+
+    @router.get("/prognostics/trajectories")
+    def prognostics_trajectories(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        _require(authorization, "viewer")
+        phm_full = _read_json_if_exists(Path("artifacts/qualification/qual_20261221_f01_f25/experiment_reports/phm2012_full_report.json"))
+        cmapss = _read_json_if_exists(Path("artifacts/runs/stage4_cmapss/cmapss_summary.json"))
+        cmapss_adv = _read_json_if_exists(Path("artifacts/runs/stage4_cmapss/cmapss_advanced.json"))
+        c156_ew = _read_json_if_exists(Path("artifacts/qualification/qual_20261222_v04/c156_early_warning_recompute.json"))
+        return {
+            "note": "Real evaluated longitudinal trajectories only; hydraulic cycle-end classification is NEVER presented as early warning.",
+            "phm2012_full": {
+                "acquisition_type": "real_lab_rig",
+                "metrics": phm_full.get("metrics_official_11_test_bearings") if phm_full else None,
+                "per_bearing_rf": phm_full.get("per_bearing_predictions", {}).get("random_forest") if phm_full else None,
+                "early_warning": phm_full.get("causal_early_warning") if phm_full else None,
+            },
+            "cmapss_simulated": {
+                "acquisition_type": "simulated_trajectory",
+                "summary": cmapss,
+                "advanced": cmapss_adv,
+                "c156_corrected_early_warning": c156_ew,
+            },
+        }
 
     @router.post("/cmms/export")
     def export_cmms(req: CMMSExportRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -368,7 +616,7 @@ def create_platform_app(
     """
     from machinasense.storage.pg_repository import PostgresPlatformRepository
 
-    app = FastAPI(title="MachinaSense-X Industrial Intelligence Platform", version="0.3.0-rc1")
+    app = FastAPI(title="MachinaSense-X Industrial Intelligence Platform", version="0.4.0-rc1")
     origins = os.environ.get("MACHINASENSE_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
     env_name = environment or os.environ.get("MACHINASENSE_ENV", "local")
@@ -380,6 +628,8 @@ def create_platform_app(
     backend_kind, repo = PostgresPlatformRepository.select_backend(environment=env_name, db_path=db_path, dsn=dsn)
     if backend_kind == "postgres":
         repo.apply_migrations()
+    diag_svc = DiagnosticService.from_default_registry(allow_unverified_empty=True)
+    pipe = TelemetryInferencePipeline(diagnostic_service=diag_svc, repo=repo)
     auth = JWTAuthService(secret_key=jwt_secret, oidc_issuer_url=os.environ.get("MACHINASENSE_OIDC_ISSUER"))
     gov = ModelGovernanceWorkflow()
     twins: dict[tuple[str, str], DigitalTwinAsset] = {}
@@ -410,14 +660,27 @@ def create_platform_app(
     app.state.auth = auth
     app.state.governance = gov
     app.state.twins = twins
-    app.include_router(build_platform_router(repo=repo, auth=auth, governance=gov, twins=twins, allow_demo_public_read=False))
+    app.state.diagnostic_service = diag_svc
+    app.state.pipeline = pipe
+    app.include_router(
+        build_platform_router(
+            repo=repo,
+            auth=auth,
+            governance=gov,
+            twins=twins,
+            diagnostic_service=diag_svc,
+            pipeline=pipe,
+            allow_demo_public_read=False,
+        )
+    )
 
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
-            "version": "0.3.0-rc1",
+            "version": "0.4.0-rc1",
             "backend_kind": backend_kind,
+            "models_loaded": len(diag_svc.registry),
             "advisory_only": True,
             "actuation_enabled": False,
         }

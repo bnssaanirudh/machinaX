@@ -1,0 +1,29 @@
+{
+  "C108": {
+    "evidence": [
+      "60.0s idle preflight (qual_20261221_v030/soak/preflight_60s.json): 5,863 events, 97.72 ev/s, p99=4.621 ms, RSS +7.2 MB, chain OK",
+      "F16 900.406s (15-min) preflight (qual_20261221_f01_f25/soak/preflight_900s.json): 67,346 events, 74.8 ev/s, 0 dropped, p50=1.569 ms, p95=7.003 ms, p99=73.12 ms (concurrent extraction I/O), RSS 39.64->28.93 MB, 67,346/67,346 chain OK",
+      "Z13 clean 180.0s fault-injected preflight (qual_20261222_z01_z20/soak/preflight_180s_z13.json): 16,867 sent = 16,783 accepted + 84 dup + 0 dropped (exact_reconciliation=true), clock_skew=17, out_of_order=17, malformed_rejected=42, tenant_isolation_rejected=42, 93.71 ev/s, steady p50=1.831 / p95=4.280 / p99=8.430 ms, RSS 40.03->48.38 MB, 16,783/16,783 chain OK, ALL 5/5 SLOs PASS"
+    ],
+    "limitations": [
+      "Dedicated 24-hour (86,400s) uninterrupted host soak NOT completed (is_24h_soak=false); 1-hour (3,600s) attempt terminated at ~1,230s by host/session restart (exit 1073807364, preflight_3600s_interrupted_note.json, NOT counted)"
+    ]
+  },
+  "C110": {
+    "evidence": [
+      "Gate G11 reconciled on 66a3065 (CI 50803014419 live Mosquitto + TimescaleDB + 5-service Compose) plus Z13 clean 180.0s fault-injected preflight PASS (steady p99=8.430 ms)"
+    ],
+    "limitations": [
+      "Physical plant PLC (C104), ARM64/Jetson/IPC target hardware (C107), and uninterrupted 24h soak (C108) remain open"
+    ]
+  },
+  "C150": {
+    "evidence": [
+      "Z01-Z20 completed under artifacts/qualification/qual_20261222_z01_z20/: C01-C150 = 136 DONE / 13 PARTIAL / 1 BLOCKED (C01-C100 = 96/3/1, C101-C150 = 40/10); Standard CI 50803014697 & Live Services CI 50803014419 PASS on 66a3065",
+      "Z12 independent recomputation verified Paderborn 31/31 (C111 DONE), official NASA IMS (C114 DONE), PHM2012 audit (C113 DONE), historical checksums (v030 8/8, f01_f25 5/5), and Z13 180s fault-injected soak (5/5 SLOs PASS, steady p99=8.430 ms)"
+    ],
+    "limitations": [
+      "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108; 1h attempt interrupted by host restart at ~1,230s), live Kubernetes runtime (C138), Z02 backend gaps (OutboxEventWorker SQLite-only, in-memory governance), XJTU-SY (C112), external foundation weights (C120), pip-audit pillow 13.0.0 CVE-2026-137940 (no upstream PyPI fix yet), and authorized cloud staging (C139) remain open"
+    ]
+  }
+}

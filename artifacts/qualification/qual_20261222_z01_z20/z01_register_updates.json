@@ -1,0 +1,56 @@
+{
+  "C82": {
+    "limitations": [
+      "Live eclipse-mosquitto:2.0.20 container (CI 50803014419 / 50760641070) & encrypted X.509 OPC-UA loopback verified; physical plant PLC / mutual-TLS plant broker still not authorized or attached"
+    ]
+  },
+  "C90": {
+    "limitations": [
+      "C82 physical plant PLC/broker authorization and C87 external target edge device remain open (live CI Mosquitto, TimescaleDB & 5-service prod Compose passed in 50803014419 on 66a3065)"
+    ]
+  },
+  "C100": {
+    "checks": [
+      "C01-C100 scope: 96 DONE, 3 PARTIAL (C82, C90, C100), 1 BLOCKED (C87); G1-G8 PASS, G9-G10 PARTIAL",
+      "Remote GitHub Actions CI run 50803014697 & Live Services CI run 50803014419 both PASS on origin/main 66a3065"
+    ],
+    "limitations": [
+      "C36/C42/G4 resolved (official NASA C-MAPSS 13/13 SHA-256) and C103/C131/C132 + 5-service prod Compose boot passed in CI 50803014419 (66a3065); open external items are physical edge/PLC hardware (C87/C82/C104/C107), 24h soak (C108), live Kubernetes runtime (C138), remaining bearing corpora (C111/C112/C114), foundation weights (C120), and authorized cloud staging (C139)"
+    ]
+  },
+  "C113": {
+    "evidence": [
+      "Full IEEE PHM 2012/PRONOSTIA (wkzs111/phm-ieee-2012-data-challenge-dataset, 761.9 MB, SHA-256 9bef982d616f05c03222df829ddc5db9dd168adbbf1acbdee3aa649e5c4370d6, 42,744 extracted files): ALL 6 Learning_set + ALL 11 Test_set/Full_Test_Set bearings",
+      "Z09 independent audit (z09_phm2012_audit.json): zip SHA-256 MATCH, bearing-disjoint PASS, RF 3-seed ensemble mean prediction score=0.1966 (MAE=3610.8s, RMSE=4831.0s; individual seed mean 0.1734+/-0.0265) vs naive median-life MAE=3994.5s / score=0.0214; HGBR 3889.1s / 0.1185; Ridge 5868.0s / 0.1025 (0.1s JSON-rounding diff on naive const mean)",
+      "Causal early warning (Learning_set p99.5=4.283, persistence=3): 10/11 (90.91%) detected (Bearing1_6 missed), median lead 45.0s, FA 26/8652=0.0030/early snapshot (all 26/26 FA from Bearing2_3); Bearing2_7 (n_full=230) noted for minor n_base=11 vs 20 baseline-length lookahead in full-series pass"
+    ]
+  },
+  "C138": {
+    "evidence": [
+      "F02/F04/F05 fixed Dockerfile (platform extra + migrations), docker-compose.prod.yml & k8s/api-deployment.yaml (v2 platform_api factory, /ready DB probe, fail-closed prod env, K8s allowPrivilegeEscalation=false + drop ALL)",
+      "Full 5-service production Docker Compose boot PASSED in remote Live Services CI run 50803014419 on 66a3065 (postgres, api v2, mosquitto, prometheus scrape UP, grafana OK, /ready, /health, login, POST /v2/telemetry, /metrics, API restart + PG persistence via GET /v2/telemetry/hyd_rig_01)",
+      "Z02 gap audit (z02_production_integration_audit.json + test_z02_prod_gap_audit.py) & Z03 static K8s audit (z03_k8s_static_audit.json, kubectl v1.34.1 client)"
+    ],
+    "limitations": [
+      "Kubernetes runtime NOT executed (no kind/k3d/minikube/helm; Docker daemon stopped locally); K8s lacks readOnlyRootFilesystem/NetworkPolicy/PDB/Ingress; Compose step-9 gaps noted in z02_production_integration_audit.json (no broker->DB bridge service, in-memory ModelGovernanceWorkflow, OutboxEventWorker SQLite-only)"
+    ]
+  },
+  "C140": {
+    "evidence": [
+      "Remote Live Services CI run 50803014419 on 66a3065 PASS (9/9 steps): TimescaleDB migrations/isolation/API v2, pg_dump/pg_restore round-trip, Mosquitto auth/ACL/anon-reject, full 5-service prod Compose boot + API restart persistence",
+      "Z02 bounded gap audit (test_z02_prod_gap_audit.py): 401/403/RBAC/cross-tenant/idempotency/alert-ack/outbox-DLQ/503-readiness/token-revocation verified locally"
+    ],
+    "limitations": [
+      "Kubernetes live runtime (C138), authorized cloud staging (C139), and Z02 gaps (OutboxEventWorker PG support, persistent governance table, broker->DB Compose bridge) remain open"
+    ]
+  },
+  "C150": {
+    "evidence": [
+      "Z01 reconciled against origin/main 66a3065: Standard CI 50803014697 (13/13) & Live Services CI 50803014419 (9/9 incl. 5-service prod Compose boot + restart persistence) PASS; C01-C150 = 134 DONE / 15 PARTIAL / 1 BLOCKED (C01-C100 = 96/3/1)",
+      "Z02/Z03/Z09/Z10 audits completed under artifacts/qualification/qual_20261222_z01_z20/ (caught moirai-1.1-R-small cc-by-nc-4.0 license mismatch & OutboxEventWorker SQLite coupling)"
+    ],
+    "limitations": [
+      "Physical ARM64/Jetson/PLC hardware (C87/C82/C104/C107), 24h soak (C108), live Kubernetes runtime (C138), bearing corpora completion (C111/C112/C114 in progress), foundation weights (C120), and authorized cloud staging (C139) remain open"
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "ticket": "Z08_C114_nasa_ims_official",
+  "dataset_id": "nasa_ims_bearings_official",
+  "source_url": "https://data.nasa.gov/docs/legacy/IMS.zip",
+  "zip_sha256": "6cb42c263b0281c725abf99f4b9fcf49915c949f31dbd2333877dc2e06ce9ec2",
+  "acquisition_type": "real_lab_rig",
+  "license": "NASA Open Data / public domain (cite Qiu et al. 2006 / NASA Ames PCoE)",
+  "evaluation_type": "run_disjoint_prospective_anomaly_and_degradation",
+  "note_rul_scope": "IMS has only 3 run-to-failure sets (4 documented failed bearings); insufficient independent failure trajectories for supervised ML RUL generalization, so we rigorously evaluate leave-one-run-out prospective degradation/anomaly detection instead of overclaiming RUL.",
+  "results": {
+    "n_runs": 3,
+    "n_total_bearings": 12,
+    "n_documented_failures": 4,
+    "failed_detected": 4,
+    "failure_detection_rate": 1.0,
+    "median_lead_hours_approx": 194.25,
+    "median_lead_life_fraction": 0.6328,
+    "early_prefix_fa_rate_per_snapshot": 0.1477,
+    "per_run": {
+      "1st_test": {
+        "n_snapshots": 2156,
+        "first_file": "2003.10.22.12.06.24",
+        "last_file": "2003.11.25.23.39.56",
+        "calibrated_threshold_from_other_runs_p99_5": 1.0309,
+        "persistence_snapshots": 3,
+        "bearings": [
+          {
+            "bearing_idx": 1,
+            "documented_failure": false,
+            "alarm_idx": 87,
+            "lead_snapshots": 2068,
+            "lead_hours_approx": 344.67,
+            "early_prefix_fa_snapshots": 291,
+            "rms_ratio_end": 1.362,
+            "rms_ratio_spearman_rho": 0.6446
+          },
+          {
+            "bearing_idx": 2,
+            "documented_failure": false,
+            "alarm_idx": 158,
+            "lead_snapshots": 1997,
+            "lead_hours_approx": 332.83,
+            "early_prefix_fa_snapshots": 273,
+            "rms_ratio_end": 1.526,
+            "rms_ratio_spearman_rho": 0.5871
+          },
+          {
+            "bearing_idx": 3,
+            "documented_failure": true,
+            "alarm_idx": 158,
+            "lead_snapshots": 1997,
+            "lead_hours_approx": 332.83,
+            "early_prefix_fa_snapshots": 273,
+            "rms_ratio_end": 3.602,
+            "rms_ratio_spearman_rho": 0.8049
+          },
+          {
+            "bearing_idx": 4,
+            "documented_failure": true,
+            "alarm_idx": 99,
+            "lead_snapshots": 2056,
+            "lead_hours_approx": 342.67,
+            "early_prefix_fa_snapshots": 277,
+            "rms_ratio_end": 1.91,
+            "rms_ratio_spearman_rho": 0.7799
+          }
+        ]
+      },
+      "2nd_test": {
+        "n_snapshots": 984,
+        "first_file": "2004.02.12.10.32.39",
+        "last_file": "2004.02.19.06.22.39",
+        "calibrated_threshold_from_other_runs_p99_5": 1.2626,
+        "persistence_snapshots": 3,
+        "bearings": [
+          {
+            "bearing_idx": 1,
+            "documented_failure": true,
+            "alarm_idx": 649,
+            "lead_snapshots": 334,
+            "lead_hours_approx": 55.67,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 5.894,
+            "rms_ratio_spearman_rho": 0.8065
+          },
+          {
+            "bearing_idx": 2,
+            "documented_failure": false,
+            "alarm_idx": 916,
+            "lead_snapshots": 67,
+            "lead_hours_approx": 11.17,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 1.807,
+            "rms_ratio_spearman_rho": 0.3841
+          },
+          {
+            "bearing_idx": 3,
+            "documented_failure": false,
+            "alarm_idx": 927,
+            "lead_snapshots": 56,
+            "lead_hours_approx": 9.33,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 1.593,
+            "rms_ratio_spearman_rho": 0.1431
+          },
+          {
+            "bearing_idx": 4,
+            "documented_failure": false,
+            "alarm_idx": 910,
+            "lead_snapshots": 73,
+            "lead_hours_approx": 12.17,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 2.097,
+            "rms_ratio_spearman_rho": 0.7573
+          }
+        ]
+      },
+      "3rd_test": {
+        "n_snapshots": 6324,
+        "first_file": "2004.03.04.09.27.46",
+        "last_file": "2004.04.18.02.42.55",
+        "calibrated_threshold_from_other_runs_p99_5": 1.2677,
+        "persistence_snapshots": 3,
+        "bearings": [
+          {
+            "bearing_idx": 1,
+            "documented_failure": false,
+            "alarm_idx": 6239,
+            "lead_snapshots": 84,
+            "lead_hours_approx": 14.0,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 1.84,
+            "rms_ratio_spearman_rho": 0.3975
+          },
+          {
+            "bearing_idx": 2,
+            "documented_failure": false,
+            "alarm_idx": 6200,
+            "lead_snapshots": 123,
+            "lead_hours_approx": 20.5,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 2.481,
+            "rms_ratio_spearman_rho": -0.5679
+          },
+          {
+            "bearing_idx": 3,
+            "documented_failure": true,
+            "alarm_idx": 6149,
+            "lead_snapshots": 174,
+            "lead_hours_approx": 29.0,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 7.139,
+            "rms_ratio_spearman_rho": 0.7451
+          },
+          {
+            "bearing_idx": 4,
+            "documented_failure": false,
+            "alarm_idx": 2332,
+            "lead_snapshots": 3991,
+            "lead_hours_approx": 665.17,
+            "early_prefix_fa_snapshots": 0,
+            "rms_ratio_end": 4.638,
+            "rms_ratio_spearman_rho": 0.7078
+          }
+        ]
+      }
+    }
+  }
+}

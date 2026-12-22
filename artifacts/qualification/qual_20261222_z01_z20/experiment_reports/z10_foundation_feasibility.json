@@ -1,0 +1,54 @@
+{
+  "package": "Z10",
+  "ticket": "C120",
+  "weights_downloaded": false,
+  "train_only_local_ssl_completed": "PatchMAE1D (UCI 447, 1,128 train cycles, frozen linear probe macro-F1=0.6471)",
+  "candidates": [
+    {
+      "repo_id": "amazon/chronos-t5-tiny",
+      "label": "Chronos-T5 Tiny (8M)",
+      "sha": "66d386d445a0bec4ac959388767900d8157f72f7",
+      "license": "apache-2.0",
+      "gated": false,
+      "total_files": 6,
+      "reported_bytes": "omitted_by_api",
+      "status": "metadata_verified_weights_not_downloaded",
+      "cpu_note": "Feasible for future isolated venv (requires extra deps: chronos/timesfm/uni2ts); NOT downloaded to keep requirements.lock & CI light"
+    },
+    {
+      "repo_id": "amazon/chronos-t5-small",
+      "label": "Chronos-T5 Small (46M)",
+      "sha": "9f3b5a35068afff053d560264a07c79f8f777a53",
+      "license": "apache-2.0",
+      "gated": false,
+      "total_files": 6,
+      "reported_bytes": "omitted_by_api",
+      "status": "metadata_verified_weights_not_downloaded",
+      "cpu_note": "Feasible for future isolated venv (requires extra deps: chronos/timesfm/uni2ts); NOT downloaded to keep requirements.lock & CI light"
+    },
+    {
+      "repo_id": "google/timesfm-2.0-500m-pytorch",
+      "label": "TimesFM 2.0 (500M)",
+      "sha": "dc2443792ce5516872b89b37cf1bc058c3bf0c10",
+      "license": "apache-2.0",
+      "gated": false,
+      "total_files": 5,
+      "reported_bytes": "omitted_by_api",
+      "status": "metadata_verified_weights_not_downloaded",
+      "cpu_note": "Multi-GB / GPU-oriented checkpoint; deferred under CPU-friendly default budget"
+    },
+    {
+      "repo_id": "Salesforce/moirai-1.1-R-small",
+      "label": "Moirai 1.1 Small",
+      "sha": "0c24ab99db2c1a70ea2a0fc03bf113329772ac64",
+      "license": "cc-by-nc-4.0",
+      "gated": false,
+      "total_files": 4,
+      "reported_bytes": "omitted_by_api",
+      "status": "metadata_verified_weights_not_downloaded",
+      "cpu_note": "Feasible for future isolated venv (requires extra deps: chronos/timesfm/uni2ts); NOT downloaded to keep requirements.lock & CI light"
+    }
+  ],
+  "minimal_future_command": "uv run --with chronos-forecasting --with torch python -m machinasense.scripts.eval_foundation --model amazon/chronos-t5-tiny --revision <pinned_sha>",
+  "blocker_reason": "External foundation checkpoints require separate non-locked dependencies and GB-scale weight caches; C120 remains PARTIAL until evaluated on frozen independent groups against classical baselines."
+}

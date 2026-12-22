@@ -27,7 +27,7 @@ import {
 type BenchTab = 'uci447' | 'phm2012' | 'paderborn' | 'cmapss' | 'cwru';
 
 const MARQUEE_TEXT =
-  'v0.3.0-rc1 · 134/150 VERIFIED · ZERO ACTUATION · PHM2012 FULL DONE · TIMESCALEDB + MOSQUITTO CI PASS · 900.4s SOAK PREFLIGHT · 0 MED/HIGH BANDIT · ';
+  'v0.3.0-rc1 · 136/150 VERIFIED · ZERO ACTUATION · PADERBORN 31/31 + IMS + PHM2012 DONE · 5-SERVICE COMPOSE CI PASS · 180s Z13 SOAK (p99 8.4ms) · ';
 
 const FAQS = [
   {
@@ -40,15 +40,15 @@ const FAQS = [
   },
   {
     q: 'Why are negative findings and weaker neural scores kept visible?',
-    a: 'Because honest industrial research never hides inconvenient baselines. On clean UCI Hydraulic 447, classical Logistic Regression (0.8737) beats neural fusion (0.8258). On Paderborn 9/31 unseen physical bearings, 1 training bearing per class still misses at least one test bearing per model. Classical models are retained whenever they outperform deep models.',
+    a: 'Because honest industrial research never hides inconvenient baselines. On clean UCI Hydraulic 447, classical Logistic Regression (0.8737) beats neural fusion (0.8258). On full Paderborn 31/31 untouched real bearings, LR (0.6243) still scores 0–2.5% on 3 of 8 unseen bearings, and compound KB23/24/27 faults hit 0% UNKNOWN abstention. Classical models are retained whenever they outperform deep models.',
   },
   {
     q: 'What is verified right now versus still PARTIAL or BLOCKED?',
-    a: 'On canonical C01–C150: 134 DONE, 15 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations, tenant isolation, pg_dump/pg_restore) and Mosquitto 2.0.20 (auth, anonymous reject, ACL publish-block) passed on GitHub Actions CI. Physical ARM64/Jetson/IPC hardware, live plant PLC, 24-hour soak host, remaining bearing corpora (22/31 Paderborn, XJTU-SY, IMS), and authorized cloud staging remain explicitly open.',
+    a: 'On canonical C01–C150: 136 DONE, 13 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2, pg_dump/pg_restore, Mosquitto 2.0.20, and the full 5-service prod Compose stack (plus API restart persistence) passed on GitHub Actions CI 50803014419. Live Kubernetes cluster, physical ARM64/Jetson/IPC hardware, live plant PLC, 24-hour soak host, XJTU-SY (cloud folders), and authorized cloud staging remain explicitly open.',
   },
   {
     q: 'How do I verify everything locally on a clean host?',
-    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 86 files, 150-ticket register validator, 56 pytest tests, independent fixture evidence verifier, pip-audit). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
+    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 86 files, 150-ticket register validator, 59+ pytest tests, independent fixture evidence verifier, pip-audit). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
   },
 ];
 
@@ -99,12 +99,12 @@ const SHOWCASE_CARDS: Array<{
   },
   {
     id: 'paderborn',
-    title: 'PADERBORN 9/31',
-    subtitle: '720 .MAT · CC BY 4.0',
-    tag: 'partial subset',
-    metric: '0.5321',
-    metricLabel: 'Multimodal LR (+0.1482 vs vib-only) · unseen bearing shift',
-    status: 'warn',
+    title: 'PADERBORN 31/31',
+    subtitle: '2,480 .MAT · C111 DONE',
+    tag: 'real_lab_rig',
+    metric: '0.6243',
+    metricLabel: 'Untouched 8 real bearings LR (CI 0.25–0.89) · KB 0% UNKNOWN',
+    status: 'ok',
     pattern: `┼───┼───┼───┼───┼───┼───┼───┼───
 │▓▓▓│░░░│███│▒▒▒│▓▓▓│░░░│███│▒▒▒
 │▓▓▓│▒▒▒│███│▓▓▓│▒▒▒│░░░│▓▓▓│███
@@ -293,7 +293,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
 
             <p className="vsplit-lead">
               Multirate sensor ingestion, leakage-free splits, calibrated <code>UNKNOWN</code> abstention,
-              tamper-evident decision records, and honest benchmarks across <strong>5 industrial corpora</strong>.
+              tamper-evident decision records, and honest benchmarks across <strong>6 industrial corpora + AI4I</strong>.
               No silent fallbacks, no hidden failures, zero physical actuation.
             </p>
 
@@ -502,7 +502,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
               PHM 2012 Full (C113 DONE)
             </button>
             <button role="tab" aria-selected={benchTab === 'paderborn'} type="button" className={`tab-chip ${benchTab === 'paderborn' ? 'active' : ''}`} onClick={() => setBenchTab('paderborn')}>
-              Paderborn 9/31 (Real Damage)
+              Paderborn 31/31 (C111 DONE)
             </button>
             <button role="tab" aria-selected={benchTab === 'cmapss'} type="button" className={`tab-chip ${benchTab === 'cmapss' ? 'active' : ''}`} onClick={() => setBenchTab('cmapss')}>
               NASA C-MAPSS (Simulated)
@@ -592,7 +592,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
             {benchTab === 'paderborn' && (
               <div className="bench-grid">
                 <div className="paper-card">
-                  <h3><span>Unseen Bearings: Single vs Multimodal</span><span className="pill warn">9/31 subset · CC BY 4.0</span></h3>
+                  <h3><span>Untouched Real Bearings: Single vs Multimodal</span><span className="pill ok">31/31 · C111 DONE</span></h3>
                   <div style={{ height: 280 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={OFFLINE_PADERBORN_9B}>
@@ -608,11 +608,11 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
                     </ResponsiveContainer>
                   </div>
                   <p className="kpi-sub" style={{ marginBottom: 0 }}>
-                    <strong>Honest caveat:</strong> Multimodal fusion boosts every classical model (+0.15 to +0.30 F1), but with 1 training bearing/class every model fails on ≥1 unseen test bearing (far below load-disjoint CWRU 0.989–1.000).
+                    <strong>Honest caveat:</strong> LR hits 100% on 5/8 untouched real bearings but 0–2.5% on K005/KA30/KI17 (CI [0.25, 0.89]); compound KB23/24/27 hit 0% UNKNOWN abstention. All 4 Z11 waveform fusion heads trailed LR (100% all-missing UNKNOWN).
                   </p>
                 </div>
                 <div className="paper-card">
-                  <h3><span>Bearing-Disjoint Results (720 .mat)</span><span className="pill">K004 / KA16 / KI16 test</span></h3>
+                  <h3><span>Bearing-Disjoint Study A (2,480 .mat)</span><span className="pill">8 untouched real test</span></h3>
                   <table>
                     <thead><tr><th>Model</th><th>Vib F1</th><th>Cur F1</th><th>Multi F1</th><th>ECE</th></tr></thead>
                     <tbody>

@@ -109,6 +109,63 @@ class PostgresPlatformRepository:
         conn.commit()
         return inserted
 
+    def claim_outbox_pending(self, *, now_epoch_s: float, limit: int = 50) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT event_id, attempts, payload_json
+                   FROM outbox_events
+                   WHERE status = 'PENDING' AND next_retry_at <= to_timestamp(%s)
+                   ORDER BY created_at ASC
+                   LIMIT %s
+                   FOR UPDATE SKIP LOCKED""",
+                (now_epoch_s, limit),
+            )
+            rows = cur.fetchall()
+        conn.commit()
+        out: list[dict[str, Any]] = []
+        for ev_id, attempts, raw_payload in rows:
+            payload = raw_payload if isinstance(raw_payload, dict) else json.loads(raw_payload)
+            out.append({"event_id": str(ev_id), "attempts": int(attempts), "payload": payload})
+        return out
+
+    def mark_outbox_delivered(self, event_id: str, attempts: int) -> None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE outbox_events SET status = 'DELIVERED', attempts = %s, last_error = '' WHERE event_id = %s",
+                (attempts, event_id),
+            )
+        conn.commit()
+
+    def mark_outbox_retry(self, event_id: str, attempts: int, next_retry_epoch_s: float, error_msg: str) -> None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE outbox_events SET attempts = %s, next_retry_at = to_timestamp(%s), last_error = %s WHERE event_id = %s",
+                (attempts, next_retry_epoch_s, error_msg, event_id),
+            )
+        conn.commit()
+
+    def mark_outbox_dead_letter(self, event_id: str, attempts: int, error_msg: str) -> None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE outbox_events SET status = 'DEAD_LETTER', attempts = %s, last_error = %s WHERE event_id = %s",
+                (attempts, error_msg, event_id),
+            )
+        conn.commit()
+
+    def outbox_counts(self) -> dict[str, int]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT status, COUNT(*) FROM outbox_events GROUP BY status")
+            rows = cur.fetchall()
+        out = {"PENDING": 0, "DELIVERED": 0, "DEAD_LETTER": 0}
+        for st, cnt in rows:
+            out[str(st)] = int(cnt)
+        return out
+
     def query_1m_summary(self, tenant_id: str, asset_id: str, *, limit: int = 120) -> list[dict[str, Any]]:
         conn = self._get_conn()
         with conn.cursor() as cur:
@@ -276,6 +333,116 @@ class PostgresPlatformRepository:
                 out.append(d)
             return out
 
+    def update_asset_status(self, tenant_id: str, asset_id: str, status: str) -> bool:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("UPDATE assets SET status = %s WHERE tenant_id = %s AND asset_id = %s", (status, tenant_id, asset_id))
+            updated = cur.rowcount > 0
+        conn.commit()
+        return updated
+
+    def save_diagnostic(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str,
+        record: dict[str, Any],
+        attribution: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        import uuid
+
+        did = f"diag_{uuid.uuid4().hex[:12]}"
+        q = record.get("quality", {})
+        acq = str(record.get("provenance", {}).get("acquisition_type", "real_lab_rig"))
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO diagnostics(
+                    diagnostic_id, tenant_id, asset_id, sample_id, dataset_id, acquisition_type,
+                    observed_until, model_id, model_hash, preprocessing_hash, calibration_hash,
+                    policy_version, abstain, mean_valid_fraction, joint_min_confidence,
+                    record_digest, record_json, attribution_json
+                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s::jsonb)""",
+                (
+                    did, tenant_id, asset_id,
+                    str(record.get("sample_id", "")), str(record.get("dataset_id", "")), acq,
+                    float(record.get("observed_until", 0.0)), str(record.get("model_id", "")),
+                    str(record.get("model_hash", "")), str(record.get("preprocessing_hash", "")),
+                    str(record.get("calibration_hash", "")), str(record.get("policy_version", "")),
+                    bool(record.get("abstain")), float(q.get("mean_valid_fraction", 0.0)),
+                    float(q.get("joint_min_confidence", 0.0)), str(record.get("record_digest", "")),
+                    json.dumps(record, sort_keys=True),
+                    json.dumps(attribution, sort_keys=True) if attribution is not None else None,
+                ),
+            )
+        conn.commit()
+        return {"diagnostic_id": did, "tenant_id": tenant_id, "asset_id": asset_id, "acquisition_type": acq, "record": record, "attribution": attribution}
+
+    def list_diagnostics(self, tenant_id: str, *, asset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if asset_id:
+                cur.execute(
+                    "SELECT diagnostic_id, tenant_id, asset_id, acquisition_type, EXTRACT(EPOCH FROM created_at), record_json, attribution_json FROM diagnostics WHERE tenant_id = %s AND asset_id = %s ORDER BY created_at DESC LIMIT %s",
+                    (tenant_id, asset_id, limit),
+                )
+            else:
+                cur.execute(
+                    "SELECT diagnostic_id, tenant_id, asset_id, acquisition_type, EXTRACT(EPOCH FROM created_at), record_json, attribution_json FROM diagnostics WHERE tenant_id = %s ORDER BY created_at DESC LIMIT %s",
+                    (tenant_id, limit),
+                )
+            rows = cur.fetchall()
+        out = []
+        for did, tid, aid, acq, ts, rj, aj in rows:
+            out.append({
+                "diagnostic_id": str(did), "tenant_id": str(tid), "asset_id": str(aid),
+                "acquisition_type": str(acq), "created_at": float(ts),
+                "record": rj if isinstance(rj, dict) else json.loads(rj),
+                "attribution": (aj if isinstance(aj, dict) else json.loads(aj)) if aj is not None else None,
+            })
+        return out
+
+    def get_diagnostic(self, tenant_id: str, diagnostic_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT diagnostic_id, tenant_id, asset_id, acquisition_type, EXTRACT(EPOCH FROM created_at), record_json, attribution_json FROM diagnostics WHERE tenant_id = %s AND diagnostic_id = %s",
+                (tenant_id, diagnostic_id),
+            )
+            r = cur.fetchone()
+        if not r:
+            return None
+        did, tid, aid, acq, ts, rj, aj = r
+        return {
+            "diagnostic_id": str(did), "tenant_id": str(tid), "asset_id": str(aid),
+            "acquisition_type": str(acq), "created_at": float(ts),
+            "record": rj if isinstance(rj, dict) else json.loads(rj),
+            "attribution": (aj if isinstance(aj, dict) else json.loads(aj)) if aj is not None else None,
+        }
+
+    def append_alert_audit(self, *, tenant_id: str, alert_id: str, actor_id: str, actor_role: str, prev_state: str | None, new_state: str, assignee: str | None, review_note: str) -> dict[str, Any]:
+        import uuid
+
+        aud_id = f"aud_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO alert_audit_log(audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (aud_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note),
+            )
+        conn.commit()
+        return {"audit_id": aud_id, "alert_id": alert_id, "actor_id": actor_id, "prev_state": prev_state, "new_state": new_state}
+
+    def list_alert_history(self, tenant_id: str, alert_id: str) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note, EXTRACT(EPOCH FROM created_at) AS created_at FROM alert_audit_log WHERE tenant_id = %s AND alert_id = %s ORDER BY created_at ASC",
+                (tenant_id, alert_id),
+            )
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
     def create_alert(self, tenant_id: str, asset_id: str, severity: str, reason_code: str, message: str) -> dict[str, Any]:
         import uuid
 
@@ -299,7 +466,19 @@ class PostgresPlatformRepository:
             cols = [d[0] for d in (cur.description or ())]
             return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
-    def update_alert(self, tenant_id: str, alert_id: str, *, state: str | None = None, assignee: str | None = None, review_note: str | None = None) -> dict[str, Any] | None:
+    def update_alert(
+        self,
+        tenant_id: str,
+        alert_id: str,
+        *,
+        state: str | None = None,
+        assignee: str | None = None,
+        review_note: str | None = None,
+        actor_id: str = "operator",
+        actor_role: str = "operator",
+    ) -> dict[str, Any] | None:
+        import uuid
+
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute("SELECT alert_id, tenant_id, asset_id, severity, state, reason_code, message, assignee, review_note, advisory_only FROM alerts WHERE tenant_id = %s AND alert_id = %s", (tenant_id, alert_id))
@@ -308,10 +487,15 @@ class PostgresPlatformRepository:
                 return None
             cols = [d[0] for d in (cur.description or ())]
             cur_d = dict(zip(cols, row, strict=True))
-            ns = state or cur_d["state"]
+            prev_state = str(cur_d["state"])
+            ns = state or prev_state
             na = cur_d["assignee"] if assignee is None else assignee
             nn = cur_d["review_note"] if review_note is None else review_note
             cur.execute("UPDATE alerts SET state = %s, assignee = %s, review_note = %s, updated_at = NOW() WHERE tenant_id = %s AND alert_id = %s", (ns, na, nn, tenant_id, alert_id))
+            cur.execute(
+                "INSERT INTO alert_audit_log(audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (f"aud_{uuid.uuid4().hex[:12]}", tenant_id, alert_id, actor_id, actor_role, prev_state, ns, na, nn),
+            )
         conn.commit()
         cur_d.update({"state": ns, "assignee": na, "review_note": nn})
         return cur_d

@@ -1,0 +1,35 @@
+{
+  "package": "Z03",
+  "ticket": "C138",
+  "status": "PARTIAL_STATIC_ONLY",
+  "kubectl_client_version": "v1.34.1",
+  "local_cluster_tools_found": [],
+  "docker_daemon_running": false,
+  "checks": {
+    "kinds_present": [
+      "Deployment",
+      "Service",
+      "HorizontalPodAutoscaler",
+      "NetworkPolicy",
+      "PodDisruptionBudget"
+    ],
+    "run_as_non_root": true,
+    "allow_privilege_escalation_false": true,
+    "capabilities_drop_all": true,
+    "readonly_root_filesystem": true,
+    "tmp_emptydir_mounted": true,
+    "network_policy_present": true,
+    "pdb_present": true,
+    "prod_v2_factory_cmd": true,
+    "readiness_probe_ready": true,
+    "liveness_probe_health": true,
+    "hpa_min_max": [
+      2,
+      6
+    ]
+  },
+  "gaps_and_blockers": [
+    "No live kind/k3d/minikube/helm cluster available locally (Docker daemon stopped); runtime deploy, pod restart, rollout, and rollback NOT executed",
+    "No Ingress TLS / Postgres StatefulSet manifest in infra/k8s/ (external DB/TLS managed per staging profile)"
+  ]
+}

@@ -58,14 +58,22 @@ class ProspectiveEarlyWarningMonitor:
         return np.asarray(self._clf.predict_proba(self._scaler.transform(f))[:, 1], dtype=np.float64)
 
     def evaluate_engines(self, test_engines: list[tuple[str, np.ndarray, np.ndarray]]) -> dict[str, Any]:
-        """Compute lead time (cycles before failure), detection rate, and early false alerts per engine."""
+        """Compute lead time (cycles before failure), detection rate, and early false alerts per engine.
+
+        C156 fix: previously ``or first_idx is not None and float(rul_e[first_idx]) > 0`` counted
+        ANY early false alarm (even at RUL=250 >> 2*horizon) as a true detection with inflated lead
+        time. A valid prospective detection MUST occur within ``0 < RUL <= 2 * warning_horizon_cycles``
+        on a strictly non-increasing RUL trajectory.
+        """
         lead_times: list[float] = []
         detected = 0
         false_alert_engines = 0
         early_false_alerts = 0
         early_cycles_total = 0
 
-        for _eid, X_e, rul_e in test_engines:
+        for eid, X_e, rul_e in test_engines:
+            if len(rul_e) >= 2 and np.any(np.diff(rul_e) > 1e-6):
+                raise ValueError(f"Non-monotonic RUL sequence in engine '{eid}' violates causal chronology")
             p = self.score_engine(X_e)
             alerts = p >= self.threshold
             # False alerts strictly when true RUL > 2 * warning_horizon
@@ -75,15 +83,15 @@ class ProspectiveEarlyWarningMonitor:
             early_false_alerts += n_fa
             if n_fa > 0:
                 false_alert_engines += 1
-            # First sustained warning (2 consecutive cycles) before failure
-            first_idx: int | None = None
+            # First sustained warning (2 consecutive cycles) strictly inside the valid lead window
+            first_valid_idx: int | None = None
             for i in range(len(alerts) - 1):
-                if alerts[i] and alerts[i + 1]:
-                    first_idx = i
+                if alerts[i] and alerts[i + 1] and 0.0 < float(rul_e[i]) <= float(2 * self.warning_horizon_cycles):
+                    first_valid_idx = i
                     break
-            if first_idx is not None and rul_e[first_idx] <= (2 * self.warning_horizon_cycles) or first_idx is not None and float(rul_e[first_idx]) > 0:
+            if first_valid_idx is not None:
                 detected += 1
-                lead_times.append(float(rul_e[first_idx]))
+                lead_times.append(float(rul_e[first_valid_idx]))
 
         n_eng = max(1, len(test_engines))
         return {

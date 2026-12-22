@@ -1,0 +1,26 @@
+{
+  "C120": {
+    "evidence": [
+      "31/31 Paderborn (C111 DONE, Z06/Z11), FULL PHM2012 (C113 DONE, Z09), official NASA IMS (C114 DONE, Z08), UCI 447 3-seed + SSL + adaptive ablations, CWRU LOLO/LODO, NASA C-MAPSS 13/13 SHA-256 + early warning, and Z12 independent recomputation PASS",
+      "Z10 CPU foundation-model probe (z10_chronos_tiny_paderborn.json): amazon/chronos-t5-tiny (66d386d4, apache-2.0, 8M, zero fine-tuning, center 512 @ 4 kHz) on untouched 8 real Paderborn bearings -> macro-F1=0.4640 (bal=0.4701), beats majority 0.1818 & 3-seed waveform concat 0.4284, avoids 0% collapse (K005=35%, KA30=41.3%, KI17=47.5%), trails classical LR 0.6243",
+      "Z10 HF API license audit corrected Salesforce/moirai-1.1-R-small to cc-by-nc-4.0"
+    ],
+    "limitations": [
+      "XJTU-SY (C112, interactive cloud folders only, no SPDX license) and larger multi-hundred-MB/GB foundation checkpoints (chronos-t5-small, timesfm-2.0-500m) remain pending"
+    ]
+  },
+  "C133": {
+    "evidence": [
+      "OutboxEventWorker refactored to backend-agnostic OutboxRepoProtocol across SQLite PlatformRepository and PostgresPlatformRepository (to_timestamp + FOR UPDATE SKIP LOCKED); tested locally via real SQLite + FakePostgresRepo"
+    ]
+  },
+  "C138": {
+    "evidence": [
+      "5-service prod Compose boot PASSED in remote CI 50803014419 on 66a3065",
+      "Hardened K8s manifests (Z03): readOnlyRootFilesystem=true + /tmp emptyDir, network-policy.yaml, pdb.yaml, non-root 10001, drop ALL, /ready, HPA 2..6 (z03_k8s_static_audit.json)"
+    ],
+    "limitations": [
+      "Live Kubernetes runtime NOT executed (no kind/k3d/minikube/helm; Docker daemon stopped locally); no Ingress TLS / Postgres StatefulSet in infra/k8s/"
+    ]
+  }
+}

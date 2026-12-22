@@ -1,7 +1,7 @@
 {
   "explicitly_not_qualified": [
-    "Paderborn Zenodo multi-RAR full corpus (replaced by official CWRU 12 kHz for C61/C65; tracked in C111)",
-    "Live plant PLC / mutual-TLS industrial broker integration (C82; live loopback TCP MQTT & OPC-UA verified)",
+    "Full Paderborn Zenodo 31-bearing corpus (in progress in Z05 / C111; CWRU 12 kHz covers C61/C65)",
+    "Live plant PLC / mutual-TLS industrial broker integration (C82; live CI Mosquitto container 50803014419 & encrypted X.509 OPC-UA loopback verified)",
     "External target edge device thermal/power/streaming qualification (C87)",
     "Legal patentability/FTO/certification or field-fleet industrial validation"
   ],
@@ -17,14 +17,15 @@
     "G8": "PASS",
     "G9": "PARTIAL"
   },
-  "git_sha": "5701959",
+  "git_sha": "66a3065",
   "register_counts": {
     "BLOCKED": 1,
     "DONE": 96,
     "PARTIAL": 3
   },
   "release_profile": "measured_dual_lab_rig_research_prototype_and_docker_local_demo",
-  "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50760641046",
+  "remote_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014697",
+  "remote_live_services_ci_run_url": "https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419",
   "scope": "C01-C100",
   "status": "PARTIAL",
   "tickets": [

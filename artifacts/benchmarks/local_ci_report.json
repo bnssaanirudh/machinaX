@@ -1,7 +1,7 @@
 {
   "scope": "local_ci_parity_NOT_remote_github_actions",
   "workflow_yaml_valid": true,
-  "all_passed": true,
+  "all_passed": false,
   "steps": [
     {
       "step": "ruff",
@@ -17,7 +17,7 @@
       "exit_code": 0,
       "ok": true,
       "stdout_tail": [
-        "Success: no issues found in 86 source files"
+        "Success: no issues found in 88 source files"
       ],
       "stderr_tail": []
     },
@@ -26,18 +26,18 @@
       "exit_code": 0,
       "ok": true,
       "stdout_tail": [
-        "Register valid: 150 tickets."
+        "Register valid: 160 tickets."
       ],
       "stderr_tail": []
     },
     {
       "step": "pytest_offline",
-      "exit_code": 0,
-      "ok": true,
+      "exit_code": 1,
+      "ok": false,
       "stdout_tail": [
-        "",
-        "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-        "56 passed, 20 warnings in 73.47s (0:01:13)"
+        "FAILED tests/unit/test_qualification_consistency.py::test_register_and_gate_counts_consistent",
+        "FAILED tests/unit/test_round6_hardening.py::test_postgres_repository_migrations_and_tenant_scoping",
+        "4 failed, 59 passed, 20 warnings in 93.60s (0:01:33)"
       ],
       "stderr_tail": []
     },
@@ -58,15 +58,15 @@
     },
     {
       "step": "pip_audit",
-      "exit_code": 0,
-      "ok": true,
+      "exit_code": 1,
+      "ok": false,
       "stdout_tail": [
-        "------------ -------------------------------------------------------------------------",
-        "machinasense distribution marked as editable",
-        "torch        Dependency not found on PyPI and could not be audited: torch (2.16.0+cpu)"
+        "Name         Skip Reason",
+        "------------ -------------------------------",
+        "machinasense distribution marked as editable"
       ],
       "stderr_tail": [
-        "No known vulnerabilities found"
+        "Found 1 known vulnerability in 1 package"
       ]
     }
   ]

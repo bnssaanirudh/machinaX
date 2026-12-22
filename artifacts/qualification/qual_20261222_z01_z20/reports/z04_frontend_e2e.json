@@ -1,0 +1,30 @@
+{
+  "secret_scan_hits": [],
+  "api_checks": {
+    "ready": true,
+    "login": true,
+    "assets_count": 2,
+    "alert_ack_ok": true,
+    "telemetry_points": 20,
+    "governance_models_count": 2,
+    "vite_preview_html_bytes": 940
+  },
+  "screenshots": {
+    "z04_landing_1440.png": {
+      "exists": true,
+      "bytes": 222535
+    },
+    "z04_mobile_520.png": {
+      "exists": true,
+      "bytes": 108558
+    }
+  },
+  "bundle_totals": {
+    "total_js_kib": 645.27,
+    "total_css_kib": 37.22,
+    "combined_kib": 682.49,
+    "gzip_total_kib": 189.39,
+    "note": "Rollup bundled React internals inside vendor-recharts (541.75 KiB raw / 156.01 KiB gzip); vendor-react stub is 0.07 KiB"
+  },
+  "status": "PASS"
+}

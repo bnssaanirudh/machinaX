@@ -40,6 +40,10 @@ class PlatformRepository:
             "CREATE TABLE IF NOT EXISTS telemetry_points (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, sensor_id TEXT NOT NULL, sequence INTEGER NOT NULL, device_time_s REAL NOT NULL, ingest_time_s REAL NOT NULL, unit TEXT NOT NULL, value REAL, source_protocol TEXT NOT NULL, acquisition_type TEXT NOT NULL, quality_flags_json TEXT NOT NULL, PRIMARY KEY(tenant_id, asset_id, sensor_id, sequence))",
             "CREATE INDEX IF NOT EXISTS idx_tp_lookup ON telemetry_points(tenant_id, asset_id, sensor_id, device_time_s DESC)",
             "CREATE TABLE IF NOT EXISTS alerts (alert_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, severity TEXT NOT NULL, state TEXT NOT NULL, reason_code TEXT NOT NULL, message TEXT NOT NULL, assignee TEXT, review_note TEXT NOT NULL DEFAULT '', advisory_only INTEGER NOT NULL DEFAULT 1 CHECK(advisory_only=1), created_at REAL NOT NULL, updated_at REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS alert_audit_log (audit_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, alert_id TEXT NOT NULL, actor_id TEXT NOT NULL, actor_role TEXT NOT NULL, prev_state TEXT, new_state TEXT NOT NULL, assignee TEXT, review_note TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, FOREIGN KEY(alert_id) REFERENCES alerts(alert_id))",
+            "CREATE INDEX IF NOT EXISTS idx_alert_audit_lookup ON alert_audit_log(tenant_id, alert_id, created_at ASC)",
+            "CREATE TABLE IF NOT EXISTS diagnostics (diagnostic_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, sample_id TEXT NOT NULL, dataset_id TEXT NOT NULL, acquisition_type TEXT NOT NULL, observed_until REAL NOT NULL, model_id TEXT NOT NULL, model_hash TEXT NOT NULL, preprocessing_hash TEXT NOT NULL, calibration_hash TEXT NOT NULL, policy_version TEXT NOT NULL, abstain INTEGER NOT NULL, mean_valid_fraction REAL NOT NULL, joint_min_confidence REAL NOT NULL, record_digest TEXT NOT NULL, record_json TEXT NOT NULL, attribution_json TEXT, created_at REAL NOT NULL, FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE INDEX IF NOT EXISTS idx_diag_lookup ON diagnostics(tenant_id, asset_id, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS outbox_events (event_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, event_type TEXT NOT NULL, payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0, next_retry_at REAL NOT NULL, last_error TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)",
             "CREATE TABLE IF NOT EXISTS maintenance_records (record_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, note TEXT NOT NULL, author TEXT NOT NULL, created_at REAL NOT NULL)",
         ]
@@ -214,20 +218,207 @@ class PlatformRepository:
                 rows = self.conn.execute("SELECT * FROM alerts WHERE tenant_id=? ORDER BY created_at DESC", (tenant_id,)).fetchall()
         return [dict(r) for r in rows]
 
-    def update_alert(self, tenant_id: str, alert_id: str, *, state: str | None = None, assignee: str | None = None, review_note: str | None = None) -> dict[str, Any] | None:
+    def update_alert(
+        self,
+        tenant_id: str,
+        alert_id: str,
+        *,
+        state: str | None = None,
+        assignee: str | None = None,
+        review_note: str | None = None,
+        actor_id: str = "operator",
+        actor_role: str = "operator",
+    ) -> dict[str, Any] | None:
         with self._lock:
             cur = self.conn.execute("SELECT * FROM alerts WHERE tenant_id=? AND alert_id=?", (tenant_id, alert_id)).fetchone()
             if not cur:
                 return None
-            new_state = state or cur["state"]
+            prev_state = str(cur["state"])
+            new_state = state or prev_state
             new_assignee = cur["assignee"] if assignee is None else assignee
             new_note = cur["review_note"] if review_note is None else review_note
+            now = time.time()
             self.conn.execute(
                 "UPDATE alerts SET state=?, assignee=?, review_note=?, updated_at=? WHERE tenant_id=? AND alert_id=?",
-                (new_state, new_assignee, new_note, time.time(), tenant_id, alert_id),
+                (new_state, new_assignee, new_note, now, tenant_id, alert_id),
+            )
+            self.conn.execute(
+                "INSERT INTO alert_audit_log(audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (f"aud_{uuid.uuid4().hex[:12]}", tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, new_assignee, new_note, now),
             )
             row = self.conn.execute("SELECT * FROM alerts WHERE tenant_id=? AND alert_id=?", (tenant_id, alert_id)).fetchone()
         return dict(row) if row else None
+
+    def append_alert_audit(
+        self,
+        *,
+        tenant_id: str,
+        alert_id: str,
+        actor_id: str,
+        actor_role: str,
+        prev_state: str | None,
+        new_state: str,
+        assignee: str | None,
+        review_note: str,
+    ) -> dict[str, Any]:
+        aud_id = f"aud_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO alert_audit_log(audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (aud_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note, now),
+            )
+        return {"audit_id": aud_id, "alert_id": alert_id, "actor_id": actor_id, "prev_state": prev_state, "new_state": new_state, "created_at": now}
+
+    def list_alert_history(self, tenant_id: str, alert_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM alert_audit_log WHERE tenant_id=? AND alert_id=? ORDER BY created_at ASC",
+                (tenant_id, alert_id),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_asset_status(self, tenant_id: str, asset_id: str, status: str) -> bool:
+        with self._lock:
+            cur = self.conn.execute(
+                "UPDATE assets SET status=? WHERE tenant_id=? AND asset_id=?",
+                (status, tenant_id, asset_id),
+            )
+        return cur.rowcount > 0
+
+    def save_diagnostic(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str,
+        record: dict[str, Any],
+        attribution: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        did = f"diag_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        q = record.get("quality", {})
+        prov = record.get("provenance", {})
+        acq = str(prov.get("acquisition_type", "real_lab_rig"))
+        with self._lock:
+            self.conn.execute(
+                """INSERT INTO diagnostics(
+                    diagnostic_id, tenant_id, asset_id, sample_id, dataset_id, acquisition_type,
+                    observed_until, model_id, model_hash, preprocessing_hash, calibration_hash,
+                    policy_version, abstain, mean_valid_fraction, joint_min_confidence,
+                    record_digest, record_json, attribution_json, created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    did, tenant_id, asset_id,
+                    str(record.get("sample_id", "")),
+                    str(record.get("dataset_id", "")),
+                    acq,
+                    float(record.get("observed_until", 0.0)),
+                    str(record.get("model_id", "")),
+                    str(record.get("model_hash", "")),
+                    str(record.get("preprocessing_hash", "")),
+                    str(record.get("calibration_hash", "")),
+                    str(record.get("policy_version", "")),
+                    1 if record.get("abstain") else 0,
+                    float(q.get("mean_valid_fraction", 0.0)),
+                    float(q.get("joint_min_confidence", 0.0)),
+                    str(record.get("record_digest", "")),
+                    json.dumps(record, sort_keys=True),
+                    json.dumps(attribution, sort_keys=True) if attribution is not None else None,
+                    now,
+                ),
+            )
+        return {
+            "diagnostic_id": did,
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "acquisition_type": acq,
+            "created_at": now,
+            "record": record,
+            "attribution": attribution,
+        }
+
+    def list_diagnostics(self, tenant_id: str, *, asset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            if asset_id:
+                rows = self.conn.execute(
+                    "SELECT * FROM diagnostics WHERE tenant_id=? AND asset_id=? ORDER BY created_at DESC LIMIT ?",
+                    (tenant_id, asset_id, limit),
+                ).fetchall()
+            else:
+                rows = self.conn.execute(
+                    "SELECT * FROM diagnostics WHERE tenant_id=? ORDER BY created_at DESC LIMIT ?",
+                    (tenant_id, limit),
+                ).fetchall()
+        out = []
+        for r in rows:
+            out.append({
+                "diagnostic_id": str(r["diagnostic_id"]),
+                "tenant_id": str(r["tenant_id"]),
+                "asset_id": str(r["asset_id"]),
+                "acquisition_type": str(r["acquisition_type"]),
+                "created_at": float(r["created_at"]),
+                "record": json.loads(r["record_json"]),
+                "attribution": json.loads(r["attribution_json"]) if r["attribution_json"] else None,
+            })
+        return out
+
+    def get_diagnostic(self, tenant_id: str, diagnostic_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            r = self.conn.execute(
+                "SELECT * FROM diagnostics WHERE tenant_id=? AND diagnostic_id=?",
+                (tenant_id, diagnostic_id),
+            ).fetchone()
+        if not r:
+            return None
+        return {
+            "diagnostic_id": str(r["diagnostic_id"]),
+            "tenant_id": str(r["tenant_id"]),
+            "asset_id": str(r["asset_id"]),
+            "acquisition_type": str(r["acquisition_type"]),
+            "created_at": float(r["created_at"]),
+            "record": json.loads(r["record_json"]),
+            "attribution": json.loads(r["attribution_json"]) if r["attribution_json"] else None,
+        }
+
+    def claim_outbox_pending(self, *, now_epoch_s: float, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT event_id, attempts, payload_json FROM outbox_events WHERE status='PENDING' AND next_retry_at <= ? ORDER BY created_at ASC LIMIT ?",
+                (now_epoch_s, limit),
+            ).fetchall()
+        return [
+            {"event_id": str(r["event_id"]), "attempts": int(r["attempts"]), "payload": json.loads(r["payload_json"])}
+            for r in rows
+        ]
+
+    def mark_outbox_delivered(self, event_id: str, attempts: int) -> None:
+        with self._lock:
+            self.conn.execute(
+                "UPDATE outbox_events SET status='DELIVERED', attempts=?, last_error='' WHERE event_id=?",
+                (attempts, event_id),
+            )
+
+    def mark_outbox_retry(self, event_id: str, attempts: int, next_retry_epoch_s: float, error_msg: str) -> None:
+        with self._lock:
+            self.conn.execute(
+                "UPDATE outbox_events SET attempts=?, next_retry_at=?, last_error=? WHERE event_id=?",
+                (attempts, next_retry_epoch_s, error_msg, event_id),
+            )
+
+    def mark_outbox_dead_letter(self, event_id: str, attempts: int, error_msg: str) -> None:
+        with self._lock:
+            self.conn.execute(
+                "UPDATE outbox_events SET status='DEAD_LETTER', attempts=?, last_error=? WHERE event_id=?",
+                (attempts, error_msg, event_id),
+            )
+
+    def outbox_counts(self) -> dict[str, int]:
+        with self._lock:
+            rows = self.conn.execute("SELECT status, COUNT(*) AS cnt FROM outbox_events GROUP BY status").fetchall()
+        out = {"PENDING": 0, "DELIVERED": 0, "DEAD_LETTER": 0}
+        for r in rows:
+            out[str(r["status"])] = int(r["cnt"])
+        return out
 
     def backup_to(self, dest_path: Path) -> None:
         dest_path.parent.mkdir(parents=True, exist_ok=True)
