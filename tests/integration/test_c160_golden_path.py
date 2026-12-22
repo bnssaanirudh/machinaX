@@ -15,19 +15,48 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNEL_ORDER, HYDRAULIC_CLASS_MAP
+from machinasense.features.preprocess import ChannelScaler
+from machinasense.models.cnn1d import CompactCNN1D
 from machinasense.prognostics.early_warning import ProspectiveEarlyWarningMonitor
 from machinasense.schemas_v2 import TelemetryEnvelopeV2
-from machinasense.serving.diagnostic_service import DiagnosticService, ModelUnavailableError
+from machinasense.serving.diagnostic_service import (
+    DiagnosticService,
+    LoadedModelState,
+    ModelUnavailableError,
+)
 from machinasense.serving.platform_api import create_platform_app
 
 
 def _make_app(db_path: Path):
-    return create_platform_app(
+    app = create_platform_app(
         db_path=db_path,
         environment="local",
         jwt_secret="c160-golden-path-jwt-secret-minimum-32-bytes!",
         seed_demo_tenant=False,
     )
+    if not app.state.diagnostic_service.registry:
+        # Clean CI checkout (gitignored best.pt absent): attach deterministic fixture CNN1D
+        # explicitly tagged synthetic_fixture so the 15-step integration path runs end-to-end.
+        import torch
+
+        torch.manual_seed(42)
+        mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=24)
+        scaler = ChannelScaler(
+            channel_order=HYDRAULIC_CHANNEL_ORDER,
+            means={ch: 0.0 for ch in HYDRAULIC_CHANNEL_ORDER},
+            stds={ch: 1.0 for ch in HYDRAULIC_CHANNEL_ORDER},
+            fitted_on_ids_hash="0" * 64,
+        )
+        app.state.diagnostic_service.registry["ci_fixture_cnn1d@0.0.1"] = LoadedModelState(
+            "ci_fixture_cnn1d@0.0.1",
+            "ci_fixture_sha_only",
+            mdl,
+            scaler,
+            target_len=60,
+            acquisition_type="synthetic_fixture",
+        )
+    return app
 
 
 def test_c160_full_15_step_golden_path_with_restart_persistence(tmp_path: Path) -> None:
@@ -164,6 +193,34 @@ def test_c151_missing_model_fails_explicitly() -> None:
     svc = DiagnosticService({})
     with pytest.raises(ModelUnavailableError):
         svc.select_model()
+
+
+def test_clean_checkout_missing_weights_boots_and_fails_closed(tmp_path: Path) -> None:
+    """Simulates a clean GitHub clone: registry_state.json + bundle.json exist, best.pt absent."""
+    import shutil
+
+    reg_src = Path("artifacts/registry")
+    if not (reg_src / "registry_state.json").is_file():
+        pytest.skip("registry metadata absent")
+    reg_dst = tmp_path / "registry"
+    bdir_dst = reg_dst / "bundles" / "cnn1d_uci447__1.1.0"
+    bdir_dst.mkdir(parents=True)
+    shutil.copy2(reg_src / "registry_state.json", reg_dst / "registry_state.json")
+    for fn in ("bundle.json", "calibration.json", "quality_bounds.json", "scaler.json"):
+        src_f = reg_src / "bundles" / "cnn1d_uci447__1.1.0" / fn
+        if src_f.is_file():
+            shutil.copy2(src_f, bdir_dst / fn)
+    assert not (bdir_dst / "best.pt").is_file()
+    # Clean platform boot succeeds with empty registry if allow_unverified_empty=True
+    svc = DiagnosticService.from_default_registry(reg_dst, allow_unverified_empty=True)
+    if not Path("artifacts/runs/stage2_uci447_seed42/checkpoints/cnn1d_seed42/best.pt").is_file():
+        assert svc.registry == {}
+    # Tampered weight file MUST still raise CorruptBundleError (never swallowed!)
+    (bdir_dst / "best.pt").write_bytes(b"tampered-bytes")
+    from machinasense.storage.model_registry import CorruptBundleError
+
+    with pytest.raises(CorruptBundleError, match="checksum mismatch"):
+        DiagnosticService.from_default_registry(reg_dst, allow_unverified_empty=True)
 
 
 def test_c156_early_warning_ignores_early_false_alarms_and_checks_monotonicity() -> None:

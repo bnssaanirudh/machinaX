@@ -8,6 +8,7 @@ verified model bundle is available.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
 from datetime import UTC, datetime
@@ -26,7 +27,9 @@ from machinasense.hashing import sha256_canonical, sha256_file
 from machinasense.models.cnn1d import CompactCNN1D
 from machinasense.models.tensor_adapter import antialias_resample_1d
 from machinasense.schemas import PredictionRecord
-from machinasense.storage.model_registry import LocalModelRegistry
+from machinasense.storage.model_registry import CorruptBundleError, LocalModelRegistry
+
+logger = logging.getLogger("machinasense.diagnostic_service")
 
 
 class ModelUnavailableError(RuntimeError):
@@ -168,7 +171,19 @@ class DiagnosticService:
 
     @classmethod
     def from_default_registry(cls, reg_root: Path = Path("artifacts/registry"), *, allow_unverified_empty: bool = False) -> DiagnosticService:
-        st = load_verified_bundle_from_registry(reg_root) or load_fallback_checkpoint_state()
+        st: LoadedModelState | None = None
+        try:
+            st = load_verified_bundle_from_registry(reg_root)
+        except CorruptBundleError as exc:
+            # On clean checkouts where gitignored weights (e.g. best.pt) are absent, allow
+            # non-diagnostic platform endpoints to boot while /v2/diagnose fails closed (503).
+            # Checksum mismatches (tampering) are ALWAYS re-raised!
+            if "Bundle file missing" in str(exc) and allow_unverified_empty:
+                logger.warning("Verified bundle weights absent under '%s' (%s); diagnostic inference will return 503.", reg_root, exc)
+                st = None
+            else:
+                raise
+        st = st or load_fallback_checkpoint_state()
         if st is None:
             if allow_unverified_empty:
                 return cls({})
