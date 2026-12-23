@@ -1,0 +1,2 @@
+# Preserve exact byte-for-byte contents of cryptographic model bundle artifacts across OSes.
+artifacts/registry/** -text
