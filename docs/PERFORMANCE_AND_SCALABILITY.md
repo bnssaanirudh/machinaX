@@ -1,34 +1,38 @@
-# Performance & Scalability — Measured Evidence (`v0.4.0-rc1`)
+# MachinaSense-X — Performance & Scalability Report (`v1.0.0-rc3`)
 
-> Every metric below is **measured on actual runs** in this repository (`Windows 11 x86_64 host CPU` unless noted). **No simulated/extrapolated hardware numbers are claimed.**
+> **Measured host:** Windows-11-10.0.26300-SP0 · Python 3.12.13 · 12 logical CPUs · 15.65 GB RAM · Load driver: multi-threaded `httpx` against live TCP `uvicorn` (`k6`/`locust` not installed). All numbers copied verbatim from retained JSON artifacts.
 
-## 1. Inference Latency & Memory Profiling
-| Runtime / Format | Model Size | Batch-1 `p50` | `p95` | `p99` | Throughput | Macro-F1 (UCI 447) |
-|---|---:|---:|---:|---:|---:|---:|
-| **ONNX Runtime `FP32` (Selected)** | `178.72 KB` | **`0.369 ms`** | `0.957 ms` | `1.132 ms` | `2,184.9 /s` | **`0.7616`** |
-| PyTorch `FP32` (`1` thread) | ~`180 KB` | `1.25 ms` (est. ~3.4× slower vs ONNX) | — | — | — | `0.7616` |
-| ONNX Dynamic `INT8` (Rejected) | `64.34 KB` | `2.900 ms` (`7.9×` slower!) | — | — | — | degraded (`diff=0.450`) |
+## 1. Optimization Progression (Measured Before vs After)
 
-- **Critical Memory Bottleneck Found & Fixed (`C87` / Stage V):**
-  - Default PyTorch multi-thread pool inside FastAPI worker threads caused **`+609.9 MB` RSS bloat** over a 500-cycle stream (`p99 = 174.5 ms`).
-  - Setting **`torch.set_num_threads(1)`** reduced RSS delta to **`+8.1 MB`** and `p99` to **`75.3 ms`** (`17.1 cycles/s`).
+| Metric | Baseline (`C181`, `rc1`) | Intermediate (`C206`, `rc2`) | Current (`C214`, `rc3`) | Source Artifact |
+|---|---:|---:|---:|---|
+| App cold / warm init | `587.36 / 67.36 ms` | — | — | [c181_benchmarks.json](../artifacts/qualification/qual_20261223_v1/c181_benchmarks.json) |
+| SQLite WAL write (`n=500`) | `338.61 ev/s` (p50 `1.091 ms`) | Batch single-tx (`180` rows) | Batch single-tx | [c181_benchmarks.json](../artifacts/qualification/qual_20261223_v1/c181_benchmarks.json) |
+| SQLite WAL read (`limit=120`) | p50 `0.45 ms` / p99 `1.013 ms` | — | — | [c181_benchmarks.json](../artifacts/qualification/qual_20261223_v1/c181_benchmarks.json) |
+| HTTP `/v2/fleet/overview` (`c=1..16`, `0` err) | `35.66 → 301.69 RPS` (p99 `44.1 → 84.2 ms`) | — | — | [c181_benchmarks.json](../artifacts/qualification/qual_20261223_v1/c181_benchmarks.json) |
+| Direct `cnn1d_uci447@1.1.0` (infer / +occ) | `13.431 ms` / ~`220+ ms` (17 seq passes) | `14.517 / 17.904 ms` | **`12.496 / 15.699 ms`** | [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
+| Direct `xgb_uci447@1.0.0` (infer / +occ) | — | `44.704 / 54.404 ms` | **`32.283 / 38.123 ms`** (`-28%`/`-30%`) | [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
+| Direct `ensemble_uci447@1.0.0` (infer / +occ) | — | `46.122 / 62.996 ms` | **`42.006 / 56.485 ms`** (`-9%`/`-10%`) | [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
+| HTTP `/replay-recorded` (`c=4`, `persist=false`) | `4.4 req/s` · p50 `902.071 ms` | `26.39 req/s` · p50 `145.959 ms` *(CNN1D + full RAM cache)* | `12.76 req/s` · p50 `300.971 ms` *(Ensemble + `LRU(16)`, `0` err)* | [c202_c206_benchmarks.json](../artifacts/qualification/qual_20261223_v1rc2/c202_c206_benchmarks.json), [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
+| Benchmark Process RSS (3 bundles loaded) | `324.12 MB` *(1 bundle)* | `788.83 MB` *(full `.npz` in RAM!)* | **`316.43 MB`** (**`-59.9%`**) | [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
+| Live `uvicorn` server RSS (all children) | — | — | **`387.21 MB`** | [c214_memory_and_latency.json](../artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json) |
 
-## 2. Sustained Telemetry & Audit-Store Soak Benchmarks (`C108`)
-| Run | Elapsed | Events Sent | Accepted / Dup / Drop | Rate | Steady `p50 / p95 / p99` | RSS Delta | Notes |
-|---|---:|---:|---|---:|---|---:|---|
-| `preflight_60s.json` | `60.0 s` | `5,863` | — / — / `0` | `97.7 /s` | `p99 = 4.621 ms` | `+7.2 MB` | Idle host baseline |
-| `preflight_900s.json` | `900.4 s` | `67,346` | — / `0` (old bug) / `0` | `74.8 /s` | `1.569 / 7.003 / 73.12 ms` | `39.6→28.9 MB` | Concurrent dataset extraction I/O spiked `p99` |
-| **`preflight_180s_z13.json`** | **`180.0 s`** | **`16,867`** | **`16,783 / 84 / 0`** | **`93.7 /s`** | **`1.831 / 4.280 / 8.430 ms`** | **`+8.34 MB`** | Clean host + all 4 fault injectors (**5/5 SLOs PASS**) |
+## 2. Database Indexing Verified (`EXPLAIN QUERY PLAN`, `006_v1_indexes.sql`)
+- `assets_by_tenant_status`: **`SEARCH assets USING COVERING INDEX idx_assets_tenant_status (tenant_id=? AND status=?)`**
+- `diagnostics_by_tenant_model`: `SEARCH diagnostics USING INDEX idx_diagnostics_tenant_model_time (tenant_id=? AND model_id=?)`
+- `incidents_by_tenant_state`: `SEARCH incident_reports USING INDEX idx_incidents_tenant_state_time (tenant_id=? AND state=?)`
+- `telemetry_lookup`: `SEARCH telemetry_points USING INDEX idx_tp_lookup (tenant_id=? AND asset_id=? AND sensor_id=?)`
 
-*(Honest disclosure: `3,600 s` attempt terminated at `~1,230 s` due to host/session restart, exit `1073807364`; `24h` soak NOT completed.)*
+## 3. Complexity Summary
+| Component | Time Complexity | Space Complexity |
+|---|---|---|
+| `_SlidingWindowRateLimiter` | `O(1)` amortized per request | `O(R)` hits in active 60 s window |
+| `ShardedTelemetryDispatcher` | `O(1)` shard hash route | `O(n_workers × max_queue)` bounded |
+| `LRU(16)` decimated cycle cache | `O(1)` lookup / eviction | `O(16 × 17 × 240)` (`< 2 MB`) |
+| Batched 17-ch L1 occlusion | `1` batched forward pass (`B <= 17`) | `O(17 × C × L)` |
+| `extract_rich_238_features_arrays` | `O(C × L)` | `O(238)` floats |
 
-## 3. Data-Structure & Database Complexity Notes
-- **Bounded per-asset ring buffers (`deque`):** `O(1)` enqueue/evict/drain, bounded memory `O(assets × max_buffer_size)`.
-- **Deduplication (`deque` + `set`):** `O(1)` duplicate lookup bounded by `max_seen_keys=4096`.
-- **Composite indexes:** `idx_tp_lookup (tenant_id, asset_id, sensor_id, device_time_s DESC)`, `idx_diag_lookup (tenant_id, asset_id, created_at DESC)`, `idx_outbox_pending (status, next_retry_at)`.
-- **Frontend bundle (`frontend/dist`):** Total JS+CSS ~`709 KiB` (`198 KiB` gzip; `vendor-recharts` dominates chart libs).
-
-## v0.5 Measured Notes
-- **`.npz` Preloading Optimization:** Eliminated repeated zip decompression in `scripts/run_v05_p0_experiments.py` (`>3 min` → **`29 s`** for 80 cycles × 6 conditions + NASA C-MAPSS `FD001–FD004`).
-- **Frontend Bundle (v0.5, 11 Views):** `index-DifywBas.js 116.63 kB` (`33.78 kB` gzip) + `vendor-recharts 554.59 kB` (`155.99 kB` gzip) + CSS `38.11 kB` (`7.71 kB` gzip) = **`727.98 kB` total (`202.92 kB` gzip)**.
-- **Live E2E Suite:** `19/19` checks passing in `40 s` (`overflow_px=0`, `page_errors=[]`).
+## 4. Known Scalability Bottlenecks & Next Optimizations
+- Synchronous CPU inference & occlusion inside HTTP workers cap write-heavy replay throughput (`~12.8 req/s` at `c=4` with 3-model ensemble + 17-ch occlusion). Async/on-demand occlusion + ONNX Runtime + dedicated worker pool remove this ceiling.
+- In-process rate limiting & pipeline window buffers need gateway/Redis rate limiting and hash-partitioned stream ingestion before multi-node horizontal autoscaling.
+- Unexecuted: `k6`/`locust` distributed load test, multi-million-row TimescaleDB compression benchmark, and 24-hour continuous soak (`C108`/`C216`).

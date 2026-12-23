@@ -6,9 +6,9 @@
   "status": "PASS_RC3_WITH_PARTIAL_EXTERNAL_QUALIFICATION",
   "register_counts_c211_c220": { "DONE": 8, "PARTIAL": 2, "BLOCKED": 0, "TOTAL": 10 },
   "register_counts_c01_c220": { "DONE": 204, "PARTIAL": 15, "BLOCKED": 1, "TOTAL": 220 },
-  "baseline_remote_ci_be5c92d": {
-    "standard_and_browser_e2e": "https://github.com/bnssaanirudh/machinaX/actions/runs/51333325741 (verify PASS + browser-e2e PASS)",
-    "live_services": "https://github.com/bnssaanirudh/machinaX/actions/runs/51333325893 (live-services PASS)"
+  "verified_remote_ci_0bc50aa": {
+    "standard_and_browser_e2e": "https://github.com/bnssaanirudh/machinaX/actions/runs/51337714070 (verify PASS + browser-e2e PASS)",
+    "live_services": "https://github.com/bnssaanirudh/machinaX/actions/runs/51337714056 (live-services PASS incl. PG 001-007 & deployed Dockerfile.api zero-PIL)"
   },
   "verified_artifacts": {
     "c211_selective_risk": "artifacts/qualification/qual_20261223_v1rc3/c211_selective_risk.json",
@@ -32,7 +32,6 @@
     "C216 (24h soak) and C217 (live Kubernetes cluster) remain PARTIAL; no fabricated qualification evidence.",
     "C211 out-of-block selective risk does not meet <5% at >=40% coverage on UCI 447 (single-rig Fold 2 shift).",
     "Legacy full Dockerfile and dev venv still contain transitive pillow 13.0.0; deployed prod Compose api uses slim Dockerfile.api (zero PIL).",
-    "SLAY HACKS originality rules require organizer confirmation for pre-existing code.",
-    "Remote CI for v1.0.0-rc3 (including PG 007 and deployed Compose zero-PIL assertion) verified post-push."
+    "SLAY HACKS originality rules require organizer confirmation for pre-existing code."
   ]
 }

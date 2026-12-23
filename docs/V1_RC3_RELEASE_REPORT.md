@@ -4,7 +4,7 @@
 > **Register Counts:** **`204 DONE / 15 PARTIAL / 1 BLOCKED`** across **`220` tickets** (`C216` 24h soak & `C217` live K8s honestly marked **`PARTIAL`** — zero inflated completion claims!).
 
 ## Status Breakdown by Evidence Tier
-- **Remotely Verified (`be5c92d` baseline; `v1.0.0-rc3` verified post-push):** Standard CI (`Ruff`, `mypy`, SHA-256 bundles, `pytest`, `Dockerfile.api` zero-`pillow`, Vite build), live Playwright Chromium `browser-e2e` (11 views), and `live-services` (TimescaleDB `001`–`007`, `pg_dump`/`pg_restore`, Mosquitto `2.0.20`, hardened slim 5-service prod Compose).
+- **Remotely Verified (`0bc50aa`):** Standard CI (`verify` + `browser-e2e`: [`51337714070`](https://github.com/bnssaanirudh/machinaX/actions/runs/51337714070)) and `live-services` ([`51337714056`](https://github.com/bnssaanirudh/machinaX/actions/runs/51337714056): TimescaleDB `001`–`007`, CAS registry, `asset_leases`, `pg_dump`/`pg_restore`, Mosquitto `2.0.20`, hardened slim `Dockerfile.api` 5-service prod Compose with `PIL` absent asserted inside the running container).
 - **Locally Verified (Phase XXI):**
   - `C212` **Global-admin RBAC + CAS shared model registry + cross-replica sync** (`2` OS `uvicorn` procs: `403` tenant `reliability_engineer`, `200` CAS promote, `409 Conflict` stale gen, rollback, `APPLIED`+`CONFLICT` audit).
   - `C213` **Durable asset leases + monotonic watermarks + `idx_diagnostics_unique_sample`** (fixed interactive `/replay-recorded` nonce collision!).
