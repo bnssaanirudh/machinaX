@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS diagnostics (
     asset_id VARCHAR(128) NOT NULL,
     sample_id VARCHAR(128) NOT NULL,
     dataset_id VARCHAR(64) NOT NULL,
-    acquisition_type VARCHAR(32) NOT NULL,
+    acquisition_type VARCHAR(64) NOT NULL,
     observed_until DOUBLE PRECISION NOT NULL,
     model_id VARCHAR(128) NOT NULL,
     model_hash VARCHAR(128) NOT NULL,

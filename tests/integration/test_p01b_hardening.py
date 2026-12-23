@@ -169,6 +169,14 @@ def test_pipeline_causal_future_reject_stale_trim_quality_mask_and_buffer_preser
     assert win_meta["window_span_s"] <= 60.0
     assert win_meta["channel_counts"]["PS1"] == 9  # 10 total minus 1 stale
 
+    # Saved record MUST verify cryptographically without post-seal mutation!
+    from machinasense.schemas import PredictionRecord
+
+    loaded = repo.get_diagnostic("t1", res["diagnostic"]["diagnostic_id"])
+    assert loaded is not None
+    PredictionRecord.model_validate(loaded["record"])
+    assert "per_channel" in loaded["record"]["quality"]
+
     # Consumed window should now be empty
     res_empty = pipe_empty.run_buffered_cycle(tenant_id="t1", asset_id="rig1", sample_id="win_empty")
     assert res_empty["status"] == "INSUFFICIENT_WINDOW"

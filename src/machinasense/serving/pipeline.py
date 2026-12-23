@@ -254,9 +254,8 @@ class TelemetryInferencePipeline:
             raise
 
         attr = extra.get("attribution")
-        q_summary = extra.get("quality_summary", {})
+        # Never mutate rec_dict after DiagnosticService seals record_digest!
         rec_dict = rec.model_dump(mode="json")
-        rec_dict["quality"]["per_channel"] = q_summary.get("per_channel", {})
         saved = self.repo.save_diagnostic(
             tenant_id=tenant_id,
             asset_id=asset_id,

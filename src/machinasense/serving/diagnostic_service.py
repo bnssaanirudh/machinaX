@@ -445,6 +445,7 @@ class DiagnosticService:
                 "n_channels_flagged": q_summary["n_channels_flagged"],
                 "joint_min_confidence": joint_conf,
                 "flags": q_summary.get("flags", []),
+                "per_channel": q_summary.get("per_channel", {}),
             },
             abstain=abstain,
             reason_codes=reasons,

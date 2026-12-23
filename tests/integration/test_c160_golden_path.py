@@ -181,6 +181,10 @@ def test_c160_full_15_step_golden_path_with_restart_persistence(tmp_path: Path) 
     hdr_op2 = {"Authorization": f"Bearer {tok_op2}"}
     diags_after = c2.get("/v2/diagnostics?asset_id=hyd_rig_01", headers=hdr_op2).json()["diagnostics"]
     assert any(d["diagnostic_id"] == did for d in diags_after)
+    from machinasense.schemas import PredictionRecord
+
+    for d in diags_after:
+        PredictionRecord.model_validate(d["record"])
     alerts_after = c2.get("/v2/alerts", headers=hdr_op2).json()["alerts"]
     persisted_al = next(a for a in alerts_after if a["alert_id"] == alert_id)
     assert persisted_al["state"] == "ACKNOWLEDGED" and persisted_al["review_note"] == "Checked missing harness"

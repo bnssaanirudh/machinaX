@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS reliability_experiments (
 CREATE INDEX IF NOT EXISTS idx_rel_exp_tenant_time
     ON reliability_experiments(tenant_id, created_at DESC);
 
+-- Widen diagnostics.acquisition_type for suffixed corrupted replay labels (e.g. synthetic_fixture_corrupted_all_missing, 39 chars)
+ALTER TABLE diagnostics ALTER COLUMN acquisition_type TYPE VARCHAR(64);
+
 INSERT INTO schema_migrations (version, description)
     VALUES (4, 'v05_reliability_lab_revocation_governance_feedback')
     ON CONFLICT (version) DO NOTHING;
