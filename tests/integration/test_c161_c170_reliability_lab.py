@@ -55,6 +55,17 @@ def test_c161_jwt_revocation_and_governance_survive_full_restart(tmp_path: Path)
     app2.state.repo.close()
 
 
+def test_c161_seeded_demo_restart_is_idempotent(tmp_path: Path) -> None:
+    """Re-booting create_platform_app(seed_demo_tenant=True) on same DB must NOT crash on ACTIVE model."""
+    db_file = tmp_path / "seeded_restart.db"
+    a1 = create_platform_app(db_path=db_file, environment="local", jwt_secret="c161-seeded-restart-jwt-secret-32b!", seed_demo_tenant=True, demo_admin_password="DemoSeedPass!1")
+    a1.state.repo.close()
+    a2 = create_platform_app(db_path=db_file, environment="local", jwt_secret="c161-seeded-restart-jwt-secret-32b!", seed_demo_tenant=True, demo_admin_password="DemoSeedPass!1")
+    recs = {r["model_id"]: r["state"] for r in a2.state.governance.list_records()}
+    assert recs["cnn1d_uci447@1.1.0"] == "ACTIVE"
+    a2.state.repo.close()
+
+
 def test_c162_c163_fault_injection_determinism_and_risk_coverage() -> None:
     channels: dict[str, list[float | None]] = {ch: [float(i) for i in range(20)] for ch in HYDRAULIC_CHANNEL_ORDER}
     masks = {ch: [True] * 20 for ch in HYDRAULIC_CHANNEL_ORDER}

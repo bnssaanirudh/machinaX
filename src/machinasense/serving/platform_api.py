@@ -833,10 +833,11 @@ def create_platform_app(
         repo.upsert_asset("demo_org", "turbofan_sim_01", "turbofan_engine", "Turbofan Engine FD001 (Simulated)", location="Virtual Bench")
         repo.register_device("demo_org", "gw_hyd_01", "hyd_rig_01", "mqtt")
         twins[("demo_org", "hyd_rig_01")] = build_hydraulic_rig_twin("demo_org", "hyd_rig_01")
-        gov.register_candidate("cnn1d_uci447@1.1.0", "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb", {"macro_f1": 0.7616, "nll": 0.758})
-        gov.mark_validated("cnn1d_uci447@1.1.0", reviewer="audit_v1")
-        gov.approve_for_promotion("cnn1d_uci447@1.1.0", approver="audit_v1", role="admin")
-        gov.promote("cnn1d_uci447@1.1.0", actor="audit_v1")
+        if not any(r["model_id"] == "cnn1d_uci447@1.1.0" for r in gov.list_records()):
+            gov.register_candidate("cnn1d_uci447@1.1.0", "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb", {"macro_f1": 0.7616, "nll": 0.758})
+            gov.mark_validated("cnn1d_uci447@1.1.0", reviewer="audit_v1")
+            gov.approve_for_promotion("cnn1d_uci447@1.1.0", approver="audit_v1", role="admin")
+            gov.promote("cnn1d_uci447@1.1.0", actor="audit_v1")
         gov.register_candidate("lr_baseline_uci447@1.1.0", "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb", {"macro_f1": 0.8737})
         if not repo.list_alerts("demo_org"):
             repo.create_alert("demo_org", "hyd_rig_01", "WATCH", "CALIBRATED_CONF_DROP", "Advisory: cycle-end valve confidence near threshold on demo replay.")
