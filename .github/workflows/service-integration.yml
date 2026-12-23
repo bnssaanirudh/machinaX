@@ -50,9 +50,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
@@ -117,6 +117,21 @@ jobs:
           inc = repo.save_incident_report(tenant_id='org_a', asset_id='shared_id', diagnostic_id=diag_id, alert_id=alert_id, severity='UNKNOWN', advisory={'policy_state': 'UNKNOWN'}, record_digest='c'*64)
           assert repo.get_incident('org_b', inc['incident_id']) is None
           assert repo.approve_incident('org_a', inc['incident_id'], 'ci_alice')['state'] == 'REVIEWED'
+
+          # Exercise 007_v1_rc3_distributed.sql (CAS model registry + durable asset leases & watermarks)
+          st0 = repo.ensure_registry_state('ensemble_uci447@1.0.0')
+          ok_p, st1 = repo.cas_promote_model(to_model_id='xgb_uci447@1.0.0', expected_generation=st0['generation'], actor_id='ci_admin')
+          assert ok_p is True and st1['generation'] == st0['generation'] + 1
+          ok_c, _ = repo.cas_promote_model(to_model_id='cnn1d_uci447@1.1.0', expected_generation=st0['generation'], actor_id='ci_stale')
+          assert ok_c is False  # stale CAS generation rejected!
+          assert len(repo.list_model_governance_audit()) >= 2
+          ok_l1, _ = repo.acquire_asset_lease('org_a', 'shared_id', 'worker_1', ttl_s=30.0)
+          ok_l2, _ = repo.acquire_asset_lease('org_a', 'shared_id', 'worker_2', ttl_s=30.0)
+          assert ok_l1 is True and ok_l2 is False
+          assert repo.advance_asset_watermark('org_a', 'shared_id', 'worker_1', 120.5) is True
+          assert repo.release_asset_lease('org_a', 'shared_id', 'worker_1') is True
+          ok_l3, _ = repo.acquire_asset_lease('org_a', 'shared_id', 'worker_2', ttl_s=30.0)
+          assert ok_l3 is True
 
           # OutboxEventWorker against REAL Postgres (FOR UPDATE SKIP LOCKED, retry, DEAD_LETTER, DELIVERED)
           env_ok = TelemetryEnvelopeV2(tenant_id='org_a', asset_id='shared_id', sensor_id='PS1', source_protocol='mqtt', acquisition_type='simulated_mqtt', sequence=2, device_time_s=now_s, ingest_time_s=now_s, unit='bar', value=156.0)
@@ -302,7 +317,7 @@ jobs:
           ready = get_json('http://127.0.0.1:8000/ready')
           assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
           health = get_json('http://127.0.0.1:8000/health')
-          assert health['version'] == '1.0.0-rc2' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
+          assert health['version'] == '1.0.0-rc3' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
           tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           models = get_json('http://127.0.0.1:8000/v2/models', hdr)['models']
@@ -371,3 +386,5 @@ jobs:
           assert len(hist) == 2 and hist[0]['new_state'] == 'OPEN' and hist[1]['new_state'] == 'ACKNOWLEDGED', hist
           print('FULL_5_SERVICE_API_RESTART_PERSISTENCE_PASS')
           "
+          # Verify ACTUAL deployed Compose api container uses slim Dockerfile.api (ZERO pillow!)
+          docker compose -f infra/docker-compose.prod.yml exec -T api python -c "import importlib.util; assert importlib.util.find_spec('PIL') is None, 'pillow present in deployed Compose api!'; print('DEPLOYED_COMPOSE_API_ZERO_PILLOW_OK')"

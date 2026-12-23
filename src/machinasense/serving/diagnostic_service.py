@@ -377,6 +377,18 @@ class DiagnosticService:
         self.active_model_id = prev_key
         return state
 
+    def sync_active_from_store(self, repo: Any, *, scope: str = "global") -> str | None:
+        """Refresh active_model_id from shared DB registry state without disturbing in-flight calls (C212)."""
+        if not hasattr(repo, "get_registry_state"):
+            return self.active_model_id
+        st = repo.get_registry_state(scope)
+        if not st:
+            return self.active_model_id
+        target = str(st.get("active_model_id", ""))
+        if target and target in self.registry and target != self.active_model_id:
+            self.active_model_id = target
+        return self.active_model_id
+
     def list_models(self) -> list[dict[str, Any]]:
         return [{**st.metadata(), "active": mid == self.active_model_id} for mid, st in self.registry.items()]
 

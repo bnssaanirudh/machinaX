@@ -1,5 +1,14 @@
 # Changelog — MachinaSense-X
 
+## 1.0.0-rc3 (2026-12-23) — Phase XXI Distributed Registry, Leases, Slim Prod Compose, Selective-Risk Audit & RSS Fix (`C211–C220`, `G21`)
+
+- **Fold 2 Selective-Risk Validation (`C211`):** Solved Fold 2 collapse (`121` samples of `115` bar accumulator vs `53–90` elsewhere → `0.5888` acc); Clopper-Pearson 95% UCB + agreement cut worst-fold error **`29.17% → 12.50%`** (`6.90%` pooled err @ `15.8%` cov). Honest verdict: no policy hit `<5%` at `>=40%` out-of-block.
+- **Distributed CAS Model Registry & Global-Admin RBAC (`C212`):** Migration **`007_v1_rc3_distributed.sql`** adds `model_registry_state` (atomic CAS `generation` → `409 Conflict`) + `model_governance_audit`. Fixed privilege-escalation gap: global model promote/rollback requires global **`admin`** (`403` for tenant `reliability_engineer`). Verified across **2 separate OS `uvicorn` processes**.
+- **Durable Asset Leases & Unique Windows (`C213`):** Added `asset_leases` (atomic expiry/reclaim + monotonic watermark + `POST /v2/assets/{id}/lease` → `409 LEASE_HELD`) and `idx_diagnostics_unique_sample` (fixing interactive `/replay-recorded` millisecond nonce collisions!).
+- **Memory & Runtime Optimization (`C214`):** Bounded `LRU(16)` decimated cycle cache + XGBoost `inplace_predict()` slashed RSS from **`788.83 → 317.90 MB`** (`-59.7%`!).
+- **Slim Zero-`pillow` Prod Compose (`C215`):** Switched **`infra/docker-compose.prod.yml`** to **`Dockerfile.api`** (`read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `mem_limit: 1536m`); live CI asserts `find_spec('PIL') is None` inside the deployed Compose `api` container.
+- **Resumable Soak, K8s Honesty & Docs (`C216–C220`):** Built checkpointed `run_c216_soak_daemon.py` (`15s` smoke, honestly `PARTIAL`); `C216` & `C217` stay **`PARTIAL`** (no 24h soak or local K8s cluster). Fixed all stale refs in `SLAY_HACKS_SUBMISSION.md`, added 10-point interviewer walkthrough, `G21.{json,md}`, and `220`-ticket register (**`204 DONE / 15 PARTIAL / 1 BLOCKED`**).
+
 ## 1.0.0-rc2 (2026-12-23) — Phase XX Advanced Model Serving, 2-Process WAL, 6.2× Speedup & Qualification (`C201–C210`, `G20`)
 
 - **CI Audit & Closure (`C201`):** Confirmed triple-green remote CI on `aac4cc8` (`51324873099` `verify` + `browser-e2e`, `51324872991` `live-services` with PG `001`–`006`).

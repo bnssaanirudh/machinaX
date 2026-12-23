@@ -1,0 +1,38 @@
+{
+  "gate": "G21",
+  "phase": "XXI_v1_0_0_rc3_distributed_reliability_and_validation",
+  "release_label": "v1.0.0-rc3",
+  "tickets": ["C211", "C212", "C213", "C214", "C215", "C216", "C217", "C218", "C219", "C220"],
+  "status": "PASS_RC3_WITH_PARTIAL_EXTERNAL_QUALIFICATION",
+  "register_counts_c211_c220": { "DONE": 8, "PARTIAL": 2, "BLOCKED": 0, "TOTAL": 10 },
+  "register_counts_c01_c220": { "DONE": 204, "PARTIAL": 15, "BLOCKED": 1, "TOTAL": 220 },
+  "baseline_remote_ci_be5c92d": {
+    "standard_and_browser_e2e": "https://github.com/bnssaanirudh/machinaX/actions/runs/51333325741 (verify PASS + browser-e2e PASS)",
+    "live_services": "https://github.com/bnssaanirudh/machinaX/actions/runs/51333325893 (live-services PASS)"
+  },
+  "verified_artifacts": {
+    "c211_selective_risk": "artifacts/qualification/qual_20261223_v1rc3/c211_selective_risk.json",
+    "c214_memory_and_latency": "artifacts/qualification/qual_20261223_v1rc3/c214_memory_and_latency.json",
+    "c216_soak_smoke_15s": "artifacts/qualification/qual_20261223_v1rc3/soak/soak_summary.json",
+    "pg_migration_007": "migrations/postgres/007_v1_rc3_distributed.sql",
+    "slim_prod_compose": "infra/docker-compose.prod.yml (Dockerfile.api zero-pillow)"
+  },
+  "key_measured_outcomes": {
+    "c211_best_worst_fold_err": 0.125,
+    "c211_best_pooled_err_at_158_cov": 0.069,
+    "c211_meets_5pct_at_40pct_cov": false,
+    "c214_rss_before_mb": 788.83,
+    "c214_rss_after_mb": 316.43,
+    "c214_live_server_rss_mb": 387.21,
+    "c214_xgb_direct_p50_ms": 32.283,
+    "c214_ensemble_direct_p50_ms": 42.006,
+    "c215_prod_compose_dockerfile": "Dockerfile.api (zero pillow)"
+  },
+  "caveats": [
+    "C216 (24h soak) and C217 (live Kubernetes cluster) remain PARTIAL; no fabricated qualification evidence.",
+    "C211 out-of-block selective risk does not meet <5% at >=40% coverage on UCI 447 (single-rig Fold 2 shift).",
+    "Legacy full Dockerfile and dev venv still contain transitive pillow 13.0.0; deployed prod Compose api uses slim Dockerfile.api (zero PIL).",
+    "SLAY HACKS originality rules require organizer confirmation for pre-existing code.",
+    "Remote CI for v1.0.0-rc3 (including PG 007 and deployed Compose zero-PIL assertion) verified post-push."
+  ]
+}

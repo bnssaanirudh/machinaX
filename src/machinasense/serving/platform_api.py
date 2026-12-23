@@ -627,7 +627,7 @@ def build_platform_router(
                 n_persisted = int(repo.insert_telemetry_batch(batch_envs))
             else:
                 n_persisted = sum(1 for env in batch_envs if repo.insert_telemetry_idempotent(env))
-        sid = f"{bundle['sample_id']}_{int(time.time())}"
+        sid = f"{bundle['sample_id']}_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}"
         try:
             res = pipe.diagnose_and_persist(
                 tenant_id=claims.tenant_id,
@@ -1021,41 +1021,91 @@ def build_platform_router(
         except (KeyError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    # --- Phase XX (C203, C208): Atomic Registry Promotion / Rollback & Non-Prod Demo Reset ---
+    # --- Phase XX/XXI (C203, C208, C212, C213): Shared CAS Registry Promotion, Leases & Demo Reset ---
 
     @router.get("/registry/models")
     def list_registry_models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         _require(authorization, "viewer")
+        diag_svc.sync_active_from_store(repo)
+        shared_state = repo.get_registry_state() if hasattr(repo, "get_registry_state") else None
         return {
             "active_model_id": diag_svc.active_model_id,
+            "generation": int(shared_state["generation"]) if shared_state else 1,
+            "previous_model_id": shared_state.get("previous_model_id") if shared_state else None,
             "loaded_models": diag_svc.list_models(),
             "actuation_enabled": False,
         }
 
+    @router.get("/registry/audit")
+    def list_registry_audit(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        _require(authorization, "viewer")
+        aud = repo.list_model_governance_audit() if hasattr(repo, "list_model_governance_audit") else []
+        return {"audit": aud}
+
     @router.post("/registry/promote")
     def promote_registry_model(req: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        claims = _require(authorization, "reliability_engineer")
+        # Global shared model switch requires global admin (NOT tenant-scoped reliability_engineer! C212).
+        claims = _require(authorization, "admin")
         target = str(req.get("model_id", "")).strip()
         if not target:
             raise HTTPException(status_code=422, detail="model_id is required")
         if not bool(req.get("human_approved", False)):
             raise HTTPException(status_code=403, detail="Explicit human_approved=true required for promotion")
-        try:
-            state = diag_svc.promote_active_model(target)
-        except UnknownModelError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        except Exception as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if target not in diag_svc.registry:
+            raise HTTPException(status_code=404, detail=f"Unknown or unverified model_id '{target}'")
+        if hasattr(repo, "cas_promote_model"):
+            cur_st = repo.ensure_registry_state(diag_svc.active_model_id or target)
+            exp_gen = int(req.get("expected_generation", cur_st["generation"]))
+            ok, new_st = repo.cas_promote_model(
+                to_model_id=target,
+                expected_generation=exp_gen,
+                actor_id=claims.user_id,
+                action="PROMOTE",
+            )
+            if not ok:
+                raise HTTPException(status_code=409, detail={"error": "CONFLICT", "message": "Generation mismatch; reload registry state", "state": new_st})
+            diag_svc.active_model_id = target
+            return {"promoted": True, "actor": claims.user_id, "state": new_st}
+        state = diag_svc.promote_active_model(target)
         return {"promoted": True, "actor": claims.user_id, "state": state}
 
     @router.post("/registry/rollback")
     def rollback_registry_model(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        claims = _require(authorization, "reliability_engineer")
+        claims = _require(authorization, "admin")
+        if hasattr(repo, "cas_promote_model"):
+            cur_st = repo.get_registry_state()
+            if cur_st is None or not cur_st.get("previous_model_id"):
+                raise HTTPException(status_code=409, detail="No verified previous model available for coordinated rollback")
+            prev = str(cur_st["previous_model_id"])
+            if prev not in diag_svc.registry:
+                raise HTTPException(status_code=409, detail="Previous model bundle not loaded/verified")
+            ok, new_st = repo.cas_promote_model(
+                to_model_id=prev,
+                expected_generation=int(cur_st["generation"]),
+                actor_id=claims.user_id,
+                action="ROLLBACK",
+            )
+            if not ok:
+                raise HTTPException(status_code=409, detail={"error": "CONFLICT", "state": new_st})
+            diag_svc.active_model_id = prev
+            return {"rolled_back": True, "actor": claims.user_id, "state": new_st}
         try:
             state = diag_svc.rollback_active_model()
         except Exception as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"rolled_back": True, "actor": claims.user_id, "state": state}
+
+    @router.post("/assets/{asset_id}/lease")
+    def acquire_lease_route(asset_id: str, req: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        if repo.get_asset(claims.tenant_id, asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        owner_id = str(req.get("owner_id", "")).strip() or claims.user_id
+        ttl_s = float(req.get("ttl_s", 30.0))
+        ok, lease = repo.acquire_asset_lease(claims.tenant_id, asset_id, owner_id, ttl_s=ttl_s)
+        if not ok:
+            raise HTTPException(status_code=409, detail={"error": "LEASE_HELD", "lease": lease})
+        return {"acquired": True, "lease": lease}
 
     @router.post("/demo/reset")
     def demo_reset(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -1081,7 +1131,9 @@ def build_platform_router(
             "cwru_spectral": _read_json_if_exists(Path("artifacts/runs/stage7_cwru_transfer/cwru_severity_spectral.json")),
             "ai4i": _read_json_if_exists(Path("artifacts/runs/stage4_ai4i/ai4i_summary.json")),
             "edge_onnx": _read_json_if_exists(Path("artifacts/benchmarks/phase15_onnx_benchmark.json")),
-            "registry_bundle": _read_json_if_exists(Path("artifacts/registry/bundles/cnn1d_uci447__1.1.0/bundle.json")),
+            "registry_bundle": _read_json_if_exists(
+                Path("artifacts/registry/bundles") / f"{(diag_svc.active_model_id or 'ensemble_uci447@1.0.0').replace('@', '__')}/bundle.json"
+            ),
         }
 
     return router
@@ -1107,7 +1159,7 @@ def create_platform_app(
 
     app = FastAPI(
         title="MachinaSense-X Industrial Intelligence Platform",
-        version="1.0.0-rc2",
+        version="1.0.0-rc3",
         description=(
             "Uncertainty-aware industrial condition monitoring, read-only connectivity, digital twin, "
             "and human-reviewed advisory platform. actuation_enabled=false; auto_work_order_created=false."
@@ -1174,6 +1226,10 @@ def create_platform_app(
     if backend_kind == "postgres":
         repo.apply_migrations()
     diag_svc = DiagnosticService.from_default_registry(allow_unverified_empty=True)
+    if diag_svc.active_model_id and hasattr(repo, "ensure_registry_state"):
+        with contextlib.suppress(Exception):
+            repo.ensure_registry_state(diag_svc.active_model_id)
+        diag_svc.sync_active_from_store(repo)
     MODELS_LOADED_GAUGE.set(len(diag_svc.registry))
     QUEUE_DEPTH_GAUGE.set(0)
     pipe = TelemetryInferencePipeline(diagnostic_service=diag_svc, repo=repo)
@@ -1231,7 +1287,7 @@ def create_platform_app(
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
-            "version": "1.0.0-rc2",
+            "version": "1.0.0-rc3",
             "backend_kind": backend_kind,
             "models_loaded": len(diag_svc.registry),
             "advisory_only": True,

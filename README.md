@@ -6,7 +6,7 @@
 
 *Industrial AI that knows when to abstain — never guessing on corrupted sensors, never silently falling back to mocks, never actuating physical equipment.*
 
-[![Version](https://img.shields.io/badge/version-v1.0.0--rc2-0f172a?style=flat-square)](docs/V1_RC2_QUALIFICATION_REPORT.md)
+[![Version](https://img.shields.io/badge/version-v1.0.0--rc3-0f172a?style=flat-square)](docs/V1_RC3_RELEASE_REPORT.md)
 [![Safety](https://img.shields.io/badge/actuation-DISABLED-b45309?style=flat-square)](docs/V1_SECURITY_REPORT.md)
 [![CI](https://img.shields.io/badge/CI-verify%20%7C%20browser--e2e%20%7C%20live--services-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![Bandit](https://img.shields.io/badge/Bandit-0%20HIGH%20%7C%200%20MED-15803d?style=flat-square)](docs/V1_SECURITY_REPORT.md)
@@ -90,5 +90,5 @@ Open `http://127.0.0.1:5173` → **Open Console** → **Connect /v2 API** (`tena
 
 ## Verification & Honest Boundaries
 - **Automated CI (`.github/workflows/`):** 3 jobs — `verify` (Ruff, mypy, register check, SHA-256 bundle, offline pytest, evidence tamper check, `pip-audit`, non-root Docker build, Vite build), `browser-e2e` (live Playwright Chromium across all 11 views), and `live-services` (TimescaleDB `001–006`, `pg_dump/pg_restore`, Mosquitto `2.0.20` auth/ACL, 5-service prod Compose boot).
-- **Why `v1.0.0-rc1` (not unqualified `v1.0.0`):** Physical edge hardware (`C87` `BLOCKED` / `C107`), plant PLC (`C104`), uninterrupted 24h soak (`C108`), `XJTU-SY` (`C112`), live Kubernetes (`C138`), authorized cloud staging (`C139`), online `cnn1d_uci447@1.1.0` vs offline ensemble swap (`C185`), and unpatched transitive `pillow 13.0.0` (`CVE-2026-137940`, `fix_versions=[]`, never imported in app code, `review-by 2027-01-31`) remain explicitly tracked. See [V1_KNOWN_LIMITATIONS.md](docs/V1_KNOWN_LIMITATIONS.md).
+- **Why `v1.0.0-rc3` (not unqualified `v1.0.0`):** Physical edge hardware (`C87` `BLOCKED` / `C107`), plant PLC (`C104`), uninterrupted 24h soak (`C108` / `C216` `PARTIAL`), `XJTU-SY` (`C112`), live Kubernetes (`C138` / `C217` `PARTIAL`; hardened slim `Dockerfile.api` 5-service Compose IS remotely verified), authorized cloud staging (`C139`), out-of-block selective risk (`C211`: `6.90%` pooled err @ `15.8%` cov, worst fold `12.50%`), and legacy dev/Streamlit `pillow 13.0.0` (`CVE-2026-137940`, **eliminated** from prod Compose `Dockerfile.api`!) remain explicitly tracked. See [V1_RC3_RELEASE_REPORT.md](docs/V1_RC3_RELEASE_REPORT.md).
 - **Safety Posture:** `actuation_enabled=false` · `auto_work_order_created=false` · `causal_claim=false` · Not safety-certified or field-fleet validated.

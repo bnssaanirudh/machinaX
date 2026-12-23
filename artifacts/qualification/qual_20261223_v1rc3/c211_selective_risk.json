@@ -1,0 +1,411 @@
+{
+  "block_size": 40,
+  "fold_diagnostics": [
+    {
+      "eval_accumulator_dist": {
+        "0": 120,
+        "1": 94,
+        "2": 53,
+        "3": 173
+      },
+      "eval_n": 440,
+      "eval_range_min_max": [
+        0,
+        2199
+      ],
+      "eval_valve_dist": {
+        "0": 68,
+        "1": 70,
+        "2": 72,
+        "3": 230
+      },
+      "exact_acc": 0.65,
+      "fold": 0,
+      "model_agreement_rate": 0.4682,
+      "per_comp_acc": {
+        "cooler_condition": 0.9977,
+        "hydraulic_accumulator": 0.7886,
+        "pump_leakage": 0.975,
+        "valve_condition": 0.85
+      }
+    },
+    {
+      "eval_accumulator_dist": {
+        "0": 144,
+        "1": 80,
+        "2": 80,
+        "3": 96
+      },
+      "eval_n": 400,
+      "eval_range_min_max": [
+        40,
+        1879
+      ],
+      "eval_valve_dist": {
+        "0": 63,
+        "1": 59,
+        "2": 58,
+        "3": 220
+      },
+      "exact_acc": 0.8425,
+      "fold": 1,
+      "model_agreement_rate": 0.6175,
+      "per_comp_acc": {
+        "cooler_condition": 1.0,
+        "hydraulic_accumulator": 0.905,
+        "pump_leakage": 0.9875,
+        "valve_condition": 0.9425
+      }
+    },
+    {
+      "eval_accumulator_dist": {
+        "0": 126,
+        "1": 81,
+        "2": 121,
+        "3": 117
+      },
+      "eval_n": 445,
+      "eval_range_min_max": [
+        80,
+        2204
+      ],
+      "eval_valve_dist": {
+        "0": 83,
+        "1": 88,
+        "2": 91,
+        "3": 183
+      },
+      "exact_acc": 0.4944,
+      "fold": 2,
+      "model_agreement_rate": 0.4562,
+      "per_comp_acc": {
+        "cooler_condition": 0.9843,
+        "hydraulic_accumulator": 0.5888,
+        "pump_leakage": 0.9843,
+        "valve_condition": 0.9124
+      }
+    },
+    {
+      "eval_accumulator_dist": {
+        "0": 160,
+        "1": 80,
+        "2": 55,
+        "3": 105
+      },
+      "eval_n": 400,
+      "eval_range_min_max": [
+        120,
+        2119
+      ],
+      "eval_valve_dist": {
+        "0": 62,
+        "1": 63,
+        "2": 69,
+        "3": 206
+      },
+      "exact_acc": 0.6875,
+      "fold": 3,
+      "model_agreement_rate": 0.5425,
+      "per_comp_acc": {
+        "cooler_condition": 1.0,
+        "hydraulic_accumulator": 0.72,
+        "pump_leakage": 0.9975,
+        "valve_condition": 0.9625
+      }
+    },
+    {
+      "eval_accumulator_dist": {
+        "0": 258,
+        "1": 64,
+        "2": 90,
+        "3": 108
+      },
+      "eval_n": 520,
+      "eval_range_min_max": [
+        160,
+        2159
+      ],
+      "eval_valve_dist": {
+        "0": 84,
+        "1": 80,
+        "2": 70,
+        "3": 286
+      },
+      "exact_acc": 0.7365,
+      "fold": 4,
+      "model_agreement_rate": 0.5692,
+      "per_comp_acc": {
+        "cooler_condition": 0.9904,
+        "hydraulic_accumulator": 0.8327,
+        "pump_leakage": 0.9865,
+        "valve_condition": 0.9019
+      }
+    }
+  ],
+  "guard_gap": 5,
+  "honest_note": "No evaluation-fold labels touched for thresholds. Block exchangeability across operating regimes of a single rig is imperfect; Clopper-Pearson intervals assume i.i.d. within accepted pool and are reported as empirical diagnostics, NOT distribution-free field guarantees.",
+  "n_total": 2205,
+  "ordinal_accumulator_summary": [
+    {
+      "acc_f1": 0.763,
+      "argmax_bar_mae": 3.625,
+      "expected_bar_mae": 6.649,
+      "fold": 0
+    },
+    {
+      "acc_f1": 0.8925,
+      "argmax_bar_mae": 1.012,
+      "expected_bar_mae": 4.484,
+      "fold": 1
+    },
+    {
+      "acc_f1": 0.5515,
+      "argmax_bar_mae": 5.854,
+      "expected_bar_mae": 6.374,
+      "fold": 2
+    },
+    {
+      "acc_f1": 0.651,
+      "argmax_bar_mae": 4.112,
+      "expected_bar_mae": 5.604,
+      "fold": 3
+    },
+    {
+      "acc_f1": 0.8115,
+      "argmax_bar_mae": 2.356,
+      "expected_bar_mae": 5.888,
+      "fold": 4
+    }
+  ],
+  "policies": {
+    "blend_clopper_pearson_ucb": {
+      "folds": [
+        {
+          "acc_n": 72,
+          "cov": 0.1636,
+          "err": 0.0,
+          "err_n": 0,
+          "fold": 0,
+          "rej_n": 368,
+          "thr": 0.7944
+        },
+        {
+          "acc_n": 0,
+          "cov": 0.0,
+          "err": null,
+          "err_n": 0,
+          "fold": 1,
+          "rej_n": 400,
+          "thr": null
+        },
+        {
+          "acc_n": 92,
+          "cov": 0.2067,
+          "err": 0.1304,
+          "err_n": 12,
+          "fold": 2,
+          "rej_n": 353,
+          "thr": 0.6861
+        },
+        {
+          "acc_n": 0,
+          "cov": 0.0,
+          "err": null,
+          "err_n": 0,
+          "fold": 3,
+          "rej_n": 400,
+          "thr": null
+        },
+        {
+          "acc_n": 193,
+          "cov": 0.3712,
+          "err": 0.0725,
+          "err_n": 14,
+          "fold": 4,
+          "rej_n": 327,
+          "thr": 0.6941
+        }
+      ],
+      "meets_5pct_pooled_and_40pct_cov": false,
+      "pooled_acc_n": 357,
+      "pooled_clopper_pearson_95_upper": 0.0996,
+      "pooled_cov": 0.1619,
+      "pooled_err": 0.0728,
+      "pooled_err_n": 26,
+      "pooled_rej_n": 1848,
+      "worst_fold_err": 0.1304
+    },
+    "blend_conf_5pct_cal": {
+      "folds": [
+        {
+          "acc_n": 112,
+          "cov": 0.2545,
+          "err": 0.0982,
+          "err_n": 11,
+          "fold": 0,
+          "rej_n": 328,
+          "thr": 0.7262
+        },
+        {
+          "acc_n": 153,
+          "cov": 0.3825,
+          "err": 0.0065,
+          "err_n": 1,
+          "fold": 1,
+          "rej_n": 247,
+          "thr": 0.6861
+        },
+        {
+          "acc_n": 168,
+          "cov": 0.3775,
+          "err": 0.2917,
+          "err_n": 49,
+          "fold": 2,
+          "rej_n": 277,
+          "thr": 0.6058
+        },
+        {
+          "acc_n": 155,
+          "cov": 0.3875,
+          "err": 0.0258,
+          "err_n": 4,
+          "fold": 3,
+          "rej_n": 245,
+          "thr": 0.654
+        },
+        {
+          "acc_n": 237,
+          "cov": 0.4558,
+          "err": 0.1097,
+          "err_n": 26,
+          "fold": 4,
+          "rej_n": 283,
+          "thr": 0.6339
+        }
+      ],
+      "meets_5pct_pooled_and_40pct_cov": false,
+      "pooled_acc_n": 825,
+      "pooled_clopper_pearson_95_upper": 0.1299,
+      "pooled_cov": 0.3741,
+      "pooled_err": 0.1103,
+      "pooled_err_n": 91,
+      "pooled_rej_n": 1380,
+      "worst_fold_err": 0.2917
+    },
+    "blend_disagree_plus_margin": {
+      "folds": [
+        {
+          "acc_n": 72,
+          "cov": 0.1636,
+          "err": 0.0,
+          "err_n": 0,
+          "fold": 0,
+          "rej_n": 368,
+          "thr": 0.7944
+        },
+        {
+          "acc_n": 0,
+          "cov": 0.0,
+          "err": null,
+          "err_n": 0,
+          "fold": 1,
+          "rej_n": 400,
+          "thr": null
+        },
+        {
+          "acc_n": 88,
+          "cov": 0.1978,
+          "err": 0.125,
+          "err_n": 11,
+          "fold": 2,
+          "rej_n": 357,
+          "thr": 0.6861
+        },
+        {
+          "acc_n": 0,
+          "cov": 0.0,
+          "err": null,
+          "err_n": 0,
+          "fold": 3,
+          "rej_n": 400,
+          "thr": null
+        },
+        {
+          "acc_n": 188,
+          "cov": 0.3615,
+          "err": 0.0691,
+          "err_n": 13,
+          "fold": 4,
+          "rej_n": 332,
+          "thr": 0.6941
+        }
+      ],
+      "meets_5pct_pooled_and_40pct_cov": false,
+      "pooled_acc_n": 348,
+      "pooled_clopper_pearson_95_upper": 0.0956,
+      "pooled_cov": 0.1578,
+      "pooled_err": 0.069,
+      "pooled_err_n": 24,
+      "pooled_rej_n": 1857,
+      "worst_fold_err": 0.125
+    },
+    "blend_disagreement_gated": {
+      "folds": [
+        {
+          "acc_n": 112,
+          "cov": 0.2545,
+          "err": 0.0982,
+          "err_n": 11,
+          "fold": 0,
+          "rej_n": 328,
+          "thr": 0.7262
+        },
+        {
+          "acc_n": 151,
+          "cov": 0.3775,
+          "err": 0.0066,
+          "err_n": 1,
+          "fold": 1,
+          "rej_n": 249,
+          "thr": 0.6861
+        },
+        {
+          "acc_n": 174,
+          "cov": 0.391,
+          "err": 0.3678,
+          "err_n": 64,
+          "fold": 2,
+          "rej_n": 271,
+          "thr": 0.5416
+        },
+        {
+          "acc_n": 146,
+          "cov": 0.365,
+          "err": 0.0137,
+          "err_n": 2,
+          "fold": 3,
+          "rej_n": 254,
+          "thr": 0.658
+        },
+        {
+          "acc_n": 272,
+          "cov": 0.5231,
+          "err": 0.1434,
+          "err_n": 39,
+          "fold": 4,
+          "rej_n": 248,
+          "thr": 0.5015
+        }
+      ],
+      "meets_5pct_pooled_and_40pct_cov": false,
+      "pooled_acc_n": 855,
+      "pooled_clopper_pearson_95_upper": 0.1577,
+      "pooled_cov": 0.3878,
+      "pooled_err": 0.1368,
+      "pooled_err_n": 117,
+      "pooled_rej_n": 1350,
+      "worst_fold_err": 0.3678
+    }
+  },
+  "suite": "c211_robust_selective_classification_and_fold2_diagnosis"
+}

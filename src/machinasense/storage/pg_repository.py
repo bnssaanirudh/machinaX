@@ -853,3 +853,156 @@ class PostgresPlatformRepository:
         conn.commit()
         return self.get_incident(tenant_id, incident_id) if updated else None
 
+    # --- Phase XXI (C212, C213): PostgreSQL Distributed Registry CAS & Asset Leases ---
+
+    def get_registry_state(self, scope: str = "global") -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT scope, active_model_id, previous_model_id, generation, updated_by, EXTRACT(EPOCH FROM updated_at) FROM model_registry_state WHERE scope = %s",
+                (scope,),
+            )
+            r = cur.fetchone()
+        if not r:
+            return None
+        return {
+            "scope": str(r[0]), "active_model_id": str(r[1]), "previous_model_id": r[2],
+            "generation": int(r[3]), "updated_by": str(r[4]), "updated_at": float(r[5]),
+        }
+
+    def ensure_registry_state(self, active_model_id: str, *, scope: str = "global") -> dict[str, Any]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO model_registry_state(scope, active_model_id, previous_model_id, generation, updated_by)
+                   VALUES (%s, %s, NULL, 1, 'system') ON CONFLICT (scope) DO NOTHING""",
+                (scope, active_model_id),
+            )
+        conn.commit()
+        return self.get_registry_state(scope) or {}
+
+    def cas_promote_model(
+        self,
+        *,
+        to_model_id: str,
+        expected_generation: int,
+        actor_id: str,
+        action: str = "PROMOTE",
+        scope: str = "global",
+    ) -> tuple[bool, dict[str, Any]]:
+        import uuid
+
+        aid = f"mgov_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT active_model_id, generation FROM model_registry_state WHERE scope = %s FOR UPDATE",
+                (scope,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                cur.execute(
+                    """INSERT INTO model_registry_state(scope, active_model_id, previous_model_id, generation, updated_by)
+                       VALUES (%s, %s, NULL, 1, %s)""",
+                    (scope, to_model_id, actor_id),
+                )
+                from_id, res_gen = None, 1
+                ok = expected_generation in (0, 1)
+                outcome = "APPLIED" if ok else "CONFLICT"
+            else:
+                from_id, cur_gen = str(row[0]), int(row[1])
+                if cur_gen != expected_generation:
+                    ok, res_gen, outcome = False, cur_gen, "CONFLICT"
+                else:
+                    res_gen = cur_gen + 1
+                    cur.execute(
+                        """UPDATE model_registry_state
+                           SET active_model_id = %s, previous_model_id = %s, generation = %s, updated_by = %s, updated_at = NOW()
+                           WHERE scope = %s AND generation = %s""",
+                        (to_model_id, from_id, res_gen, actor_id, scope, expected_generation),
+                    )
+                    ok, outcome = True, "APPLIED"
+            cur.execute(
+                """INSERT INTO model_governance_audit
+                   (audit_id, scope, action, actor_id, from_model_id, to_model_id, expected_generation, resulting_generation, outcome, detail)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                (aid, scope, action, actor_id, from_id, to_model_id, expected_generation, res_gen, outcome, "" if ok else "generation mismatch"),
+            )
+        conn.commit()
+        return ok, (self.get_registry_state(scope) or {})
+
+    def list_model_governance_audit(self, scope: str = "global", limit: int = 50) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT audit_id, scope, action, actor_id, from_model_id, to_model_id, expected_generation, resulting_generation, outcome, detail, EXTRACT(EPOCH FROM created_at) FROM model_governance_audit WHERE scope = %s ORDER BY created_at DESC LIMIT %s",
+                (scope, limit),
+            )
+            rows = cur.fetchall()
+        return [
+            {
+                "audit_id": str(r[0]), "scope": str(r[1]), "action": str(r[2]), "actor_id": str(r[3]),
+                "from_model_id": r[4], "to_model_id": str(r[5]), "expected_generation": r[6],
+                "resulting_generation": r[7], "outcome": str(r[8]), "detail": str(r[9]), "created_at": float(r[10]),
+            }
+            for r in rows
+        ]
+
+    def acquire_asset_lease(
+        self,
+        tenant_id: str,
+        asset_id: str,
+        owner_id: str,
+        *,
+        ttl_s: float = 30.0,
+    ) -> tuple[bool, dict[str, Any]]:
+        conn = self._get_conn()
+        eff_ttl = max(1.0, float(ttl_s))
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s)
+                   VALUES (%s, %s, %s, NOW() + (%s * INTERVAL '1 second'), 0.0)
+                   ON CONFLICT (tenant_id, asset_id) DO UPDATE
+                   SET owner_id = EXCLUDED.owner_id, lease_expires_at = EXCLUDED.lease_expires_at, updated_at = NOW()
+                   WHERE asset_leases.owner_id = EXCLUDED.owner_id OR asset_leases.lease_expires_at <= NOW()
+                   RETURNING tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s""",
+                (tenant_id, asset_id, owner_id, eff_ttl),
+            )
+            row = cur.fetchone()
+            ok = row is not None
+            if not ok:
+                cur.execute(
+                    "SELECT tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s FROM asset_leases WHERE tenant_id = %s AND asset_id = %s",
+                    (tenant_id, asset_id),
+                )
+                row = cur.fetchone()
+        conn.commit()
+        if not row:
+            return False, {}
+        return ok, {
+            "tenant_id": str(row[0]), "asset_id": str(row[1]), "owner_id": str(row[2]),
+            "lease_expires_at": float(row[3]), "watermark_time_s": float(row[4]),
+        }
+
+    def advance_asset_watermark(self, tenant_id: str, asset_id: str, owner_id: str, watermark_time_s: float) -> bool:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE asset_leases SET watermark_time_s = GREATEST(watermark_time_s, %s), updated_at = NOW() WHERE tenant_id = %s AND asset_id = %s AND owner_id = %s",
+                (float(watermark_time_s), tenant_id, asset_id, owner_id),
+            )
+            updated = cur.rowcount > 0
+        conn.commit()
+        return updated
+
+    def release_asset_lease(self, tenant_id: str, asset_id: str, owner_id: str) -> bool:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM asset_leases WHERE tenant_id = %s AND asset_id = %s AND owner_id = %s",
+                (tenant_id, asset_id, owner_id),
+            )
+            removed = cur.rowcount > 0
+        conn.commit()
+        return removed
+

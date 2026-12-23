@@ -1,0 +1,14 @@
+{
+  "suite": "c216_checkpointed_soak",
+  "start_utc": "2026-12-23T12:52:13Z",
+  "end_utc": "2026-12-23T12:52:28Z",
+  "elapsed_s": 15.0,
+  "target_24h_s": 86400.0,
+  "is_24h_soak": false,
+  "accepted_events": 289,
+  "duplicates_rejected": 2,
+  "rss_start_mb": 40.32,
+  "rss_peak_mb": 40.66,
+  "db_healthy_end": true,
+  "status": "PARTIAL_SHORT_WINDOW_NOT_24H"
+}

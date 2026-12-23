@@ -70,6 +70,11 @@ class PlatformRepository:
             "CREATE INDEX IF NOT EXISTS idx_fb_diag ON operator_feedback(tenant_id, diagnostic_id, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS reliability_experiments (run_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT, actor_id TEXT NOT NULL, fault_mode TEXT NOT NULL, seed INTEGER NOT NULL, n_samples INTEGER NOT NULL, summary_json TEXT NOT NULL, record_digest TEXT NOT NULL, created_at REAL NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_rel_exp ON reliability_experiments(tenant_id, created_at DESC)",
+            "CREATE TABLE IF NOT EXISTS model_registry_state (scope TEXT PRIMARY KEY, active_model_id TEXT NOT NULL, previous_model_id TEXT, generation INTEGER NOT NULL DEFAULT 1, updated_by TEXT NOT NULL DEFAULT 'system', updated_at REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS model_governance_audit (audit_id TEXT PRIMARY KEY, scope TEXT NOT NULL, action TEXT NOT NULL, actor_id TEXT NOT NULL, from_model_id TEXT, to_model_id TEXT NOT NULL, expected_generation INTEGER, resulting_generation INTEGER, outcome TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_model_gov_audit_time ON model_governance_audit(scope, created_at DESC)",
+            "CREATE TABLE IF NOT EXISTS asset_leases (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, owner_id TEXT NOT NULL, lease_expires_at REAL NOT NULL, watermark_time_s REAL NOT NULL DEFAULT 0.0, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_diagnostics_unique_sample ON diagnostics(tenant_id, asset_id, sample_id)",
         ]
         with self._lock:
             self.conn.execute("BEGIN IMMEDIATE")
@@ -789,3 +794,138 @@ class PlatformRepository:
             if cur.rowcount == 0:
                 return None
         return self.get_incident(tenant_id, incident_id)
+
+    # --- Phase XXI (C212, C213): Shared Registry CAS, Audit & Durable Asset Leases ---
+
+    def get_registry_state(self, scope: str = "global") -> dict[str, Any] | None:
+        with self._lock:
+            r = self.conn.execute("SELECT * FROM model_registry_state WHERE scope=?", (scope,)).fetchone()
+        return dict(r) if r else None
+
+    def ensure_registry_state(self, active_model_id: str, *, scope: str = "global") -> dict[str, Any]:
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO model_registry_state(scope, active_model_id, previous_model_id, generation, updated_by, updated_at) VALUES(?,?,NULL,1,'system',?)",
+                (scope, active_model_id, now),
+            )
+            r = self.conn.execute("SELECT * FROM model_registry_state WHERE scope=?", (scope,)).fetchone()
+        return dict(r)
+
+    def cas_promote_model(
+        self,
+        *,
+        to_model_id: str,
+        expected_generation: int,
+        actor_id: str,
+        action: str = "PROMOTE",
+        scope: str = "global",
+    ) -> tuple[bool, dict[str, Any]]:
+        """Atomic Compare-And-Swap shared active-model switch across processes (C212)."""
+        now = time.time()
+        aid = f"mgov_{uuid.uuid4().hex[:12]}"
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur_row = self.conn.execute("SELECT * FROM model_registry_state WHERE scope=?", (scope,)).fetchone()
+                if cur_row is None:
+                    self.conn.execute(
+                        "INSERT INTO model_registry_state(scope, active_model_id, previous_model_id, generation, updated_by, updated_at) VALUES(?,?,NULL,1,?,?)",
+                        (scope, to_model_id, actor_id, now),
+                    )
+                    res_gen = 1
+                    from_id = None
+                    ok = expected_generation in (0, 1)
+                    outcome = "APPLIED" if ok else "CONFLICT"
+                else:
+                    from_id = str(cur_row["active_model_id"])
+                    cur_gen = int(cur_row["generation"])
+                    if cur_gen != expected_generation:
+                        ok = False
+                        res_gen = cur_gen
+                        outcome = "CONFLICT"
+                    else:
+                        res_gen = cur_gen + 1
+                        self.conn.execute(
+                            "UPDATE model_registry_state SET active_model_id=?, previous_model_id=?, generation=?, updated_by=?, updated_at=? WHERE scope=? AND generation=?",
+                            (to_model_id, from_id, res_gen, actor_id, now, scope, expected_generation),
+                        )
+                        ok = True
+                        outcome = "APPLIED"
+                self.conn.execute(
+                    "INSERT INTO model_governance_audit(audit_id, scope, action, actor_id, from_model_id, to_model_id, expected_generation, resulting_generation, outcome, detail, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (aid, scope, action, actor_id, from_id, to_model_id, expected_generation, res_gen, outcome, "" if ok else "generation mismatch", now),
+                )
+                row = self.conn.execute("SELECT * FROM model_registry_state WHERE scope=?", (scope,)).fetchone()
+                self.conn.execute("COMMIT")
+                return ok, dict(row) if row else {}
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def list_model_governance_audit(self, scope: str = "global", limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM model_governance_audit WHERE scope=? ORDER BY created_at DESC LIMIT ?",
+                (scope, limit),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def acquire_asset_lease(
+        self,
+        tenant_id: str,
+        asset_id: str,
+        owner_id: str,
+        *,
+        ttl_s: float = 30.0,
+    ) -> tuple[bool, dict[str, Any]]:
+        """Atomic durable per-asset lease with automatic expiry reclaim across processes (C213)."""
+        now = time.time()
+        exp = now + max(1.0, ttl_s)
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                cur_row = self.conn.execute(
+                    "SELECT * FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                    (tenant_id, asset_id),
+                ).fetchone()
+                if cur_row is None:
+                    self.conn.execute(
+                        "INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s, updated_at) VALUES(?,?,?,?,0.0,?)",
+                        (tenant_id, asset_id, owner_id, exp, now),
+                    )
+                    ok = True
+                elif str(cur_row["owner_id"]) == owner_id or float(cur_row["lease_expires_at"]) <= now:
+                    self.conn.execute(
+                        "UPDATE asset_leases SET owner_id=?, lease_expires_at=?, updated_at=? WHERE tenant_id=? AND asset_id=?",
+                        (owner_id, exp, now, tenant_id, asset_id),
+                    )
+                    ok = True
+                else:
+                    ok = False
+                row = self.conn.execute(
+                    "SELECT * FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                    (tenant_id, asset_id),
+                ).fetchone()
+                self.conn.execute("COMMIT")
+                return ok, dict(row) if row else {}
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def advance_asset_watermark(self, tenant_id: str, asset_id: str, owner_id: str, watermark_time_s: float) -> bool:
+        now = time.time()
+        with self._lock:
+            cur = self.conn.execute(
+                "UPDATE asset_leases SET watermark_time_s=MAX(watermark_time_s, ?), updated_at=? WHERE tenant_id=? AND asset_id=? AND owner_id=?",
+                (float(watermark_time_s), now, tenant_id, asset_id, owner_id),
+            )
+            return cur.rowcount > 0
+
+    def release_asset_lease(self, tenant_id: str, asset_id: str, owner_id: str) -> bool:
+        with self._lock:
+            cur = self.conn.execute(
+                "DELETE FROM asset_leases WHERE tenant_id=? AND asset_id=? AND owner_id=?",
+                (tenant_id, asset_id, owner_id),
+            )
+            return cur.rowcount > 0

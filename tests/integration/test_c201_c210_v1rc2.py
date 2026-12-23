@@ -84,7 +84,7 @@ def test_c203_c208_registry_api_and_demo_reset(tmp_path: Path, monkeypatch) -> N
     )
     try:
         c = TestClient(app)
-        assert c.get("/health").json()["version"] == "1.0.0-rc2"
+        assert c.get("/health").json()["version"] == "1.0.0-rc3"
         tok = c.post("/v2/auth/login", json={"tenant_id": "demo_org", "username": "demo_admin", "password": pw}).json()["access_token"]
         hdr = {"Authorization": f"Bearer {tok}"}
 

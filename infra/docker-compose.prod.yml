@@ -20,8 +20,17 @@ services:
   api:
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.api
     user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1536m
+    cpus: "2.0"
     command: ["uvicorn", "machinasense.serving.platform_api:create_platform_app_from_env", "--factory", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       MACHINASENSE_ENV: "production"

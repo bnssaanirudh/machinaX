@@ -154,13 +154,11 @@ class NativeXGBMultiHead:
         return cls(boosters)
 
     def predict_probs(self, x_238: np.ndarray) -> dict[str, np.ndarray]:
-        import xgboost as xgb
-
-        x = np.atleast_2d(np.asarray(x_238, dtype=np.float32))
-        dmat = xgb.DMatrix(x)
+        x = np.ascontiguousarray(np.atleast_2d(np.asarray(x_238, dtype=np.float32)))
         out: dict[str, np.ndarray] = {}
         for comp, classes in HYDRAULIC_CLASS_MAP.items():
-            raw = np.asarray(self.boosters[comp].predict(dmat), dtype=np.float64)
+            # inplace_predict avoids DMatrix allocation overhead per call (C214)
+            raw = np.asarray(self.boosters[comp].inplace_predict(x), dtype=np.float64)
             if raw.ndim == 1:
                 raw = raw.reshape(x.shape[0], len(classes))
             row_sum = np.clip(raw.sum(axis=1, keepdims=True), 1e-12, None)

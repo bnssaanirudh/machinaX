@@ -1,4 +1,4 @@
-# MachinaSense-X Task Register (C01–C210)
+# MachinaSense-X Task Register (C01–C220)
 
 Generated from [task_register.json](task_register.json) via `scripts/register_tool.py render`.
 Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` and C61–C100 are preserved verbatim without renumbering; C101–C150 extend the platform through Phases XI–XV.
@@ -7,13 +7,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 
 | Status | Count |
 |---|---:|
-| DONE | 196 |
-| PARTIAL | 13 |
+| DONE | 204 |
+| PARTIAL | 15 |
 | BLOCKED | 1 |
 | IN_PROGRESS | 0 |
 | TODO | 0 |
 | NOT_APPLICABLE | 0 |
-| **TOTAL** | **210** |
+| **TOTAL** | **220** |
 
 ## Gates
 
@@ -39,8 +39,9 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | G18 | C171–C180 | Phase XVIII v0.5: reliability policy, champion-challenger routing, C173 2nd-cycle EW, 60s windowing, backend twin, SVG topology, counterfactual lab, advisory & incidents |
 | G19 | C181–C200 | Phase XIX v1.0.0-rc1: benchmarks, sharded dispatcher, resilience suite, observability, selective risk study, security hardening, DB indexes, OpenAPI, CI Playwright E2E, portfolio & SLAY HACKS docs |
 | G20 | C201–C210 | Phase XX v1.0.0-rc2: remote CI audit, zero-pickle XGB/ensemble bundles, atomic promote/rollback, 5-fold blocked CV, 2-process WAL consistency, 6.2x HTTP replay speedup, slim API Dockerfile & SLAY HACKS eligibility audit |
+| G21 | C211–C220 | Phase XXI v1.0.0-rc3: Fold 2 selective-risk study, shared CAS model registry + global-admin RBAC, durable asset leases (PG 007), bounded LRU cache + inplace_predict RSS fix, slim Compose zero-pillow deployment, resumable soak runner & full doc sync |
 
-## Full 210-Ticket Register
+## Full 220-Ticket Register
 
 | ID | Stage | Priority | Status | Deps | Title | Files | Checks / Evidence | Limitations | Commit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -254,3 +255,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | C208 | XX | P0 | **DONE** | C187, C194 | Slim zero-pillow API Dockerfile, PyPI pillow audit & demo reset endpoint | `Dockerfile.api`, `src/machinasense/serving/platform_api.py`, `docs/V1_SECURITY_REPORT.md` | Dockerfile.api omits streamlit/matplotlib (CI asserts find_spec(PIL) is None); demo reset 403 in prod; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Full legacy Dockerfile & dev venv retain transitive pillow 13.0.0 CVE-2026-137940 (review-by 2027-01-31) | - |
 | C209 | XX | P0 | **DONE** | C198, C199 | Portfolio polish & Devpost SLAY HACKS eligibility verification | `README.md`, `docs/SLAY_HACKS_SUBMISSION.md`, `frontend/src/components/ConsoleApp.tsx` | Verified Devpost SLAY HACKS rules; prominent pre-existing-code warning added; KPI 196/210; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Core code predates hackathon; organizer confirmation required before submitting | - |
 | C210 | XX | P0 | **DONE** | C201, C202, C203, C204, C205, C206, C207, C208, C209 | Gate G20 & v1.0.0-rc2 release qualification report | `artifacts/gates/G20.json`, `artifacts/gates/G20.md`, `docs/V1_RC2_QUALIFICATION_REPORT.md`, `CHANGELOG.md` | 210 tickets reconciled: 196 DONE / 13 PARTIAL / 1 BLOCKED; G20 PASS_RC2; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld honestly | - |
+| C211 | XXI | P0 | **DONE** | C204 | Robust selective classification, Fold 2 diagnosis & Clopper-Pearson UCB study | `scripts/run_c211_selective_risk_study.py`, `artifacts/qualification/qual_20261223_v1rc3/c211_selective_risk.json`, `docs/SELECTIVE_RISK_VALIDATION.md` | Fold 2 root cause solved (121x 115-bar accumulator); UCB+agree cut worst-fold err 29.17%->12.50%; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | No policy met <5% risk at >=40% coverage out-of-block (6.90% pooled err @ 15.8% cov) | - |
+| C212 | XXI | P0 | **DONE** | C203 | Distributed shared CAS model registry & global-admin RBAC enforcement | `migrations/postgres/007_v1_rc3_distributed.sql`, `src/machinasense/storage/repository.py`, `src/machinasense/storage/pg_repository.py`, `src/machinasense/serving/platform_api.py`, `docs/DISTRIBUTED_MODEL_REGISTRY.md` | test_c212 2 OS uvicorn procs: 403 tenant rel_eng, 200 CAS promote, 409 stale gen, rollback & audit PASS; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | - | - |
+| C213 | XXI | P0 | **DONE** | C205 | Durable asset leases, monotonic watermarks & unique diagnostic windows | `migrations/postgres/007_v1_rc3_distributed.sql`, `src/machinasense/storage/repository.py`, `src/machinasense/storage/pg_repository.py`, `docs/DISTRIBUTED_TELEMETRY.md` | test_c213 expiry reclaim, monotonic watermark, non-owner block & unique index PASS; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | In-process rate limiter remains single-node; guarantees at-least-once + idempotency | - |
+| C214 | XXI | P1 | **DONE** | C206 | Memory RSS optimization (bounded LRU 16) & XGB inplace_predict | `src/machinasense/serving/pipeline.py`, `src/machinasense/models/tabular_ensemble.py`, `scripts/run_c214_memory_benchmark.py`, `docs/RUNTIME_RESOURCE_OPTIMIZATION.md` | RSS 788.83->316.43 MB (-59.9%); live server 387.21 MB; XGB direct 44.7->32.3 ms; 0 HTTP errors c=1/4/8; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | - | - |
+| C215 | XXI | P0 | **DONE** | C208 | Switch prod Compose to slim zero-pillow Dockerfile.api with container hardening | `infra/docker-compose.prod.yml`, `.github/workflows/service-integration.yml`, `docs/CONTAINER_SECURITY_QUALIFICATION.md` | read_only, cap_drop ALL, no-new-privileges, mem_limit 1536m; CI asserts PIL absent in deployed Compose api; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Legacy full Dockerfile & dev venv retain transitive pillow 13.0.0 warning (review-by 2027-01-31) | - |
+| C216 | XXI | P1 | **PARTIAL** | C108 | Checkpointed resumable 24-hour reliability soak runner & smoke | `scripts/run_c216_soak_daemon.py`, `artifacts/qualification/qual_20261223_v1rc3/soak/soak_summary.json` | 15.0s smoke PASS (289 acc, 2 dup, RSS 40.32->40.66 MB, db_ok=true); Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Full 86,400s (24h) uninterrupted soak NOT completed (is_24h_soak=false) | - |
+| C217 | XXI | P1 | **PARTIAL** | C138 | Live Kubernetes cluster qualification check | `infra/k8s/api-deployment.yaml` | Checked kind/k3d/minikube & docker info on host; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | kind/k3d/minikube absent and Docker Desktop daemon stopped locally; static manifests only | - |
+| C218 | XXI | P1 | **DONE** | C208, C193 | Recruiter-accessible reproducible demo & v1.0.0-rc3 UI sync | `frontend/src/components/ConsoleApp.tsx`, `scripts/demo_start.ps1`, `scripts/demo_start.sh` | Console updated to v1.0.0-rc3 & 204/220 KPI; npm run build PASS; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Public HTTPS hosting not provisioned (cost/approval boundary) | - |
+| C219 | XXI | P0 | **DONE** | C209 | Full doc sync, stale SLAY HACKS fixes & 10-point interviewer walkthrough | `docs/SLAY_HACKS_SUBMISSION.md`, `docs/TECHNICAL_INTERVIEW_GUIDE.md`, `README.md`, `CHANGELOG.md` | Fixed all stale CNN1D/RC1/1.39% refs in SLAY_HACKS_SUBMISSION.md; added 10-point Phase XXI walkthrough; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | SLAY HACKS originality rules require organizer confirmation for pre-existing baseline code | - |
+| C220 | XXI | P0 | **DONE** | C211, C212, C213, C214, C215, C216, C217, C218, C219 | Independent Gate G21 & v1.0.0-rc3 release qualification report | `artifacts/gates/G21.json`, `artifacts/gates/G21.md`, `docs/V1_RC3_RELEASE_REPORT.md` | 220 tickets reconciled: 204 DONE / 15 PARTIAL / 1 BLOCKED; G21 PASS_RC3; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld honestly | - |

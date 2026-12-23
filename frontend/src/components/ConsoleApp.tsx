@@ -487,7 +487,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
           <span className="lp-mark" style={{ background: '#ff9100', color: '#000' }}>MSX</span>
           <div>
             <h1>MachinaSense-X</h1>
-            <span>v1.0.0-rc2 · Read-Only</span>
+            <span>v1.0.0-rc3 · Read-Only</span>
           </div>
         </div>
 
@@ -565,7 +565,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <div className="kpi-cell"><div className="kpi-label">Monitored Assets</div><div className="kpi-val"><CountUp value={String(displayAssets.length)} /></div><div className="kpi-sub">{mode}</div></div>
               <div className="kpi-cell"><div className="kpi-label">Open Advisory Alerts</div><div className="kpi-val"><CountUp value={String(alerts.filter((a) => a.state === 'OPEN').length)} /></div><div className="kpi-sub">Human review required</div></div>
               <div className="kpi-cell"><div className="kpi-label">Loaded Verified Models</div><div className="kpi-val" style={{ fontSize: 16, paddingTop: 6 }}>{models[0]?.model_id ?? (jwtToken ? 'None (503)' : 'Connect /v2')}</div><div className="kpi-sub">{models[0] ? `${models[0].acquisition_type} · ${models[0].calibration_version}` : 'Not connected'}</div></div>
-              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="196/210" /></div><div className="kpi-sub">Phase XX v1.0-rc2 Qualification</div></div>
+              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="204/220" /></div><div className="kpi-sub">Phase XXI v1.0-rc3 Qualification</div></div>
             </div>
             {obsSummary && (
               <div className="paper-card" style={{ marginBottom: 16 }}>

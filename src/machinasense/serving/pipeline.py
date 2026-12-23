@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -388,7 +389,14 @@ class TelemetryInferencePipeline:
 
 
 _CYCLE_CACHE_LOCK = threading.Lock()
-_CYCLE_CACHE: dict[str, tuple[dict[str, tuple[np.ndarray, np.ndarray]], list[str]]] = {}
+_SPLIT_IDS_CACHE: dict[str, list[str]] = {}
+_CYCLE_LRU_MAX = 16
+_CYCLE_LRU: OrderedDict[tuple[str, str, str], tuple[str, dict[str, list[float | None]], dict[str, list[bool]]]] = OrderedDict()
+
+
+def cycle_cache_stats() -> dict[str, int]:
+    with _CYCLE_CACHE_LOCK:
+        return {"entries": len(_CYCLE_LRU), "max_entries": _CYCLE_LRU_MAX}
 
 
 def load_recorded_hydraulic_cycle(
@@ -400,41 +408,54 @@ def load_recorded_hydraulic_cycle(
 ) -> dict[str, Any]:
     """Load ONE real held-out test cycle (zero labels read!) or deterministic synthetic fixture if absent.
 
-    Caches the read-only parsed numpy arrays & split IDs in memory (C206) so HTTP replay does not
-    repeatedly decompress parsed_cache.npz on every request. Never caches predictions!
+    Uses a bounded LRU cache (`max_entries=16`) of ALREADY-DECIMATED `<=240 pt` channel dicts
+    instead of holding all 2,205 full-resolution arrays in RAM (C214: drops RSS ~450 MB).
+    Never caches predictions!
     """
     if cache_path.is_file() and split_path.is_file():
-        ckey = f"{cache_path.resolve()}::{split_path.resolve()}"
+        sk = str(split_path.resolve())
+        ck = str(cache_path.resolve())
         with _CYCLE_CACHE_LOCK:
-            cached = _CYCLE_CACHE.get(ckey)
-            if cached is None:
+            test_ids = _SPLIT_IDS_CACHE.get(sk)
+            if test_ids is None:
                 split = json.loads(split_path.read_text(encoding="utf-8"))
                 test_ids = list(split["test_ids"])
-                with np.load(cache_path) as npz:
-                    pre = {
-                        ch: (np.asarray(npz[f"x_{ch}"], dtype=np.float32), np.asarray(npz[f"m_{ch}"], dtype=bool))
-                        for ch in HYDRAULIC_CHANNEL_ORDER
-                    }
-                cached = (pre, test_ids)
-                _CYCLE_CACHE[ckey] = cached
-        pre, test_ids = cached
-        chosen_id = test_ids[0] if cycle_index is None else test_ids[cycle_index % len(test_ids)]
-        raw_idx = int(chosen_id.rsplit("_c", 1)[1])
-        channels: dict[str, list[float | None]] = {}
-        masks: dict[str, list[bool]] = {}
-        for ch in HYDRAULIC_CHANNEL_ORDER:
-            x = pre[ch][0][raw_idx]
-            m = pre[ch][1][raw_idx]
-            # Downsample high-rate channels uniformly to <= 240 pts for fast API/UI transfer while preserving shape
-            if x.size > 240:
-                step = max(1, x.size // 240)
-                x = x[::step][:240]
-                m = m[::step][:240]
-            channels[ch] = [None if not bool(mv) else float(round(float(xv), 5)) for xv, mv in zip(x, m, strict=True)]
-            masks[ch] = [bool(mv) for mv in m]
+                _SPLIT_IDS_CACHE[sk] = test_ids
+            chosen_id = test_ids[0] if cycle_index is None else test_ids[cycle_index % len(test_ids)]
+            lru_key = (ck, sk, chosen_id)
+            hit = _CYCLE_LRU.get(lru_key)
+            if hit is not None:
+                _CYCLE_LRU.move_to_end(lru_key)
+                sample_id, base_ch, base_mk = hit
+                channels = {ch: list(vals) for ch, vals in base_ch.items()}
+                masks = {ch: list(ms) for ch, ms in base_mk.items()}
+            else:
+                sample_id = chosen_id
+                channels = {}
+                masks = {}
+        if not channels:
+            raw_idx = int(chosen_id.rsplit("_c", 1)[1])
+            with np.load(cache_path) as npz:
+                for ch in HYDRAULIC_CHANNEL_ORDER:
+                    x = np.asarray(npz[f"x_{ch}"][raw_idx], dtype=np.float32)
+                    m = np.asarray(npz[f"m_{ch}"][raw_idx], dtype=bool)
+                    if x.size > 240:
+                        step = max(1, x.size // 240)
+                        x = x[::step][:240]
+                        m = m[::step][:240]
+                    channels[ch] = [None if not bool(mv) else float(round(float(xv), 5)) for xv, mv in zip(x, m, strict=True)]
+                    masks[ch] = [bool(mv) for mv in m]
+            with _CYCLE_CACHE_LOCK:
+                _CYCLE_LRU[lru_key] = (
+                    chosen_id,
+                    {ch: list(vals) for ch, vals in channels.items()},
+                    {ch: list(ms) for ch, ms in masks.items()},
+                )
+                _CYCLE_LRU.move_to_end(lru_key)
+                while len(_CYCLE_LRU) > _CYCLE_LRU_MAX:
+                    _CYCLE_LRU.popitem(last=False)
         acq = "real_lab_rig"
         synth = False
-        sample_id = chosen_id
     else:
         # Honest explicit synthetic fallback ONLY when raw UCI archive is absent (e.g. clean offline CI)
         rng = np.random.default_rng(42)

@@ -12,7 +12,7 @@ import yaml
 def test_register_and_gate_counts_consistent() -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
     tasks = reg["tasks"]
-    assert len(tasks) in (150, 160, 170, 180, 200, 210)
+    assert len(tasks) in (150, 160, 170, 180, 200, 210, 220)
     c100 = [t for t in tasks if int(t["id"][1:]) <= 100]
     c150 = [t for t in tasks if int(t["id"][1:]) <= 150]
     assert len(c100) == 100 and len(c150) == 150
@@ -47,11 +47,16 @@ def test_register_and_gate_counts_consistent() -> None:
         c200_counts = dict(Counter(t["status"] for t in tasks if int(t["id"][1:]) <= 200))
         for k, v in c200_counts.items():
             assert g19["register_counts_c01_c200"].get(k) == v, f"G19 count mismatch on {k}"
-    if len(tasks) == 210:
+    if len(tasks) >= 210:
         g20 = json.loads(Path("artifacts/gates/G20.json").read_text(encoding="utf-8"))
-        c210_counts = dict(Counter(t["status"] for t in tasks))
+        c210_counts = dict(Counter(t["status"] for t in tasks if int(t["id"][1:]) <= 210))
         for k, v in c210_counts.items():
             assert g20["register_counts_c01_c210"].get(k) == v, f"G20 count mismatch on {k}"
+    if len(tasks) == 220:
+        g21 = json.loads(Path("artifacts/gates/G21.json").read_text(encoding="utf-8"))
+        c220_counts = dict(Counter(t["status"] for t in tasks))
+        for k, v in c220_counts.items():
+            assert g21["register_counts_c01_c220"].get(k) == v, f"G21 count mismatch on {k}"
 
 
 def test_qualification_profiles_fail_closed_schema() -> None:
