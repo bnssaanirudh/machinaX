@@ -29,6 +29,12 @@ from machinasense.features.preprocess import ChannelScaler
 from machinasense.features.quality import ChannelQualityBounds, QualityMonitor
 from machinasense.hashing import sha256_bytes, sha256_canonical, sha256_file
 from machinasense.models.cnn1d import CompactCNN1D
+from machinasense.models.tabular_ensemble import (
+    CalibratedHybridEnsemble,
+    NativeXGBMultiHead,
+    PureJsonLinearModel,
+    extract_rich_238_features_arrays,
+)
 from machinasense.models.tensor_adapter import antialias_resample_1d
 from machinasense.schemas import KNOWN_DATASET_IDS, PredictionRecord
 from machinasense.storage.model_registry import CorruptBundleError, LocalModelRegistry
@@ -57,7 +63,7 @@ class LoadedModelState:
         self,
         model_id: str,
         model_hash: str,
-        model: torch.nn.Module,
+        model: torch.nn.Module | None,
         scaler: ChannelScaler,
         target_len: int,
         calibrator: TemperatureCalibrator | None = None,
@@ -65,10 +71,19 @@ class LoadedModelState:
         quality_monitor: QualityMonitor | None = None,
         acquisition_type: str = "real_lab_rig",
         supported_asset_types: tuple[str, ...] = ("hydraulic_test_rig",),
+        *,
+        model_kind: str = "cnn1d",
+        bundle_digest: str = "",
+        xgb_model: NativeXGBMultiHead | None = None,
+        ensemble_model: CalibratedHybridEnsemble | None = None,
     ) -> None:
         self.model_id = model_id
         self.model_hash = model_hash
         self.model = model
+        self.model_kind = model_kind
+        self.bundle_digest = bundle_digest
+        self.xgb_model = xgb_model
+        self.ensemble_model = ensemble_model
         self.scaler = scaler
         self.target_len = target_len
         self.calibrator = calibrator or TemperatureCalibrator(
@@ -78,12 +93,15 @@ class LoadedModelState:
         self.quality_monitor = quality_monitor
         self.acquisition_type = acquisition_type
         self.supported_asset_types = supported_asset_types
-        self.model.eval()
+        if self.model is not None:
+            self.model.eval()
 
     def metadata(self) -> dict[str, Any]:
         return {
             "model_id": self.model_id,
+            "model_kind": self.model_kind,
             "model_hash": self.model_hash,
+            "bundle_digest": self.bundle_digest,
             "preprocessing_hash": self.scaler.fit_hash(),
             "calibration_version": self.calibrator.version,
             "policy_version": self.policy.version,
@@ -94,18 +112,9 @@ class LoadedModelState:
         }
 
 
-def load_verified_bundle_from_registry(reg_root: Path = Path("artifacts/registry")) -> LoadedModelState | None:
-    """Load active verified immutable bundle from LocalModelRegistry (checks all SHA-256 hashes)."""
-    if not (reg_root / "registry_state.json").is_file():
-        return None
-    reg = LocalModelRegistry(reg_root)
-    bundle = reg.active_bundle()
-    if bundle is None:
-        return None
+def _load_single_bundle_state(reg: LocalModelRegistry, model_id: str, model_version: str) -> LoadedModelState:
+    bundle = reg.verify_bundle(model_id, model_version)
     bdir = reg.bundle_dir(bundle.model_id, bundle.model_version)
-    mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
-    state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=True)
-    mdl.load_state_dict(state["model_state"])
     scaler = ChannelScaler.from_dict(json.loads((bdir / "scaler.json").read_text(encoding="utf-8")))
     cal_d = json.loads((bdir / "calibration.json").read_text(encoding="utf-8"))
     cal = TemperatureCalibrator(cal_d["temperatures"], version=cal_d["version"])
@@ -131,6 +140,60 @@ def load_verified_bundle_from_registry(reg_root: Path = Path("artifacts/registry
             for ch, d in qb.items()
         }
         qmon = QualityMonitor(HYDRAULIC_CHANNEL_ORDER, bounds)
+
+    arch_low = bundle.architecture.lower()
+    if "ensemble" in arch_low or (bdir / "lr_model.json").is_file():
+        lr_m = PureJsonLinearModel.from_dict(json.loads((bdir / "lr_model.json").read_text(encoding="utf-8")))
+        xgb_m = NativeXGBMultiHead.load_from_dir(bdir)
+        cnn_m = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
+        state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=True)
+        cnn_m.load_state_dict(state["model_state"])
+        mt = cal_d["member_temperatures"]
+        ens = CalibratedHybridEnsemble(
+            lr_model=lr_m,
+            xgb_model=xgb_m,
+            cnn_model=cnn_m,
+            lr_temps=mt["lr"],
+            xgb_temps=mt["xgb"],
+            cnn_temps=mt["cnn"],
+            weights=cal_d["weights"],
+        )
+        return LoadedModelState(
+            f"{bundle.model_id}@{bundle.model_version}",
+            bundle.bundle_digest,
+            None,
+            scaler,
+            target_len=120,
+            calibrator=cal,
+            policy=pol,
+            quality_monitor=qmon,
+            acquisition_type=bundle.acquisition_type.value,
+            supported_asset_types=("hydraulic_test_rig",),
+            model_kind="ensemble_lr_xgb_cnn",
+            bundle_digest=bundle.bundle_digest,
+            ensemble_model=ens,
+        )
+    if "xgb" in arch_low or (bdir / "xgb_cooler_condition.json").is_file():
+        xgb_m = NativeXGBMultiHead.load_from_dir(bdir)
+        return LoadedModelState(
+            f"{bundle.model_id}@{bundle.model_version}",
+            bundle.bundle_digest,
+            None,
+            scaler,
+            target_len=120,
+            calibrator=cal,
+            policy=pol,
+            quality_monitor=qmon,
+            acquisition_type=bundle.acquisition_type.value,
+            supported_asset_types=("hydraulic_test_rig",),
+            model_kind="xgb_238",
+            bundle_digest=bundle.bundle_digest,
+            xgb_model=xgb_m,
+        )
+
+    mdl = CompactCNN1D(len(HYDRAULIC_CHANNEL_ORDER), HYDRAULIC_CLASS_MAP, hidden_dim=48)
+    state = torch.load(bdir / "best.pt", map_location="cpu", weights_only=True)
+    mdl.load_state_dict(state["model_state"])
     return LoadedModelState(
         f"{bundle.model_id}@{bundle.model_version}",
         sha256_file(bdir / "best.pt"),
@@ -142,7 +205,20 @@ def load_verified_bundle_from_registry(reg_root: Path = Path("artifacts/registry
         quality_monitor=qmon,
         acquisition_type=bundle.acquisition_type.value,
         supported_asset_types=("hydraulic_test_rig",),
+        model_kind="cnn1d",
+        bundle_digest=bundle.bundle_digest,
     )
+
+
+def load_verified_bundle_from_registry(reg_root: Path = Path("artifacts/registry")) -> LoadedModelState | None:
+    """Load active verified immutable bundle from LocalModelRegistry (checks all SHA-256 hashes)."""
+    if not (reg_root / "registry_state.json").is_file():
+        return None
+    reg = LocalModelRegistry(reg_root)
+    bundle = reg.active_bundle()
+    if bundle is None:
+        return None
+    return _load_single_bundle_state(reg, bundle.model_id, bundle.model_version)
 
 
 def load_fallback_checkpoint_state() -> LoadedModelState | None:
@@ -228,38 +304,86 @@ def _compute_input_manifest_hash(
 class DiagnosticService:
     """Unified, stateless, thread-safe CPU diagnostic & occlusion service."""
 
-    def __init__(self, models: dict[str, LoadedModelState] | None = None) -> None:
+    def __init__(self, models: dict[str, LoadedModelState] | None = None, *, reg_root: Path | None = None, active_model_id: str | None = None) -> None:
         torch.set_num_threads(1)
         self.registry: dict[str, LoadedModelState] = dict(models or {})
+        self.reg_root = reg_root
+        self.active_model_id = active_model_id or (next(iter(self.registry.keys())) if self.registry else None)
 
     @classmethod
     def from_default_registry(cls, reg_root: Path = Path("artifacts/registry"), *, allow_unverified_empty: bool = False) -> DiagnosticService:
-        st: LoadedModelState | None = None
-        try:
-            st = load_verified_bundle_from_registry(reg_root)
-        except CorruptBundleError as exc:
-            # On clean checkouts where gitignored weights (e.g. best.pt) are absent, allow
-            # non-diagnostic platform endpoints to boot while /v2/diagnose fails closed (503).
-            # Checksum mismatches (tampering) are ALWAYS re-raised!
-            if "Bundle file missing" in str(exc) and allow_unverified_empty:
-                logger.warning("Verified bundle weights absent under '%s' (%s); diagnostic inference will return 503.", reg_root, exc)
-                st = None
-            else:
-                raise
-        st = st or load_fallback_checkpoint_state()
-        if st is None:
+        loaded: dict[str, LoadedModelState] = {}
+        active_key: str | None = None
+        if (reg_root / "registry_state.json").is_file():
+            reg = LocalModelRegistry(reg_root)
+            try:
+                active_b = reg.active_bundle()
+            except CorruptBundleError as exc:
+                if "Bundle file missing" in str(exc) and allow_unverified_empty:
+                    logger.warning("Verified bundle weights absent under '%s' (%s); diagnostic inference will return 503.", reg_root, exc)
+                    active_b = None
+                else:
+                    raise
+            if active_b is not None:
+                active_key = f"{active_b.model_id}@{active_b.model_version}"
+                st_act = _load_single_bundle_state(reg, active_b.model_id, active_b.model_version)
+                loaded[active_key] = st_act
+            # Load remaining verified immutable bundles for shadow comparison, promotion & rollback (C202/C203)
+            for item in reg.list_bundles():
+                key = str(item["key"])
+                if key in loaded:
+                    continue
+                try:
+                    loaded[key] = _load_single_bundle_state(reg, str(item["model_id"]), str(item["model_version"]))
+                except (CorruptBundleError, FileNotFoundError, ImportError) as exc:
+                    if allow_unverified_empty or "Missing native XGBoost" in str(exc):
+                        logger.warning("Skipping optional bundle '%s': %s", key, exc)
+                    else:
+                        raise
+        if not loaded:
+            fb = load_fallback_checkpoint_state()
+            if fb is not None:
+                loaded[fb.model_id] = fb
+                active_key = fb.model_id
+        if not loaded:
             if allow_unverified_empty:
-                return cls({})
+                return cls({}, reg_root=reg_root)
             raise ModelUnavailableError(f"No verified diagnostic model bundle found under '{reg_root}'")
-        return cls({st.model_id: st})
+        return cls(loaded, reg_root=reg_root, active_model_id=active_key)
+
+    def promote_active_model(self, model_id: str) -> dict[str, Any]:
+        """Atomically promote a verified registered model bundle to active (C203)."""
+        if model_id not in self.registry:
+            raise UnknownModelError(f"Unknown model_id '{model_id}'")
+        if self.reg_root is not None and (self.reg_root / "registry_state.json").is_file():
+            reg = LocalModelRegistry(self.reg_root)
+            mid, mver = model_id.split("@", 1)
+            state = reg.promote(mid, mver)
+        else:
+            state = {"active": model_id, "history": [self.active_model_id] if self.active_model_id and self.active_model_id != model_id else []}
+        self.active_model_id = model_id
+        return state
+
+    def rollback_active_model(self) -> dict[str, Any]:
+        """Roll back atomically to the previously active verified bundle (C203)."""
+        if self.reg_root is None or not (self.reg_root / "registry_state.json").is_file():
+            raise RuntimeError("No file-backed registry available for rollback")
+        reg = LocalModelRegistry(self.reg_root)
+        state = reg.rollback()
+        prev_key = str(state["active"])
+        if prev_key not in self.registry:
+            mid, mver = prev_key.split("@", 1)
+            self.registry[prev_key] = _load_single_bundle_state(reg, mid, mver)
+        self.active_model_id = prev_key
+        return state
 
     def list_models(self) -> list[dict[str, Any]]:
-        return [st.metadata() for st in self.registry.values()]
+        return [{**st.metadata(), "active": mid == self.active_model_id} for mid, st in self.registry.items()]
 
     def select_model(self, model_id: str | None = None) -> LoadedModelState:
         if not self.registry:
             raise ModelUnavailableError("No verified diagnostic model loaded")
-        chosen = model_id or next(iter(self.registry.keys()))
+        chosen = model_id or self.active_model_id or next(iter(self.registry.keys()))
         if chosen not in self.registry:
             raise UnknownModelError(f"Unknown model_id '{chosen}'")
         return self.registry[chosen]
@@ -269,7 +393,7 @@ class DiagnosticService:
         st: LoadedModelState,
         channels: dict[str, list[float | None]],
         masks: dict[str, list[bool]] | None,
-    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, Any]]:
+    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, Any], dict[str, np.ndarray], dict[str, np.ndarray]]:
         raw_arrays: dict[str, np.ndarray] = {}
         raw_masks: dict[str, np.ndarray] = {}
         sig_res: list[np.ndarray] = []
@@ -342,7 +466,30 @@ class DiagnosticService:
 
         x_t = torch.from_numpy(np.stack(sig_res, axis=0)).unsqueeze(0)
         m_t = torch.from_numpy(np.stack(msk_res, axis=0)).unsqueeze(0)
-        return x_t, m_t, q_summary
+        return x_t, m_t, q_summary, raw_arrays, raw_masks
+
+    def _predict_probs(
+        self,
+        st: LoadedModelState,
+        x_t: torch.Tensor,
+        m_t: torch.Tensor,
+        raw_arrays: dict[str, np.ndarray],
+        raw_masks: dict[str, np.ndarray],
+    ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+        if st.model_kind == "ensemble_lr_xgb_cnn" and st.ensemble_model is not None:
+            x_238 = extract_rich_238_features_arrays(raw_arrays, raw_masks)
+            cal_probs_np = st.ensemble_model.predict_cal_probs(x_238, x_t, m_t)
+            return cal_probs_np, cal_probs_np
+        if st.model_kind == "xgb_238" and st.xgb_model is not None:
+            x_238 = extract_rich_238_features_arrays(raw_arrays, raw_masks)
+            raw_probs_np = st.xgb_model.predict_probs(x_238)
+            logits_np = {c: np.log(np.clip(pv, 1e-12, 1.0)) for c, pv in raw_probs_np.items()}
+            return st.calibrator.transform_logits(logits_np), raw_probs_np
+        assert st.model is not None
+        with torch.no_grad():
+            logits_t = st.model(x_t, m_t)
+        logits_np = {c: t.detach().cpu().numpy() for c, t in logits_t.items()}
+        return st.calibrator.transform_logits(logits_np), {c: softmax_np(lg) for c, lg in logits_np.items()}
 
     def diagnose(
         self,
@@ -367,13 +514,8 @@ class DiagnosticService:
             raise DiagnosticInputError(f"Unsupported dataset_id '{dataset_id}'; refusing provenance coercion.")
         st = self.select_model(model_id)
         t0 = time.perf_counter()
-        x_t, m_t, q_summary = self._prepare_tensors(st, channels, masks)
-
-        with torch.no_grad():
-            logits_t = st.model(x_t, m_t)
-        logits_np = {c: t.detach().cpu().numpy() for c, t in logits_t.items()}
-        cal_probs_np = st.calibrator.transform_logits(logits_np)
-        raw_probs_np = {c: softmax_np(lg) for c, lg in logits_np.items()}
+        x_t, m_t, q_summary, raw_arrays, raw_masks = self._prepare_tensors(st, channels, masks)
+        cal_probs_np, raw_probs_np = self._predict_probs(st, x_t, m_t, raw_arrays, raw_masks)
 
         comp_probs: dict[str, dict[str, float]] = {}
         pred_labels: dict[str, str] = {}
@@ -392,7 +534,7 @@ class DiagnosticService:
 
         attr_payload: dict[str, Any] | None = None
         if compute_attribution:
-            attr_payload = self._occlusion_from_tensors(st, x_t, m_t, comp_probs)
+            attr_payload = self._occlusion_from_tensors(st, x_t, m_t, comp_probs, raw_arrays, raw_masks)
 
         input_digest = _compute_input_manifest_hash(
             sample_id=sample_id,
@@ -461,37 +603,65 @@ class DiagnosticService:
         x_t: torch.Tensor,
         m_t: torch.Tensor,
         base_probs: dict[str, dict[str, float]],
+        raw_arrays: dict[str, np.ndarray],
+        raw_masks: dict[str, np.ndarray],
     ) -> dict[str, Any]:
-        """Real per-sensor occlusion sensitivity (zero + mask=0 per channel, sum |delta P|).
+        """Batched per-sensor occlusion sensitivity (zero + mask=0 per channel, sum |delta P|).
 
-        Associative perturbation sensitivity ONLY — NOT a causal physical root-cause proof.
+        Executes ONE batched pass over all present channels (C206 optimization) instead of 17
+        sequential single-sample passes. Associative sensitivity ONLY — NOT physical causality.
         """
-        scores: list[dict[str, Any]] = []
-        raw_deltas: list[float] = []
-        with torch.no_grad():
-            for ci, ch in enumerate(HYDRAULIC_CHANNEL_ORDER):
-                if not bool(m_t[0, ci].any().item()):
-                    raw_deltas.append(0.0)
-                    scores.append({"sensor": ch, "raw_delta_l1": 0.0, "normalized_weight": 0.0, "present": False})
-                    continue
-                x_occ = x_t.clone()
-                m_occ = m_t.clone()
-                x_occ[0, ci] = 0.0
-                m_occ[0, ci] = False
-                occ_logits = {c: t.detach().cpu().numpy() for c, t in st.model(x_occ, m_occ).items()}
+        present_indices = [ci for ci in range(len(HYDRAULIC_CHANNEL_ORDER)) if bool(m_t[0, ci].any().item())]
+        delta_by_ci: dict[int, float] = {}
+        if present_indices:
+            k = len(present_indices)
+            x_batch = x_t.repeat(k, 1, 1)
+            m_batch = m_t.repeat(k, 1, 1)
+            for bi, ci in enumerate(present_indices):
+                x_batch[bi, ci] = 0.0
+                m_batch[bi, ci] = False
+            if st.model_kind in ("ensemble_lr_xgb_cnn", "xgb_238"):
+                base_238 = extract_rich_238_features_arrays(raw_arrays, raw_masks)
+                x_238_batch = np.repeat(base_238[None, :], k, axis=0)
+                for bi, ci in enumerate(present_indices):
+                    x_238_batch[bi, ci * 14 : (ci + 1) * 14] = 0.0
+                if st.model_kind == "ensemble_lr_xgb_cnn" and st.ensemble_model is not None:
+                    occ_probs = st.ensemble_model.predict_cal_probs(x_238_batch, x_batch, m_batch)
+                elif st.xgb_model is not None:
+                    raw_p = st.xgb_model.predict_probs(x_238_batch)
+                    occ_probs = st.calibrator.transform_logits({c: np.log(np.clip(pv, 1e-12, 1.0)) for c, pv in raw_p.items()})
+                else:
+                    occ_probs = {}
+            else:
+                assert st.model is not None
+                with torch.no_grad():
+                    occ_logits = {c: t.detach().cpu().numpy() for c, t in st.model(x_batch, m_batch).items()}
                 occ_probs = st.calibrator.transform_logits(occ_logits)
+            for bi, ci in enumerate(present_indices):
                 delta = 0.0
                 for comp, classes in HYDRAULIC_CLASS_MAP.items():
                     base_vec = np.asarray([base_probs[comp][cls_n] for cls_n in classes], dtype=np.float64)
-                    delta += float(np.sum(np.abs(base_vec - occ_probs[comp][0])))
-                raw_deltas.append(delta)
-                scores.append({"sensor": ch, "raw_delta_l1": round(delta, 5), "normalized_weight": 0.0, "present": True})
-        tot = sum(raw_deltas)
-        for item in scores:
-            item["normalized_weight"] = round(float(item["raw_delta_l1"]) / tot, 4) if tot > 1e-12 else 0.0
+                    delta += float(np.sum(np.abs(base_vec - occ_probs[comp][bi])))
+                delta_by_ci[ci] = delta
+
+        scores: list[dict[str, Any]] = []
+        tot = sum(delta_by_ci.values())
+        for ci, ch in enumerate(HYDRAULIC_CHANNEL_ORDER):
+            if ci not in delta_by_ci:
+                scores.append({"sensor": ch, "raw_delta_l1": 0.0, "normalized_weight": 0.0, "present": False})
+            else:
+                dv = delta_by_ci[ci]
+                scores.append(
+                    {
+                        "sensor": ch,
+                        "raw_delta_l1": round(dv, 5),
+                        "normalized_weight": round(dv / tot, 4) if tot > 1e-12 else 0.0,
+                        "present": True,
+                    }
+                )
         scores.sort(key=lambda d: float(d["raw_delta_l1"]), reverse=True)
         return {
-            "method": "per_channel_mask_occlusion_l1",
+            "method": "per_channel_mask_occlusion_l1_batched",
             "model_id": st.model_id,
             "model_hash": st.model_hash,
             "causal_claim": False,

@@ -6,12 +6,12 @@
 
 *Industrial AI that knows when to abstain — never guessing on corrupted sensors, never silently falling back to mocks, never actuating physical equipment.*
 
-[![Version](https://img.shields.io/badge/version-v1.0.0--rc1-0f172a?style=flat-square)](docs/V1_RELEASE_REPORT.md)
+[![Version](https://img.shields.io/badge/version-v1.0.0--rc2-0f172a?style=flat-square)](docs/V1_RC2_QUALIFICATION_REPORT.md)
 [![Safety](https://img.shields.io/badge/actuation-DISABLED-b45309?style=flat-square)](docs/V1_SECURITY_REPORT.md)
 [![CI](https://img.shields.io/badge/CI-verify%20%7C%20browser--e2e%20%7C%20live--services-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![Bandit](https://img.shields.io/badge/Bandit-0%20HIGH%20%7C%200%20MED-15803d?style=flat-square)](docs/V1_SECURITY_REPORT.md)
 
-[Architecture](docs/V1_ARCHITECTURE.md) · [Benchmarks](docs/V1_BENCHMARK_REPORT.md) · [Security](docs/V1_SECURITY_REPORT.md) · [Placement Guide](docs/PLACEMENT_ENGINEERING_GUIDE.md) · [Interview Q&A (80)](docs/TECHNICAL_INTERVIEW_GUIDE.md) · [SLAY HACKS Kit](docs/SLAY_HACKS_SUBMISSION.md)
+[Architecture](docs/V1_ARCHITECTURE.md) · [Model Serving & CV](docs/MODEL_PROMOTION_REPORT.md) · [Performance (6.2×)](docs/PERFORMANCE_OPTIMIZATION_REPORT.md) · [Distributed](docs/DISTRIBUTED_PROCESSING_REPORT.md) · [Security](docs/V1_SECURITY_REPORT.md) · [Interview Q&A (80)](docs/TECHNICAL_INTERVIEW_GUIDE.md) · [SLAY HACKS](docs/SLAY_HACKS_SUBMISSION.md)
 
 </div>
 
@@ -37,7 +37,7 @@
 
 Most predictive-maintenance demos assume clean sensors, output uncalibrated probabilities, and hide backend errors behind mock data. **MachinaSense-X** builds the complete, auditable reliability stack:
 
-- **Shared `v1`/`v2` Diagnostic Core:** SHA-256-verified model bundle (`cnn1d_uci447@1.1.0`, `weights_only=True`, cross-platform `.gitattributes -text`), train-only scaling, disjoint calibration-set temperature scaling, drift gating (`NORMAL | WATCH | DEGRADED | UNKNOWN`), 17-channel L1 occlusion (`causal_claim=false`), and canonical SHA-256-sealed `PredictionRecord`.
+- **Shared `v1`/`v2` Diagnostic Core (Zero-Pickle Multi-Bundle):** SHA-256-verified registry serving **`ensemble_uci447@1.0.0`** (active), `xgb_uci447@1.0.0` (pure JSON), and `cnn1d_uci447@1.1.0` (`history`, instant atomic rollback) — **zero `.pkl`/`.joblib` files**, `weights_only=True`, batched 17-channel L1 occlusion (`causal_claim=false`), `POST /v2/registry/{promote,rollback}`, and canonical SHA-256-sealed `PredictionRecord`.
 - **Safe Read-Only Ingestion & Concurrency:** `ShardedTelemetryDispatcher` (consistent-hash FIFO per `(tenant, asset)`, bounded queues with explicit backpressure), `60 s` hydraulic window contract with watermarks/duplicate rejection, read-only MQTT (`Mosquitto 2.0.20` verified in CI) and OPC-UA loopback adapters.
 - **Enterprise Multi-Tenant Platform:** FastAPI (`1.0.0-rc1`) with `scrypt` + DB-revoked JWT RBAC, tenant isolation, sliding-window `429` + `413` caps, `X-Request-ID`, Prometheus `/metrics`, live `/v2/observability/summary`, transactional outbox retry/`DEAD_LETTER`, dual SQLite WAL + PostgreSQL/TimescaleDB (`migrations 001–006`).
 - **11-View React 18 / TypeScript Control Room:** Fleet overview, asset diagnostics, synchronized sensor explorer with CSV/JSON export, fault investigation, persistent alert center, C-MAPSS RUL trajectories, model registry, enterprise admin, Reliability Lab, interactive 2D SVG hydraulic topology twin, and incident/CMMS advisory workflow — **zero silent mock fallback**.
@@ -46,13 +46,16 @@ Most predictive-maintenance demos assume clean sensors, output uncalibrated prob
 
 ## Verified Experimental Results (Never Pooled Across Datasets)
 
-### Selective Classification & `<=5%` Error Study (`UCI 447`, `C185`, `cal`-only thresholds)
-| Model | Macro-F1 | Exact 4-Comp Acc | Mean ECE | AURC | Test Cov (`cal <=5%` thr) | Test Exact Error |
+### Zero-Pickle Bundle Serving & 5-Fold Blocked CV (`C202`, `C204`, `UCI 447`)
+| Bundle / Study | Macro-F1 | Exact Acc | AURC | Cal-Thr Cov | Accepted Exact Err | Direct / +Occ p50 |
 |---|---:|---:|---:|---:|---:|---:|
-| `cnn1d_uci447@1.1.0` *(active HTTP bundle)* | `0.7173` | `0.4787` | `0.1008` | `0.2611` | `29.8%` | `9.52%` |
-| `logistic_regression_238_temp` | `0.8042` | `0.6489` | `0.0483` | `0.1737` | `35.5%` | `7.00%` |
-| `xgboost_238_temp` | `0.8760` | `0.7660` | `0.0459` | `0.0661` | `46.8%` | **`1.52%`** |
-| `calibrated_ensemble_lr_xgb_cnn` | **`0.8840`** | `0.7411` | `0.0817` | `0.0729` | **`51.1%`** | **`1.39%`** |
+| `cnn1d_uci447@1.1.0` *(history, `550 KB`)* | `0.7616` | `0.4823` | `0.2491` | `50.4%` | `26.06%` *(expl.)* | `14.5 / 17.9 ms` |
+| `xgb_uci447@1.0.0` *(pure JSON, `1.87 MB`)* | `0.8760` | **`0.7660`** | `0.0661` | `46.8%` | `1.52%` *(expl.)* | `44.7 / 54.4 ms` |
+| **`ensemble_uci447@1.0.0`** *(active, `2.49 MB`)* | **`0.8962`** | `0.7624` | **`0.0641`** | **`52.8%`** | **`1.34%`** *(expl.)* | `46.1 / 63.0 ms` |
+| `5-Fold Blocked CV: xgb_238` *(n=2,205, gap=5)* | `0.8897 ± 0.0329` | `0.6519` | — | `27.6%` | `6.37%` *(honest CV)* | — |
+| `5-Fold Blocked CV: lr_xgb_blend` *(n=2,205, gap=5)* | `0.9081 ± 0.0351` | `0.7066` | — | `40.3%` | `10.52%` *(honest CV)* | — |
+
+> **Scientific Honesty:** `1.34–1.52%` exact error holds on the single previously-inspected `UCI 447` `test_ids` split; 5-fold stratified 40-cycle-block CV reveals `6.37–10.52%` out-of-block error (Fold 2 shift). See [MODEL_PROMOTION_REPORT.md](docs/MODEL_PROMOTION_REPORT.md).
 
 ### Additional Verified Studies
 - **NASA C-MAPSS Prospective Early Warning (`C173` v2, 2nd-cycle confirm + disjoint `cal_engines` Platt cal):** `FD001` `20/20` detected, median lead `25.0` cycles, **`eng_fa=0.0`, `cyc_fa=0.0`**, Brier `0.02626`; `FD002` `52/52` (`eng_fa=0.0385`); `FD003` `20/20` (`eng_fa=0.0500`); `FD004` `51/51` (`eng_fa=0.0784`). *(Simulated trajectories — never conflated with hydraulic cycle-end diagnosis.)*
@@ -62,7 +65,8 @@ Most predictive-maintenance demos assume clean sensors, output uncalibrated prob
 ### Performance & Resilience (`C181`, `C183` — Windows 11, 12 vCPU, Python 3.12)
 - App cold / warm init: **`587.36 ms` / `67.36 ms`** · Direct CNN1D: **`p50=13.43 ms` / `p99=29.26 ms`** · SQLite WAL: **`338.61 ev/s`**
 - HTTP `/v2/fleet/overview` (`0` errors across `640` reqs): `c=1: 35.66 RPS (p99 44.07 ms)` → **`c=16: 301.69 RPS (p99 84.21 ms)`**
-- Resilience fault-injection suite: **`8/8 PASS`** (DB outage `503 → 200` in `12.98 ms`, corrupt `best.pt` fail-closed, all-missing `UNKNOWN`, outbox `DEAD_LETTER`, FIFO + backpressure, restart recovery `622.43 ms`, `429`/`413`).
+- HTTP `/v2/assets/hyd_rig_01/replay-recorded` (`c=4`, `C206`): **`902.1 → 146.0 ms` p50 (`4.4 → 26.39 req/s`, `6.2×` speedup)**; with 180-pt DB write: **`217.5 ms` p50 (`18.01 req/s`)**
+- Resilience & multi-process: **`8/8 PASS`** fault-injection suite + **2 separate OS `uvicorn` processes** sharing SQLite WAL (`20/20` dedup, cross-process JWT revocation `401`)
 
 ---
 

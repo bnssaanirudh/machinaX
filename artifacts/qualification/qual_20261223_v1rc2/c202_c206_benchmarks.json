@@ -1,0 +1,136 @@
+{
+  "baseline_c181_http_replay_no_persist_c4": {
+    "p50_ms": 902.071,
+    "p95_ms": 944.294,
+    "p99_ms": 958.344,
+    "rps": 4.4
+  },
+  "distinct_shadow_comparisons": {
+    "cnn_vs_ensemble": {
+      "abstention_agreement": 0.4,
+      "component_label_agreement": 0.4,
+      "max_abs_prob_delta": 0.796329,
+      "n_compared": 20,
+      "primary_latency_p50_ms": 14.272,
+      "primary_model_id": "cnn1d_uci447@1.1.0",
+      "primary_only_advisory_mutated": false,
+      "shadow_latency_p50_ms": 45.702,
+      "shadow_model_id": "ensemble_uci447@1.0.0",
+      "status": "DIVERGENCE_DETECTED"
+    },
+    "cnn_vs_xgb": {
+      "abstention_agreement": 0.5,
+      "component_label_agreement": 0.5,
+      "max_abs_prob_delta": 0.999676,
+      "n_compared": 20,
+      "primary_latency_p50_ms": 14.272,
+      "primary_model_id": "cnn1d_uci447@1.1.0",
+      "primary_only_advisory_mutated": false,
+      "shadow_latency_p50_ms": 44.268,
+      "shadow_model_id": "xgb_uci447@1.0.0",
+      "status": "DIVERGENCE_DETECTED"
+    },
+    "xgb_vs_ensemble": {
+      "abstention_agreement": 0.9,
+      "component_label_agreement": 0.9,
+      "max_abs_prob_delta": 0.649792,
+      "n_compared": 20,
+      "primary_latency_p50_ms": 44.268,
+      "primary_model_id": "xgb_uci447@1.0.0",
+      "primary_only_advisory_mutated": false,
+      "shadow_latency_p50_ms": 45.702,
+      "shadow_model_id": "ensemble_uci447@1.0.0",
+      "status": "DIVERGENCE_DETECTED"
+    }
+  },
+  "http_replay_after_c206": {
+    "replay_no_persist_c4": {
+      "mean_ms": 149.067,
+      "n_ok": 16,
+      "p50_ms": 145.959,
+      "p95_ms": 182.317,
+      "p99_ms": 185.153,
+      "rps": 26.39
+    },
+    "replay_with_180pt_persist_c4": {
+      "mean_ms": 216.937,
+      "n_ok": 16,
+      "p50_ms": 217.492,
+      "p95_ms": 283.494,
+      "p99_ms": 283.562,
+      "rps": 18.01
+    }
+  },
+  "models": {
+    "cnn1d_uci447@1.1.0": {
+      "all_missing_abstain": true,
+      "all_missing_labels": {
+        "cooler_condition": "UNKNOWN",
+        "hydraulic_accumulator": "UNKNOWN",
+        "pump_leakage": "UNKNOWN",
+        "valve_condition": "UNKNOWN"
+      },
+      "direct_infer": {
+        "mean_ms": 17.172,
+        "p50_ms": 14.517,
+        "p95_ms": 28.278,
+        "p99_ms": 29.148
+      },
+      "infer_plus_batched_occlusion": {
+        "mean_ms": 21.986,
+        "p50_ms": 17.904,
+        "p95_ms": 43.238,
+        "p99_ms": 47.117
+      }
+    },
+    "ensemble_uci447@1.0.0": {
+      "all_missing_abstain": true,
+      "all_missing_labels": {
+        "cooler_condition": "UNKNOWN",
+        "hydraulic_accumulator": "UNKNOWN",
+        "pump_leakage": "UNKNOWN",
+        "valve_condition": "UNKNOWN"
+      },
+      "direct_infer": {
+        "mean_ms": 46.042,
+        "p50_ms": 46.122,
+        "p95_ms": 53.171,
+        "p99_ms": 54.291
+      },
+      "infer_plus_batched_occlusion": {
+        "mean_ms": 64.498,
+        "p50_ms": 62.996,
+        "p95_ms": 72.365,
+        "p99_ms": 73.328
+      }
+    },
+    "xgb_uci447@1.0.0": {
+      "all_missing_abstain": true,
+      "all_missing_labels": {
+        "cooler_condition": "UNKNOWN",
+        "hydraulic_accumulator": "UNKNOWN",
+        "pump_leakage": "UNKNOWN",
+        "valve_condition": "UNKNOWN"
+      },
+      "direct_infer": {
+        "mean_ms": 44.794,
+        "p50_ms": 44.704,
+        "p95_ms": 46.508,
+        "p99_ms": 47.304
+      },
+      "infer_plus_batched_occlusion": {
+        "mean_ms": 54.879,
+        "p50_ms": 54.404,
+        "p95_ms": 56.556,
+        "p99_ms": 61.626
+      }
+    }
+  },
+  "optimizations_applied": [
+    "Read-only parsed_cache.npz & split_manifest.json cached in memory (never caches predictions)",
+    "Batched single-pass L1 occlusion across all 17 present channels instead of 17 sequential calls",
+    "Single-transaction insert_telemetry_batch() replacing 180 individual SQLite commits"
+  ],
+  "rss_mb_all_3_bundles_loaded": 788.83,
+  "suite": "c202_c206_benchmarks_and_shadow"
+}

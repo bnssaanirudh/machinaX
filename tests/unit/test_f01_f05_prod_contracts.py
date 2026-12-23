@@ -24,7 +24,7 @@ def test_platform_ready_and_health_reflect_backend(tmp_path: Path, monkeypatch: 
     h = client.get("/health")
     assert h.status_code == 200
     hb = h.json()
-    assert hb["version"] == "1.0.0-rc1" and hb["backend_kind"] == "sqlite" and hb["actuation_enabled"] is False
+    assert hb["version"] == "1.0.0-rc2" and hb["backend_kind"] == "sqlite" and hb["actuation_enabled"] is False
 
     r_ok = client.get("/ready")
     assert r_ok.status_code == 200 and r_ok.json()["status"] == "ready"
@@ -75,7 +75,7 @@ def test_prod_compose_k8s_and_dockerfile_wire_v2_platform() -> None:
 def test_register_four_scopes_and_no_stale_docker_desktop_blockers() -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
     tasks = reg["tasks"]
-    assert len(tasks) in (150, 160, 170, 180, 200)
+    assert len(tasks) in (150, 160, 170, 180, 200, 210)
     c60 = [t for t in tasks if int(t["id"][1:]) <= 60]
     c100 = [t for t in tasks if int(t["id"][1:]) <= 100]
     c_ext = [t for t in tasks if 100 < int(t["id"][1:]) <= 150]

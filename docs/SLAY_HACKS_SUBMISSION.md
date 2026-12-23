@@ -1,7 +1,8 @@
-# SLAY HACKS Submission Package — MachinaSense-X (`C199`)
+# SLAY HACKS Submission Package — MachinaSense-X (`C199`, `C209`)
 
-> [!IMPORTANT]
-> **Rules Compliance Check (Pre-Existing Code):** MachinaSense-X contains substantial engineering work developed prior to the hackathon. **Verify SLAY HACKS' official rules on pre-existing code vs fresh hackathon work before submitting**, and clearly disclose pre-existing baseline components vs new work built during the hackathon window.
+> [!CAUTION]
+> **Official Rules Verification Warning (`C209`):** A web check of Devpost's **SLAY HACKS** rules confirms the standard hackathon originality expectation: **core code must be built primarily during the official hackathon timeline**. Entering an entirely pre-existing, completed application violates fairness/originality rules, whereas open-source frameworks, libraries, public datasets, and pre-trained models/APIs are allowed with clear attribution.
+> **Action required before submitting:** Confirm with SLAY HACKS organizers whether incremental hackathon-window extensions on top of a disclosed pre-existing open-source baseline are permitted — if not, **do NOT submit MachinaSense-X as a fresh build**! Use a clearly separated hackathon-built project or disclose every pre-existing module honestly.
 
 ## 1. 60-Second Elevator Pitch
 Industrial factories waste billions on blind alarms and uncalibrated AI dashboards that silently guess when sensors fail. **MachinaSense-X** is an uncertainty-aware, read-only industrial intelligence platform that refuses to guess: when sensors drop, drift, or corrupt, it abstains (`UNKNOWN`), shows *why* via real 17-channel occlusion attribution and SHA-256-sealed evidence, syncs a live digital twin, and generates human-approved maintenance advisories — never touching physical actuators.

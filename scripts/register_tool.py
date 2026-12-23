@@ -148,6 +148,7 @@ GATES = [
     ("G17", "C161–C170", "Advanced Reliability Lab: persistent revocation/governance, fault-injection lab, drift, shadow parity, feedback & UI"),
     ("G18", "C171–C180", "Phase XVIII v0.5: reliability policy, champion-challenger routing, C173 2nd-cycle EW, 60s windowing, backend twin, SVG topology, counterfactual lab, advisory & incidents"),
     ("G19", "C181–C200", "Phase XIX v1.0.0-rc1: benchmarks, sharded dispatcher, resilience suite, observability, selective risk study, security hardening, DB indexes, OpenAPI, CI Playwright E2E, portfolio & SLAY HACKS docs"),
+    ("G20", "C201–C210", "Phase XX v1.0.0-rc2: remote CI audit, zero-pickle XGB/ensemble bundles, atomic promote/rollback, 5-fold blocked CV, 2-process WAL consistency, 6.2x HTTP replay speedup, slim API Dockerfile & SLAY HACKS eligibility audit"),
 ]
 
 
@@ -223,8 +224,8 @@ def render_markdown(data: dict[str, Any]) -> str:
 def validate_register(data: dict[str, Any]) -> None:
     tasks = data.get("tasks", [])
     ids = [t["id"] for t in tasks]
-    if len(ids) not in (100, 150, 160, 170, 180, 200):
-        raise ValueError(f"Expected 100, 150, 160, 170, 180, or 200 tickets, got {len(ids)}")
+    if len(ids) not in (100, 150, 160, 170, 180, 200, 210):
+        raise ValueError(f"Expected 100, 150, 160, 170, 180, 200, or 210 tickets, got {len(ids)}")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate ticket IDs")
     id_set = set(ids)

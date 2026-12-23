@@ -30,7 +30,7 @@ jobs:
       - name: Type check (mypy)
         run: .venv/bin/python -m mypy src/machinasense
 
-      - name: Validate 190/200-ticket register
+      - name: Validate 200/210-ticket register
         run: .venv/bin/python scripts/register_tool.py validate
 
       - name: Verify active release model bundle (clean-clone SHA-256)
@@ -60,10 +60,12 @@ jobs:
           echo "::warning title=Unpatched transitive advisory::pillow 13.0.0 CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) has fix_versions=[] on PyPI as of 2026-12-22; PIL.ImageMath is never imported in src/, app/, or scripts/. Re-review by 2027-01-31."
           .venv/bin/python -m pip_audit --local --skip-editable --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
-      - name: Container image build & bundled weight check (non-root runtime Dockerfile)
+      - name: Container image build & bundled weight check (full + slim zero-pillow API Dockerfile)
         run: |
           docker build -t machina-api:ci .
           docker run --rm --entrypoint python machina-api:ci -c "from pathlib import Path; from machinasense.storage.model_registry import LocalModelRegistry; b = LocalModelRegistry(Path('artifacts/registry')).active_bundle(); assert b is not None; print('DOCKER_BUNDLE_OK:', b.model_id, b.model_version)"
+          docker build -f Dockerfile.api -t machina-api-slim:ci .
+          docker run --rm --entrypoint python machina-api-slim:ci -c "import importlib.util; assert importlib.util.find_spec('PIL') is None, 'pillow leaked into slim API!'; from machinasense.serving.diagnostic_service import DiagnosticService; s = DiagnosticService.from_default_registry(allow_unverified_empty=False); print('SLIM_API_NO_PILLOW_OK:', [m['model_id'] for m in s.list_models()])"
 
       - name: Set up Node.js 22 & verify React/TS/Vite frontend build
         uses: actions/setup-node@v4

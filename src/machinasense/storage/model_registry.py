@@ -125,5 +125,36 @@ class LocalModelRegistry:
         mid, mver = act.split("@", 1)
         return self.verify_bundle(mid, mver)
 
+    def list_bundles(self) -> list[dict[str, Any]]:
+        """List all registered immutable bundles in registry without mutating state."""
+        state = self._read_state()
+        active = state.get("active")
+        items: list[dict[str, Any]] = []
+        if not self.bundles_dir.is_dir():
+            return items
+        for bdir in sorted(self.bundles_dir.iterdir()):
+            meta = bdir / "bundle.json"
+            if not bdir.is_dir() or not meta.is_file():
+                continue
+            try:
+                data = json.loads(meta.read_text(encoding="utf-8"))
+                key = self._bundle_key(data["model_id"], data["model_version"])
+                items.append(
+                    {
+                        "key": key,
+                        "model_id": data["model_id"],
+                        "model_version": data["model_version"],
+                        "architecture": data.get("architecture", ""),
+                        "dataset_id": data.get("dataset_id", ""),
+                        "bundle_digest": data.get("bundle_digest", ""),
+                        "active": key == active,
+                        "metrics": data.get("metrics", {}),
+                        "size_bytes": sum(p.stat().st_size for p in bdir.rglob("*") if p.is_file()),
+                    }
+                )
+            except Exception:
+                continue
+        return items
+
     def bundle_dir(self, model_id: str, model_version: str) -> Path:
         return self.bundles_dir / self._bundle_key(model_id, model_version).replace("@", "__")

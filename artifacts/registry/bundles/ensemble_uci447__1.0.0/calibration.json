@@ -1,0 +1,48 @@
+{
+  "cal_info": {
+    "achieved_target_risk_on_cal": true,
+    "cal_accepted_risk": 0.0448,
+    "cal_coverage": 0.5076,
+    "cal_threshold": 0.637553,
+    "n_calibration": 264,
+    "target_risk": 0.05
+  },
+  "member_temperatures": {
+    "cnn": {
+      "cooler_condition": 0.6033342290237991,
+      "hydraulic_accumulator": 1.958598485356567,
+      "pump_leakage": 0.6336522574124848,
+      "valve_condition": 0.5424936229145936
+    },
+    "lr": {
+      "cooler_condition": 0.8205227556614201,
+      "hydraulic_accumulator": 1.9661775575609268,
+      "pump_leakage": 0.6643727131406574,
+      "valve_condition": 1.180699718491514
+    },
+    "xgb": {
+      "cooler_condition": 1.4984309799447042,
+      "hydraulic_accumulator": 1.832199985978316,
+      "pump_leakage": 0.8606442730975822,
+      "valve_condition": 0.7555140000687324
+    }
+  },
+  "selective_policy": {
+    "max_flagged_channels_ratio": 0.65,
+    "min_confidence": 0.6375527638190955,
+    "min_mean_valid_fraction": 0.35,
+    "version": "selective_ensemble_5pct_v1"
+  },
+  "temperatures": {
+    "cooler_condition": 1.0,
+    "hydraulic_accumulator": 1.0,
+    "pump_leakage": 1.0,
+    "valve_condition": 1.0
+  },
+  "version": "temp_scale_ensemble_v1",
+  "weights": {
+    "cnn": 0.2,
+    "lr": 0.45,
+    "xgb": 0.35
+  }
+}

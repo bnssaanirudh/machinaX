@@ -1,0 +1,94 @@
+{
+  "bundles": {
+    "cnn1d_uci447@1.1.0": {
+      "eval": {
+        "accepted_exact_err": 0.2606,
+        "accepted_n": 142,
+        "aurc": 0.2491,
+        "coverage_at_cal_thr": 0.5035,
+        "exact_4comp_acc": 0.4823,
+        "mean_ece": 0.0724,
+        "mean_macro_f1": 0.7616,
+        "rejected_n": 140
+      },
+      "size_kb": 550.28
+    },
+    "ensemble_uci447@1.0.0": {
+      "bundle_digest": "769415e46fca66a53dce23eb321a9c4d149aa6176e6ea3af35539fa31a9b47bd",
+      "eval": {
+        "accepted_exact_err": 0.0134,
+        "accepted_n": 149,
+        "aurc": 0.0641,
+        "coverage_at_cal_thr": 0.5284,
+        "exact_4comp_acc": 0.7624,
+        "mean_ece": 0.0847,
+        "mean_macro_f1": 0.8962,
+        "rejected_n": 133
+      },
+      "files_count": 9,
+      "metrics": {
+        "cal_info": {
+          "achieved_target_risk_on_cal": true,
+          "cal_accepted_risk": 0.0448,
+          "cal_coverage": 0.5076,
+          "cal_threshold": 0.637553,
+          "n_calibration": 264,
+          "target_risk": 0.05
+        },
+        "test_eval_exploratory": {
+          "accepted_exact_err": 0.0134,
+          "accepted_n": 149,
+          "aurc": 0.0641,
+          "coverage_at_cal_thr": 0.5284,
+          "exact_4comp_acc": 0.7624,
+          "mean_ece": 0.0847,
+          "mean_macro_f1": 0.8962,
+          "rejected_n": 133
+        }
+      },
+      "model_id": "ensemble_uci447@1.0.0",
+      "size_kb": 2489.28
+    },
+    "xgb_uci447@1.0.0": {
+      "bundle_digest": "b38da4f7a284193c779d0303cfe9ae76fcdce1562e4a570097d6d58382c8b804",
+      "eval": {
+        "accepted_exact_err": 0.0152,
+        "accepted_n": 132,
+        "aurc": 0.0661,
+        "coverage_at_cal_thr": 0.4681,
+        "exact_4comp_acc": 0.766,
+        "mean_ece": 0.0459,
+        "mean_macro_f1": 0.876,
+        "rejected_n": 150
+      },
+      "files_count": 7,
+      "metrics": {
+        "cal_info": {
+          "achieved_target_risk_on_cal": true,
+          "cal_accepted_risk": 0.0448,
+          "cal_coverage": 0.5076,
+          "cal_threshold": 0.838357,
+          "n_calibration": 264,
+          "target_risk": 0.05
+        },
+        "test_eval_exploratory": {
+          "accepted_exact_err": 0.0152,
+          "accepted_n": 132,
+          "aurc": 0.0661,
+          "coverage_at_cal_thr": 0.4681,
+          "exact_4comp_acc": 0.766,
+          "mean_ece": 0.0459,
+          "mean_macro_f1": 0.876,
+          "rejected_n": 150
+        }
+      },
+      "model_id": "xgb_uci447@1.0.0",
+      "size_kb": 1866.5
+    }
+  },
+  "exported_at_s": 1798027985.97,
+  "serialization_safety": "ZERO pickle/joblib. LR = pure canonical LF JSON; XGB = native XGBoost JSON; CNN1D = torch weights_only=True.",
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "suite": "c202_zero_pickle_bundle_export",
+  "test_set_note": "UCI 447 test_ids were inspected during earlier phases; treated as follow-on/exploratory, NOT an untouched final holdout (see C204 grouped CV)."
+}

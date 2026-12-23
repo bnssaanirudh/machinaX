@@ -387,6 +387,10 @@ class TelemetryInferencePipeline:
         }
 
 
+_CYCLE_CACHE_LOCK = threading.Lock()
+_CYCLE_CACHE: dict[str, tuple[dict[str, tuple[np.ndarray, np.ndarray]], list[str]]] = {}
+
+
 def load_recorded_hydraulic_cycle(
     *,
     cycle_index: int | None = None,
@@ -394,18 +398,33 @@ def load_recorded_hydraulic_cycle(
     cache_path: Path = Path("data/raw/uci_hydraulic_447/parsed_cache.npz"),
     split_path: Path = Path("artifacts/runs/stage1_uci447_seed42/split_manifest.json"),
 ) -> dict[str, Any]:
-    """Load ONE real held-out test cycle (zero labels read!) or deterministic synthetic fixture if absent."""
+    """Load ONE real held-out test cycle (zero labels read!) or deterministic synthetic fixture if absent.
+
+    Caches the read-only parsed numpy arrays & split IDs in memory (C206) so HTTP replay does not
+    repeatedly decompress parsed_cache.npz on every request. Never caches predictions!
+    """
     if cache_path.is_file() and split_path.is_file():
-        split = json.loads(split_path.read_text(encoding="utf-8"))
-        test_ids = split["test_ids"]
+        ckey = f"{cache_path.resolve()}::{split_path.resolve()}"
+        with _CYCLE_CACHE_LOCK:
+            cached = _CYCLE_CACHE.get(ckey)
+            if cached is None:
+                split = json.loads(split_path.read_text(encoding="utf-8"))
+                test_ids = list(split["test_ids"])
+                with np.load(cache_path) as npz:
+                    pre = {
+                        ch: (np.asarray(npz[f"x_{ch}"], dtype=np.float32), np.asarray(npz[f"m_{ch}"], dtype=bool))
+                        for ch in HYDRAULIC_CHANNEL_ORDER
+                    }
+                cached = (pre, test_ids)
+                _CYCLE_CACHE[ckey] = cached
+        pre, test_ids = cached
         chosen_id = test_ids[0] if cycle_index is None else test_ids[cycle_index % len(test_ids)]
         raw_idx = int(chosen_id.rsplit("_c", 1)[1])
-        cache = np.load(cache_path)
         channels: dict[str, list[float | None]] = {}
         masks: dict[str, list[bool]] = {}
         for ch in HYDRAULIC_CHANNEL_ORDER:
-            x = np.asarray(cache[f"x_{ch}"][raw_idx], dtype=np.float32)
-            m = np.asarray(cache[f"m_{ch}"][raw_idx], dtype=bool)
+            x = pre[ch][0][raw_idx]
+            m = pre[ch][1][raw_idx]
             # Downsample high-rate channels uniformly to <= 240 pts for fast API/UI transfer while preserving shape
             if x.size > 240:
                 step = max(1, x.size // 240)

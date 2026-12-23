@@ -1,0 +1,45 @@
+{
+  "gate": "G20",
+  "phase": "XX_v1_0_0_rc2_final_qualification_and_model_serving",
+  "release_label": "v1.0.0-rc2",
+  "tickets": ["C201", "C202", "C203", "C204", "C205", "C206", "C207", "C208", "C209", "C210"],
+  "status": "PASS_RC2_WITH_DISCLOSED_EXTERNAL_BLOCKERS",
+  "register_counts_c201_c210": { "DONE": 10, "PARTIAL": 0, "BLOCKED": 0, "TOTAL": 10 },
+  "register_counts_c01_c210": { "DONE": 196, "PARTIAL": 13, "BLOCKED": 1, "TOTAL": 210 },
+  "baseline_remote_ci_aac4cc8": {
+    "standard_and_browser_e2e": "https://github.com/bnssaanirudh/machinaX/actions/runs/51324873099 (verify PASS + browser-e2e PASS)",
+    "live_services": "https://github.com/bnssaanirudh/machinaX/actions/runs/51324872991 (live-services PASS incl. PG 001-006)"
+  },
+  "active_promoted_bundle": {
+    "model_id": "ensemble_uci447@1.0.0",
+    "bundle_digest": "769415e46fca66a53dce23eb321a9c4d149aa6176e6ea3af35539fa31a9b47bd",
+    "rollback_history": ["cnn1d_uci447@1.1.0"],
+    "zero_pickle": true
+  },
+  "verified_artifacts": {
+    "c202_bundle_export": "artifacts/qualification/qual_20261223_v1rc2/c202_bundle_export.json",
+    "c202_c206_benchmarks": "artifacts/qualification/qual_20261223_v1rc2/c202_c206_benchmarks.json",
+    "c204_blocked_cv": "artifacts/qualification/qual_20261223_v1rc2/c204_blocked_cv.json",
+    "slim_api_dockerfile": "Dockerfile.api"
+  },
+  "key_measured_outcomes": {
+    "ensemble_exploratory_macro_f1": 0.8962,
+    "ensemble_exploratory_err_at_528_cov": 0.0134,
+    "xgb_exploratory_err_at_468_cov": 0.0152,
+    "cnn1d_exploratory_err_at_504_cov": 0.2606,
+    "blocked_cv_lr_xgb_blend_f1": "0.9081 +/- 0.0351",
+    "blocked_cv_xgb_err_at_276_cov": 0.0637,
+    "blocked_cv_blend_err_at_403_cov": 0.1052,
+    "http_replay_p50_before_ms": 902.071,
+    "http_replay_p50_after_ms": 145.959,
+    "http_replay_rps_after": 26.39,
+    "two_process_wal_test": "PASS (20 inserted / 20 dup / cross-process JWT revoke 401)"
+  },
+  "caveats": [
+    "Unqualified stable v1.0.0 withheld due to 13 PARTIAL / 1 BLOCKED external C01-C150 tickets (C87/C104/C107/C108/C112/C138/C139).",
+    "Out-of-block 5-fold CV selective risk (6.37%-10.52%) exceeds the 5% target; single-split 1.34%-1.52% is explicitly labeled exploratory.",
+    "Dockerfile.api eliminates pillow 13.0.0 (CVE-2026-137940); legacy full Dockerfile & dev venv still retain transitive pillow warning (review-by 2027-01-31).",
+    "SLAY HACKS standard Devpost rules require core work built primarily during the hackathon window; organizer confirmation required before submission.",
+    "Remote CI for v1.0.0-rc2 verified post-push."
+  ]
+}

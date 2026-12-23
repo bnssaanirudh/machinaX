@@ -1,0 +1,75 @@
+{
+  "acquisition_type": "real_lab_rig",
+  "architecture": "CalibratedHybridEnsemble(0.45*LR_JSON+0.35*XGB_JSON+0.20*CNN1D,zero_pickle)",
+  "bundle_digest": "769415e46fca66a53dce23eb321a9c4d149aa6176e6ea3af35539fa31a9b47bd",
+  "calibration_hash": "4e749460c8a4d5f05d7fb48c7ba0e243d6c468e6862f606643caebdb477b91ea",
+  "class_map": {
+    "cooler_condition": [
+      "3",
+      "20",
+      "100"
+    ],
+    "hydraulic_accumulator": [
+      "90",
+      "100",
+      "115",
+      "130"
+    ],
+    "pump_leakage": [
+      "0",
+      "1",
+      "2"
+    ],
+    "valve_condition": [
+      "73",
+      "80",
+      "90",
+      "100"
+    ]
+  },
+  "config_digest": "73c780280c3904b090bbeb644cdfcf87eb032fe5776dc2cdfe9bcb847a97905c",
+  "created_at": "2026-12-23T12:13:05Z",
+  "dataset_id": "uci_hydraulic_447",
+  "environment": {
+    "seed": "42",
+    "torch": "2.16.0+cpu"
+  },
+  "files_sha256": {
+    "best.pt": "2f0d2a19fd8baaacd6c32949004411565e716c1318988de1b37ef8a326c33f8f",
+    "calibration.json": "a90d3b6ecbd756febf1ae7eb4c47f59ffccb1713165a8df7ec03cdb9c108e1aa",
+    "lr_model.json": "052ecdec4e4bce984bba3a1fb1f170c4f34538c9c150fa7b3d64cc61c2b6f37c",
+    "quality_bounds.json": "43a13a527e01bc56b2e042e9716e2df86edc44ffda0ffdeb23cb3ea1e9da84d7",
+    "scaler.json": "333c8de0a6bf7f9d3676b2fad02a393fb8d603fc000ac5c645fbc31f63d0fdde",
+    "xgb_cooler_condition.json": "5bdbddd447a299bc5598fbcb3247102af1ef7cd26f2097ce4a86d8c736fd7fb2",
+    "xgb_hydraulic_accumulator.json": "357c46e3cfb857a38c7f0d46098b579ef76fcfbdb03270e116edb78ce30ee3f3",
+    "xgb_pump_leakage.json": "0c6ca219480726e02de83b6599b4c18a67e26516167de7da6e997e21629f1e68",
+    "xgb_valve_condition.json": "cb49907069fe0dbc4b2e326ddda6989b4ca4080fba2fdb1fe088d50911e975a7"
+  },
+  "metrics": {
+    "cal_info": {
+      "achieved_target_risk_on_cal": true,
+      "cal_accepted_risk": 0.0448,
+      "cal_coverage": 0.5076,
+      "cal_threshold": 0.637553,
+      "n_calibration": 264,
+      "target_risk": 0.05
+    },
+    "test_eval_exploratory": {
+      "accepted_exact_err": 0.0134,
+      "accepted_n": 149,
+      "aurc": 0.0641,
+      "coverage_at_cal_thr": 0.5284,
+      "exact_4comp_acc": 0.7624,
+      "mean_ece": 0.0847,
+      "mean_macro_f1": 0.8962,
+      "rejected_n": 133
+    }
+  },
+  "model_card_path": "docs/MODEL_PROMOTION_REPORT.md",
+  "model_id": "ensemble_uci447",
+  "model_version": "1.0.0",
+  "preprocessing_hash": "52c2a310e7880f41fdd754dc10eb5ad3d54a96f90a6f62aed0feef1d1a7d89e5",
+  "schema_version": "1.0.0",
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "task": "multicomponent_diagnosis"
+}

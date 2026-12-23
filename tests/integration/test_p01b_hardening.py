@@ -48,20 +48,26 @@ def _fixture_service() -> DiagnosticService:
 
 def test_clean_clone_verified_bundle_loads_and_tamper_fails(tmp_path: Path) -> None:
     """Copy ONLY git-tracked active bundle files into a clean temp dir and verify SHA-256 + load."""
+    import json
+
     reg_src = Path("artifacts/registry")
-    b_src = reg_src / "bundles" / "cnn1d_uci447__1.1.0"
-    assert (b_src / "best.pt").is_file(), "Active release best.pt must exist locally and be git-tracked."
+    state = json.loads((reg_src / "registry_state.json").read_text(encoding="utf-8"))
+    active_key = str(state["active"])
+    b_name = active_key.replace("@", "__")
+    b_src = reg_src / "bundles" / b_name
+    assert (b_src / "best.pt").is_file(), f"Active release {active_key} best.pt must exist locally and be git-tracked."
 
     reg_dst = tmp_path / "registry"
-    b_dst = reg_dst / "bundles" / "cnn1d_uci447__1.1.0"
+    b_dst = reg_dst / "bundles" / b_name
     b_dst.mkdir(parents=True)
     shutil.copy2(reg_src / "registry_state.json", reg_dst / "registry_state.json")
-    for fn in ("bundle.json", "calibration.json", "quality_bounds.json", "scaler.json", "best.pt"):
-        shutil.copy2(b_src / fn, b_dst / fn)
+    for fp in b_src.iterdir():
+        if fp.is_file():
+            shutil.copy2(fp, b_dst / fp.name)
 
     svc = DiagnosticService.from_default_registry(reg_dst, allow_unverified_empty=False)
     models = svc.list_models()
-    assert len(models) == 1 and models[0]["model_id"] == "cnn1d_uci447@1.1.0" and models[0]["verified"] is True
+    assert len(models) == 1 and models[0]["model_id"] == active_key and models[0]["verified"] is True
 
     # Tamper a single byte in best.pt -> MUST raise CorruptBundleError
     raw = bytearray((b_dst / "best.pt").read_bytes())

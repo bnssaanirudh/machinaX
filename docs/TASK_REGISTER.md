@@ -1,4 +1,4 @@
-# MachinaSense-X Task Register (C01–C200)
+# MachinaSense-X Task Register (C01–C210)
 
 Generated from [task_register.json](task_register.json) via `scripts/register_tool.py render`.
 Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` and C61–C100 are preserved verbatim without renumbering; C101–C150 extend the platform through Phases XI–XV.
@@ -7,13 +7,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 
 | Status | Count |
 |---|---:|
-| DONE | 186 |
+| DONE | 196 |
 | PARTIAL | 13 |
 | BLOCKED | 1 |
 | IN_PROGRESS | 0 |
 | TODO | 0 |
 | NOT_APPLICABLE | 0 |
-| **TOTAL** | **200** |
+| **TOTAL** | **210** |
 
 ## Gates
 
@@ -38,8 +38,9 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | G17 | C161–C170 | Advanced Reliability Lab: persistent revocation/governance, fault-injection lab, drift, shadow parity, feedback & UI |
 | G18 | C171–C180 | Phase XVIII v0.5: reliability policy, champion-challenger routing, C173 2nd-cycle EW, 60s windowing, backend twin, SVG topology, counterfactual lab, advisory & incidents |
 | G19 | C181–C200 | Phase XIX v1.0.0-rc1: benchmarks, sharded dispatcher, resilience suite, observability, selective risk study, security hardening, DB indexes, OpenAPI, CI Playwright E2E, portfolio & SLAY HACKS docs |
+| G20 | C201–C210 | Phase XX v1.0.0-rc2: remote CI audit, zero-pickle XGB/ensemble bundles, atomic promote/rollback, 5-fold blocked CV, 2-process WAL consistency, 6.2x HTTP replay speedup, slim API Dockerfile & SLAY HACKS eligibility audit |
 
-## Full 200-Ticket Register
+## Full 210-Ticket Register
 
 | ID | Stage | Priority | Status | Deps | Title | Files | Checks / Evidence | Limitations | Commit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -243,3 +244,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | C198 | XIX | P1 | **DONE** | C181, C185, C190 | Portfolio-grade README rewrite with embedded screenshots & verified metrics | `README.md` | Real E2E screenshots embedded; verified metrics & honest rc1 boundaries; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
 | C199 | XIX | P2 | **DONE** | C198 | SLAY HACKS submission package & pre-existing-code rules disclosure | `docs/SLAY_HACKS_SUBMISSION.md` | 3-min script, 60s pitch, Q&As, checklist & honest rules-compliance note; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
 | C200 | XIX | P0 | **DONE** | C181, C182, C183, C184, C185, C186, C187, C188, C189, C190, C191, C192, C193, C194, C195, C196, C197, C198, C199 | Gate G19 & v1.0.0-rc1 release qualification report | `artifacts/gates/G19.json`, `artifacts/gates/G19.md`, `docs/V1_RELEASE_REPORT.md`, `docs/V1_KNOWN_LIMITATIONS.md`, `CHANGELOG.md` | 200 tickets reconciled: 186 DONE / 13 PARTIAL / 1 BLOCKED; G19 PASS_RC1; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld due to external C01-C150 blockers & pillow CVE | - |
+| C201 | XX | P0 | **DONE** | C200 | Independent release audit & triple-green remote CI closure (aac4cc8) | `docs/V1_RC2_QUALIFICATION_REPORT.md` | Verified remote CI 51324873099 (verify+browser-e2e) and 51324872991 (live-services PG 001-006); Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | - | - |
+| C202 | XX | P0 | **DONE** | C185 | Export zero-pickle xgb_uci447@1.0.0 & ensemble_uci447@1.0.0 bundles | `src/machinasense/models/tabular_ensemble.py`, `scripts/export_c202_bundles.py`, `artifacts/registry/bundles/xgb_uci447__1.0.0/`, `artifacts/registry/bundles/ensemble_uci447__1.0.0/` | Zero pickle/joblib; ensemble 0.8962 F1 / 1.34% err @ 52.8% cov; XGB 0.8760 F1 / 1.52% err @ 46.8% cov; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | - | - |
+| C203 | XX | P0 | **DONE** | C202 | Atomic model promotion, distinct shadow evaluation & rollback API | `src/machinasense/serving/diagnostic_service.py`, `src/machinasense/storage/model_registry.py`, `src/machinasense/serving/platform_api.py` | test_c203 atomic promote/rollback + provenance PASS; distinct shadow comparisons recorded; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Single-process registry cache; sibling replicas need restart/poll | - |
+| C204 | XX | P1 | **DONE** | C202 | Independent 5-fold stratified 40-cycle-block CV with guard gaps | `scripts/run_c204_grouped_cv.py`, `artifacts/qualification/qual_20261223_v1rc2/c204_blocked_cv.json`, `docs/MODEL_PROMOTION_REPORT.md` | blend 0.9081+/-0.0351 F1, xgb 0.8897+/-0.0329 F1; PS1-PS6 drop -> 440/440 abstained; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Out-of-block error 6.37% (xgb) / 10.52% (blend) exceeds 5% target; single-rig UCI 447 | - |
+| C205 | XX | P1 | **DONE** | C182 | Multi-process SQLite WAL consistency, busy_timeout & race fixes | `src/machinasense/storage/repository.py`, `docs/DISTRIBUTED_PROCESSING_REPORT.md`, `tests/integration/test_c201_c210_v1rc2.py` | test_c205 2 simultaneous OS uvicorn procs: 20 inserted / 20 dup / cross-process revoke 401 PASS; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | In-process rate limiter & pipeline window locks remain single-node | - |
+| C206 | XX | P1 | **DONE** | C181, C202 | End-to-end replay optimization (cycle cache, batched occlusion, batch WAL) | `src/machinasense/serving/pipeline.py`, `src/machinasense/serving/diagnostic_service.py`, `src/machinasense/storage/repository.py`, `docs/PERFORMANCE_OPTIMIZATION_REPORT.md` | replay-recorded c=4: 902.1 -> 146.0 ms p50 (4.4 -> 26.39 req/s, 6.2x speedup); Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Demo replay cache raises RSS to 788.83 MB (bundles alone 4.9 MB) | - |
+| C207 | XX | P1 | **DONE** | C108, C138 | Operational reliability & 14 open external tickets reassessment | `docs/LONG_DURATION_RELIABILITY_REPORT.md` | All 14 open C01-C150 tickets reassessed honestly; zero fabricated 24h soak or hardware claims; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | 24h soak (C108), physical edge (C87/C107), plant PLC (C82/C104), K8s/cloud (C138/C139) remain open | - |
+| C208 | XX | P0 | **DONE** | C187, C194 | Slim zero-pillow API Dockerfile, PyPI pillow audit & demo reset endpoint | `Dockerfile.api`, `src/machinasense/serving/platform_api.py`, `docs/V1_SECURITY_REPORT.md` | Dockerfile.api omits streamlit/matplotlib (CI asserts find_spec(PIL) is None); demo reset 403 in prod; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Full legacy Dockerfile & dev venv retain transitive pillow 13.0.0 CVE-2026-137940 (review-by 2027-01-31) | - |
+| C209 | XX | P0 | **DONE** | C198, C199 | Portfolio polish & Devpost SLAY HACKS eligibility verification | `README.md`, `docs/SLAY_HACKS_SUBMISSION.md`, `frontend/src/components/ConsoleApp.tsx` | Verified Devpost SLAY HACKS rules; prominent pre-existing-code warning added; KPI 196/210; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Core code predates hackathon; organizer confirmation required before submitting | - |
+| C210 | XX | P0 | **DONE** | C201, C202, C203, C204, C205, C206, C207, C208, C209 | Gate G20 & v1.0.0-rc2 release qualification report | `artifacts/gates/G20.json`, `artifacts/gates/G20.md`, `docs/V1_RC2_QUALIFICATION_REPORT.md`, `CHANGELOG.md` | 210 tickets reconciled: 196 DONE / 13 PARTIAL / 1 BLOCKED; G20 PASS_RC2; Phase XX v1.0.0-rc2 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld honestly | - |

@@ -24,15 +24,22 @@ def verify_registry(reg_root: Path) -> dict[str, object]:
         raise RuntimeError(f"No active bundle configured in {reg_root / 'registry_state.json'}")
     svc = DiagnosticService.from_default_registry(reg_root, allow_unverified_empty=False)
     models = svc.list_models()
-    if not models or not models[0]["verified"]:
+    active_key = f"{bundle.model_id}@{bundle.model_version}"
+    active_loaded = next((m for m in models if m["model_id"] == active_key), None)
+    if not active_loaded or not active_loaded["verified"]:
         raise RuntimeError(f"Active bundle did not load as verified: {models}")
+    verified_all = []
+    for item in reg.list_bundles():
+        reg.verify_bundle(str(item["model_id"]), str(item["model_version"]))
+        verified_all.append(str(item["key"]))
     return {
         "ok": True,
         "registry_root": str(reg_root),
-        "active_model": f"{bundle.model_id}@{bundle.model_version}",
+        "active_model": active_key,
         "bundle_digest": bundle.bundle_digest,
         "files_verified": sorted(bundle.files_sha256.keys()),
-        "loaded_model": models[0],
+        "all_bundles_verified": verified_all,
+        "loaded_model": active_loaded,
     }
 
 

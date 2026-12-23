@@ -1,5 +1,14 @@
 # Changelog — MachinaSense-X
 
+## 1.0.0-rc2 (2026-12-23) — Phase XX Advanced Model Serving, 2-Process WAL, 6.2× Speedup & Qualification (`C201–C210`, `G20`)
+
+- **CI Audit & Closure (`C201`):** Confirmed triple-green remote CI on `aac4cc8` (`51324873099` `verify` + `browser-e2e`, `51324872991` `live-services` with PG `001`–`006`).
+- **Zero-Pickle Multi-Bundle Serving & Atomic Lifecycle (`C202`, `C203`):** Exported `xgb_uci447@1.0.0` (7 pure JSON files, `1.52%` err @ `46.8%` cov, `ECE=0.0459`) and **`ensemble_uci447@1.0.0`** (pure-JSON LR + native XGB JSON + `weights_only=True` CNN1D, **`0.8962` F1, `1.34%` err @ `52.8%` cov**, promoted active with `cnn1d_uci447@1.1.0` in `history` for instant rollback). Added `GET /v2/registry/models`, `POST /v2/registry/promote` (`human_approved=true`), `POST /v2/registry/rollback`, and true distinct-model shadow comparisons (`DIVERGENCE_DETECTED`, `primary_only_advisory_mutated=false`).
+- **5-Fold Stratified Block CV (`C204`):** Guard-gapped CV (`n=2,205`, 40-cycle blocks) showed `lr_xgb_blend` `0.9081 ± 0.0351` F1 (`70.66%` exact acc), **honestly revealing `6.37–10.52%` out-of-block error** vs `1.34–1.52%` on the single inspected `test_ids` split; `PS1–PS6` dropout triggers `440/440` (`100%`) abstention.
+- **2-Process WAL Consistency (`C205`):** Fixed real concurrent cold-start `PRAGMA journal_mode=WAL;` `SQLITE_BUSY` bug with `busy_timeout=15000` + retry loop; verified 2 separate OS `uvicorn` processes (`20` inserted / `20` dup, cross-process JWT revocation `401`).
+- **6.2× Replay Speedup (`C206`):** Read-only parsed cycle cache + batched single-pass 17-ch L1 occlusion + single-transaction `insert_telemetry_batch()` cut `replay-recorded` (`persist=false`, `c=4`) from **`902.1 → 146.0 ms` p50 (`4.4 → 26.39 req/s`)**; `persist=true` (`180` rows) runs at `217.5 ms` p50 (`18.01 req/s`).
+- **Security, Slim API & Rules Audit (`C208`, `C209`, `C210`):** Added **`Dockerfile.api`** (zero `pillow` verified in CI!), `POST /v2/demo/reset` (non-prod `demo_org` `admin` only), Devpost **SLAY HACKS** pre-existing-code rules warning, 5 new Phase XX reports, `G20.{json,md}`, and `210`-ticket register (**`196 DONE / 13 PARTIAL / 1 BLOCKED`**).
+
 ## 1.0.0-rc1 (2026-12-23) — Phase XIX Engineering Excellence, Hardening & Qualification (`C181–C200`, `G19`)
 
 - **Performance Benchmarks (`C181`):** Measured real TCP `uvicorn` workloads (`docs/V1_BENCHMARK_REPORT.md`): cold/warm init `587.36 / 67.36 ms`, direct CNN1D `p50=13.431 ms / p99=29.264 ms`, SQLite WAL `338.61 ev/s`, HTTP `/v2/fleet/overview` scaling `35.66 → 301.69 RPS` (`c=1..16`, `0` errors across `640` reqs).

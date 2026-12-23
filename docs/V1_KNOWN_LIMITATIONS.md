@@ -1,20 +1,11 @@
-# MachinaSense-X v1.0.0-rc1 Known Limitations
+# MachinaSense-X `v1.0.0-rc2` Known Limitations
 
-1. **Release Status (`v1.0.0-rc1`, not unqualified `v1.0.0`):** External qualification blockers remain open across `C01–C150` (`13 PARTIAL`, `1 BLOCKED`) and live cloud staging/Kubernetes runtime have not been provisioned.
-2. **Unpatched Transitive Dependency (`pillow 13.0.0`):** `pip-audit` flags **`CVE-2026-137940` (`GHSA-rr9w-vmjp-9cg9`)** with `fix_versions=[]` on PyPI. Pulled transitively by `matplotlib`/`streamlit`; never imported in `src/`, `app/`, or `scripts/`. Explicit CI warning exception with `review-by 2027-01-31`.
-3. **Offline vs Online Selective-Risk Gap (`C185`):** On `UCI 447`, the offline calibrated `LR+XGB+CNN1D` ensemble (`1.39%` exact error at `51.1%` coverage) and `XGBoost` (`1.52%` at `46.8%` coverage) beat the `<=5%` error target strictly on disjoint `calibration_ids` thresholds. However, the **currently served online bundle** remains `cnn1d_uci447@1.1.0` (`9.52%` error at `29.8%` coverage on `test_ids`). Additionally, because `UCI 447` `test_ids` were inspected during earlier phases, `C185` results are follow-on/exploratory rather than an untouched confirmatory benchmark; hydraulic accumulator `100` vs `115` bar remains the weakest class (`F1=0.43–0.45`).
-4. **Load-Testing Tooling (`C181`):** `k6` and `locust` were not installed on the Windows host; benchmarks used multi-threaded `httpx` against a real TCP `uvicorn` server (`c=1..16`).
-5. **In-Process Concurrency & Rate Limiting (`C182`, `C187`):** `ShardedTelemetryDispatcher`, `TelemetryInferencePipeline` locks, and `_SlidingWindowRateLimiter` are single-node in-memory primitives. Multi-replica horizontal scaling requires asset-partitioned ingress routing or external Redis/PostgreSQL advisory locks.
-6. **External Hardware, Soak, Cloud & Dataset Blockers (`C01–C150`):**
-   - `C87` (`BLOCKED`) / `C107`: No physical ARM64/Jetson/Linux IPC attached (host x86_64 only).
-   - `C82` / `C104`: No authorized plant PLC (local Mosquitto `2.0.20` and OPC-UA loopback only).
-   - `C108`: No uninterrupted 24-hour (`86,400 s`) soak run (`180 s` fault-injected and `900 s` preflights passed).
-   - `C112`: `XJTU-SY` requires interactive cloud folder download without an unauthenticated direct archive URL.
-   - `C138`: 5-service Docker Compose is **remotely verified** in CI (`51316857242`); Kubernetes manifests are **static-validated only**.
-   - `C139`: Public cloud staging with TLS awaits owner authorization and budget confirmation.
-7. **Scientific & Domain Boundaries:**
-   - Unseen physical bearing generalization remains challenging (`Paderborn 31/31` multimodal `LR` macro-F1 `0.6243`, failing on 3/8 unseen bearings `K005`, `KA30`, `KI17`).
-   - `CWRU` `LOLO` (`0.9891–1.0000`) is **load-disjoint**, NOT unseen-equipment validation.
-   - Hydraulic cycle-end diagnosis is **not** prospective early warning (`early warning` evaluated solely on longitudinal `C-MAPSS`/`PHM2012`/`IMS`).
-   - Digital-twin counterfactuals are deterministic engineering heuristics (`validated_physical_forecast=false`); occlusion attributions are associative (`causal_claim=false`).
-   - No safety certification, real-fleet field validation, or patentability/FTO assertion. `actuation_enabled=false`; `auto_work_order_created=false`.
+1. **Release Label (`v1.0.0-rc2`, not unqualified `v1.0.0`):** External qualification blockers (`13 PARTIAL`, `1 BLOCKED`) and out-of-block selective-risk variance prevent declaring unqualified production `v1.0.0`.
+2. **Exploratory vs 5-Fold Blocked CV Selective-Risk Gap (`C204`):** On the single previously-inspected `UCI 447` `test_ids` split (`n=282`), `ensemble_uci447@1.0.0` achieved **`1.34%`** exact error at `52.8%` coverage (`xgb_uci447@1.0.0`: `1.52%` at `46.8%`). However, under **5-fold stratified 40-cycle-block CV with 5-cycle guard gaps (`n=2,205`)**, calibration-tuned `<=5%` thresholds yielded **`6.37%` (`xgb_238`, `27.6%` cov)** and **`10.52%` (`lr_xgb_blend`, `40.3%` cov)** out-of-block error (Fold 2 shift). Hydraulic accumulator `90↔100` bar and `115↔130` bar remain the weakest bands.
+3. **Single-Rig Dataset Limitation:** `UCI 447` is one physical hydraulic test rig, not a multi-machine fleet. Unseen-bearing generalization on `Paderborn 31/31` (`0.6243` macro-F1, failing on 3/8 bearings) shows cross-unit shift remains challenging.
+4. **`pillow 13.0.0` (`CVE-2026-137940`, `fix_versions=[]`):** **Eliminated** in the new slim API container (`Dockerfile.api`), but still present transitively in the full/legacy Streamlit image (`Dockerfile`) and dev venv (explicit CI warning exception, `review-by 2027-01-31`).
+5. **Memory Trade-off on Cached Replay Demo (`C206`):** Caching `parsed_cache.npz` cuts HTTP replay p50 latency `6.2×` (`902 → 146 ms`) while increasing demo-process RSS to `788.83 MB` (3 bundles on disk total only `4.9 MB`; production streams do not load `parsed_cache.npz`).
+6. **Multi-Replica Boundaries (`C205`):** Cross-process SQLite WAL deduplication and shared JWT revocation are verified across 2 OS processes, and PG `FOR UPDATE SKIP LOCKED` outbox runs in CI — however rate limiting, pipeline window locks, and registry active-pointer caching remain single-process.
+7. **External Blockers (`C01–C150`, unchanged):** `C87` (`BLOCKED`) / `C107` (no physical ARM64/Jetson/IPC), `C82`/`C104` (no plant PLC), `C108` (no 24h uninterrupted soak), `C112` (`XJTU-SY` manual cloud folder), `C138` (5-service Compose remotely verified; no live K8s cluster; Docker Desktop stopped locally), `C139` (no authorized cloud staging/TLS host).
+8. **SLAY HACKS Rules Disclosure (`C209`):** Standard Devpost SLAY HACKS rules require core code built primarily during the hackathon window; **verify organizer rules before submitting** and disclose pre-existing baseline code explicitly.
+9. **Safety & Legal Scope:** `actuation_enabled=false`, `auto_work_order_created=false`, `causal_claim=false`, `validated_physical_forecast=false`. Not safety-certified or field-fleet validated.

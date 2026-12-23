@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1
+# Slim API-only production image (C208): omits streamlit & matplotlib so transitive pillow 13.0.0
+# (CVE-2026-137940, fix_versions=[]) is NOT installed in the API runtime container!
+FROM python:3.12-slim AS runtime-api
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN groupadd --gid 10001 machina && \
+    useradd --uid 10001 --gid machina --shell /usr/sbin/nologin --create-home machina
+
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+RUN pip install --upgrade pip && \
+    pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+        numpy pandas scipy scikit-learn pydantic pyyaml httpx fastapi uvicorn \
+        "torch>=2.4,<3.0" "xgboost>=2.1,<4.0" \
+        "psycopg[binary]>=3.2,<4.0" "prometheus-client>=0.20,<1.0" "PyJWT>=2.9,<3.0" "cryptography>=43.0"
+
+COPY src ./src
+COPY schemas ./schemas
+COPY configs ./configs
+COPY migrations ./migrations
+COPY artifacts/registry ./artifacts/registry
+
+RUN pip install --no-deps -e . && \
+    chown -R machina:machina /app
+
+USER machina
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"
+
+CMD ["uvicorn", "machinasense.serving.platform_api:create_platform_app_from_env", "--factory", "--host", "0.0.0.0", "--port", "8000"]

@@ -25,9 +25,19 @@ class PlatformRepository:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
-        self.conn = sqlite3.connect(str(self.db_path), isolation_level=None, check_same_thread=False)
+        self.conn = sqlite3.connect(str(self.db_path), timeout=15.0, isolation_level=None, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA journal_mode=WAL;")
+        self.conn.execute("PRAGMA busy_timeout=15000;")
+        # SQLite does not apply busy_timeout during initial concurrent WAL header switch;
+        # retry briefly so simultaneous multi-process cold boots succeed cleanly (C205).
+        for attempt in range(8):
+            try:
+                self.conn.execute("PRAGMA journal_mode=WAL;")
+                break
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc).lower() or attempt == 7:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
         self.conn.execute("PRAGMA foreign_keys=ON;")
         self._migrate_sqlite()
 
@@ -193,6 +203,38 @@ class PlatformRepository:
                     )
                 self.conn.execute("COMMIT")
                 return inserted
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def insert_telemetry_batch(self, envs: list[TelemetryEnvelopeV2]) -> int:
+        """Single-transaction idempotent batch insert (C206 latency optimization)."""
+        if not envs:
+            return 0
+        now_s = time.time()
+        inserted_count = 0
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                for env in envs:
+                    cur = self.conn.execute(
+                        """INSERT OR IGNORE INTO telemetry_points
+                           (tenant_id, asset_id, sensor_id, sequence, device_time_s, ingest_time_s, unit, value, source_protocol, acquisition_type, quality_flags_json)
+                           VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                        (
+                            env.tenant_id, env.asset_id, env.sensor_id, env.sequence, env.device_time_s,
+                            env.ingest_time_s, env.unit, env.value, env.source_protocol, env.acquisition_type,
+                            json.dumps(list(env.quality_flags)),
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        inserted_count += 1
+                        self.conn.execute(
+                            "INSERT OR IGNORE INTO outbox_events(event_id, tenant_id, event_type, payload_json, status, attempts, next_retry_at, last_error, created_at) VALUES(?,?,?,?, 'PENDING', 0, ?, '', ?)",
+                            (env.event_key(), env.tenant_id, "telemetry.ingested", env.model_dump_json(), now_s, now_s),
+                        )
+                self.conn.execute("COMMIT")
+                return inserted_count
             except Exception:
                 self.conn.execute("ROLLBACK")
                 raise

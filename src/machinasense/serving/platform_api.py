@@ -597,8 +597,10 @@ def build_platform_router(
         base_t = time.time() - 60.0
         n_persisted = 0
         if req.persist_telemetry:
-            # Persist 60s window for primary UI channels so Sensor Explorer displays real recorded data
+            # Persist 60s window for primary UI channels in ONE atomic transaction (C206 optimization)
             seq_base = _next_replay_seq_block(30)
+            batch_envs: list[TelemetryEnvelopeV2] = []
+            now_ingest = round(time.time(), 3)
             for ch in ("PS1", "TS1", "VS1", "FS1", "EPS1", "CE"):
                 vals = bundle["channels"][ch]
                 step = max(1, len(vals) // 30)
@@ -606,21 +608,25 @@ def build_platform_router(
                 for i, v in enumerate(sampled):
                     flags = ("MISSING",) if v is None else (("CORRUPTED_FLATLINE",) if req.corrupt_mode == "flatline" else ())
                     dev_t = round(base_t + i * 2.0, 3)
-                    env = TelemetryEnvelopeV2(
-                        tenant_id=claims.tenant_id,
-                        asset_id=asset_id,
-                        sensor_id=ch,
-                        source_protocol="replay",
-                        acquisition_type="synthetic_fixture" if bundle["synthetic_or_demo"] else "real_lab_rig",
-                        sequence=seq_base + i,
-                        device_time_s=dev_t,
-                        ingest_time_s=round(max(dev_t, time.time()), 3),
-                        unit=HYDRAULIC_CHANNELS[ch].unit,
-                        value=v,
-                        quality_flags=flags,
+                    batch_envs.append(
+                        TelemetryEnvelopeV2(
+                            tenant_id=claims.tenant_id,
+                            asset_id=asset_id,
+                            sensor_id=ch,
+                            source_protocol="replay",
+                            acquisition_type="synthetic_fixture" if bundle["synthetic_or_demo"] else "real_lab_rig",
+                            sequence=seq_base + i,
+                            device_time_s=dev_t,
+                            ingest_time_s=max(dev_t, now_ingest),
+                            unit=HYDRAULIC_CHANNELS[ch].unit,
+                            value=v,
+                            quality_flags=flags,
+                        )
                     )
-                    if repo.insert_telemetry_idempotent(env):
-                        n_persisted += 1
+            if hasattr(repo, "insert_telemetry_batch"):
+                n_persisted = int(repo.insert_telemetry_batch(batch_envs))
+            else:
+                n_persisted = sum(1 for env in batch_envs if repo.insert_telemetry_idempotent(env))
         sid = f"{bundle['sample_id']}_{int(time.time())}"
         try:
             res = pipe.diagnose_and_persist(
@@ -1015,6 +1021,52 @@ def build_platform_router(
         except (KeyError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    # --- Phase XX (C203, C208): Atomic Registry Promotion / Rollback & Non-Prod Demo Reset ---
+
+    @router.get("/registry/models")
+    def list_registry_models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        _require(authorization, "viewer")
+        return {
+            "active_model_id": diag_svc.active_model_id,
+            "loaded_models": diag_svc.list_models(),
+            "actuation_enabled": False,
+        }
+
+    @router.post("/registry/promote")
+    def promote_registry_model(req: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "reliability_engineer")
+        target = str(req.get("model_id", "")).strip()
+        if not target:
+            raise HTTPException(status_code=422, detail="model_id is required")
+        if not bool(req.get("human_approved", False)):
+            raise HTTPException(status_code=403, detail="Explicit human_approved=true required for promotion")
+        try:
+            state = diag_svc.promote_active_model(target)
+        except UnknownModelError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"promoted": True, "actor": claims.user_id, "state": state}
+
+    @router.post("/registry/rollback")
+    def rollback_registry_model(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "reliability_engineer")
+        try:
+            state = diag_svc.rollback_active_model()
+        except Exception as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"rolled_back": True, "actor": claims.user_id, "state": state}
+
+    @router.post("/demo/reset")
+    def demo_reset(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "admin")
+        if os.environ.get("MACHINASENSE_ENV", "local").lower() == "production":
+            raise HTTPException(status_code=403, detail="Demo reset disabled in production mode")
+        if claims.tenant_id != "demo_org":
+            raise HTTPException(status_code=403, detail="Demo reset allowed only on isolated demo_org tenant")
+        repo.upsert_asset("demo_org", "hyd_rig_01", "hydraulic_test_rig", "Hydraulic Rig 01 (UCI 447 Profile)", location="Lab Bay A", status="NORMAL")
+        return {"reset": True, "tenant_id": "demo_org", "asset_status": "NORMAL", "actuation_enabled": False}
+
     @router.get("/research/summary")
     def research_summary(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         if not allow_demo_public_read:
@@ -1055,7 +1107,7 @@ def create_platform_app(
 
     app = FastAPI(
         title="MachinaSense-X Industrial Intelligence Platform",
-        version="1.0.0-rc1",
+        version="1.0.0-rc2",
         description=(
             "Uncertainty-aware industrial condition monitoring, read-only connectivity, digital twin, "
             "and human-reviewed advisory platform. actuation_enabled=false; auto_work_order_created=false."
@@ -1138,7 +1190,8 @@ def create_platform_app(
         repo.create_org("demo_org", "Demo Hydraulic Test-Rig Lab (Simulated Fleet)")
         demo_pw = demo_admin_password or os.environ.get("MACHINASENSE_DEMO_PASSWORD")
         if demo_pw and repo.get_user_by_username("demo_org", "demo_admin") is None:
-            repo.create_user("demo_org", "demo_admin", demo_pw, "admin")
+            with contextlib.suppress(Exception):
+                repo.create_user("demo_org", "demo_admin", demo_pw, "admin")
         repo.upsert_asset("demo_org", "hyd_rig_01", "hydraulic_test_rig", "Hydraulic Rig 01 (UCI 447 Profile)", location="Lab Bay A")
         repo.upsert_asset("demo_org", "turbofan_sim_01", "turbofan_engine", "Turbofan Engine FD001 (Simulated)", location="Virtual Bench")
         repo.register_device("demo_org", "gw_hyd_01", "hyd_rig_01", "mqtt")
@@ -1178,7 +1231,7 @@ def create_platform_app(
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
-            "version": "1.0.0-rc1",
+            "version": "1.0.0-rc2",
             "backend_kind": backend_kind,
             "models_loaded": len(diag_svc.registry),
             "advisory_only": True,

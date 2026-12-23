@@ -302,7 +302,7 @@ jobs:
           ready = get_json('http://127.0.0.1:8000/ready')
           assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
           health = get_json('http://127.0.0.1:8000/health')
-          assert health['version'] == '1.0.0-rc1' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
+          assert health['version'] == '1.0.0-rc2' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
           tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           models = get_json('http://127.0.0.1:8000/v2/models', hdr)['models']

@@ -1,0 +1,73 @@
+{
+  "acquisition_type": "real_lab_rig",
+  "architecture": "NativeXGBMultiHead(238_rich_stats,n_est=120,depth=4,zero_pickle)",
+  "bundle_digest": "b38da4f7a284193c779d0303cfe9ae76fcdce1562e4a570097d6d58382c8b804",
+  "calibration_hash": "79a53335210f7bb03f489578755c908a8d37d11fb26c7fcaf4194bf8cc28ddf5",
+  "class_map": {
+    "cooler_condition": [
+      "3",
+      "20",
+      "100"
+    ],
+    "hydraulic_accumulator": [
+      "90",
+      "100",
+      "115",
+      "130"
+    ],
+    "pump_leakage": [
+      "0",
+      "1",
+      "2"
+    ],
+    "valve_condition": [
+      "73",
+      "80",
+      "90",
+      "100"
+    ]
+  },
+  "config_digest": "ff5ced795350623349c16f8bdd0978f5cbef25bef399d4bf1d8347e9acf6bc1d",
+  "created_at": "2026-12-23T12:13:05Z",
+  "dataset_id": "uci_hydraulic_447",
+  "environment": {
+    "seed": "42",
+    "torch": "2.16.0+cpu"
+  },
+  "files_sha256": {
+    "calibration.json": "94501402f14b21b1c3a19f488ba6f8fe7e0fd1c91c82ac0b07a5cebcc5108d41",
+    "quality_bounds.json": "43a13a527e01bc56b2e042e9716e2df86edc44ffda0ffdeb23cb3ea1e9da84d7",
+    "scaler.json": "333c8de0a6bf7f9d3676b2fad02a393fb8d603fc000ac5c645fbc31f63d0fdde",
+    "xgb_cooler_condition.json": "5bdbddd447a299bc5598fbcb3247102af1ef7cd26f2097ce4a86d8c736fd7fb2",
+    "xgb_hydraulic_accumulator.json": "357c46e3cfb857a38c7f0d46098b579ef76fcfbdb03270e116edb78ce30ee3f3",
+    "xgb_pump_leakage.json": "0c6ca219480726e02de83b6599b4c18a67e26516167de7da6e997e21629f1e68",
+    "xgb_valve_condition.json": "cb49907069fe0dbc4b2e326ddda6989b4ca4080fba2fdb1fe088d50911e975a7"
+  },
+  "metrics": {
+    "cal_info": {
+      "achieved_target_risk_on_cal": true,
+      "cal_accepted_risk": 0.0448,
+      "cal_coverage": 0.5076,
+      "cal_threshold": 0.838357,
+      "n_calibration": 264,
+      "target_risk": 0.05
+    },
+    "test_eval_exploratory": {
+      "accepted_exact_err": 0.0152,
+      "accepted_n": 132,
+      "aurc": 0.0661,
+      "coverage_at_cal_thr": 0.4681,
+      "exact_4comp_acc": 0.766,
+      "mean_ece": 0.0459,
+      "mean_macro_f1": 0.876,
+      "rejected_n": 150
+    }
+  },
+  "model_card_path": "docs/MODEL_PROMOTION_REPORT.md",
+  "model_id": "xgb_uci447",
+  "model_version": "1.0.0",
+  "preprocessing_hash": "e765ac155d8dfe5165c2a7733345c480e0cbb2b91f11fd5720d06d0dd9fe2125",
+  "schema_version": "1.0.0",
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "task": "multicomponent_diagnosis"
+}

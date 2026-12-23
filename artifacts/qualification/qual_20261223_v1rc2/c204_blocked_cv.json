@@ -1,0 +1,369 @@
+{
+  "dataset_id": "uci_hydraulic_447",
+  "guard_gap_cycles": 5,
+  "hydraulic_accumulator_pooled_cm_classes_90_100_115_130": [
+    [
+      747,
+      51,
+      6,
+      4
+    ],
+    [
+      122,
+      227,
+      48,
+      2
+    ],
+    [
+      7,
+      49,
+      314,
+      29
+    ],
+    [
+      1,
+      16,
+      137,
+      445
+    ]
+  ],
+  "models": {
+    "lr_238": {
+      "accepted_total": 129,
+      "cov_at_cal5_mean": 0.0583,
+      "err_at_cal5_mean": 0.1115,
+      "exact_acc_mean": 0.6235,
+      "folds": [
+        {
+          "acc_n": 36,
+          "cal_5pct_thr": 0.9388,
+          "cov_at_cal5": 0.0818,
+          "err_at_cal5": 0.3333,
+          "exact_acc": 0.5727,
+          "fold": 0,
+          "mean_macro_f1": 0.8364,
+          "n_cal": 346,
+          "n_eval": 440,
+          "n_train": 1374,
+          "per_comp_f1": {
+            "cooler_condition": 0.9979,
+            "hydraulic_accumulator": 0.7416,
+            "pump_leakage": 0.8914,
+            "valve_condition": 0.7148
+          },
+          "rej_n": 404
+        },
+        {
+          "acc_n": 14,
+          "cal_5pct_thr": 0.9,
+          "cov_at_cal5": 0.035,
+          "err_at_cal5": 0.0714,
+          "exact_acc": 0.7425,
+          "fold": 1,
+          "mean_macro_f1": 0.906,
+          "n_cal": 356,
+          "n_eval": 400,
+          "n_train": 1403,
+          "per_comp_f1": {
+            "cooler_condition": 1.0,
+            "hydraulic_accumulator": 0.8496,
+            "pump_leakage": 0.9964,
+            "valve_condition": 0.7778
+          },
+          "rej_n": 386
+        },
+        {
+          "acc_n": 17,
+          "cal_5pct_thr": 0.9,
+          "cov_at_cal5": 0.0382,
+          "err_at_cal5": 0.0588,
+          "exact_acc": 0.5079,
+          "fold": 2,
+          "mean_macro_f1": 0.852,
+          "n_cal": 356,
+          "n_eval": 445,
+          "n_train": 1363,
+          "per_comp_f1": {
+            "cooler_condition": 0.9958,
+            "hydraulic_accumulator": 0.6591,
+            "pump_leakage": 0.9823,
+            "valve_condition": 0.771
+          },
+          "rej_n": 428
+        },
+        {
+          "acc_n": 30,
+          "cal_5pct_thr": 0.9,
+          "cov_at_cal5": 0.075,
+          "err_at_cal5": 0.0,
+          "exact_acc": 0.65,
+          "fold": 3,
+          "mean_macro_f1": 0.8691,
+          "n_cal": 353,
+          "n_eval": 400,
+          "n_train": 1406,
+          "per_comp_f1": {
+            "cooler_condition": 1.0,
+            "hydraulic_accumulator": 0.7117,
+            "pump_leakage": 1.0,
+            "valve_condition": 0.7646
+          },
+          "rej_n": 370
+        },
+        {
+          "acc_n": 32,
+          "cal_5pct_thr": 0.9,
+          "cov_at_cal5": 0.0615,
+          "err_at_cal5": 0.0938,
+          "exact_acc": 0.6442,
+          "fold": 4,
+          "mean_macro_f1": 0.8662,
+          "n_cal": 350,
+          "n_eval": 520,
+          "n_train": 1281,
+          "per_comp_f1": {
+            "cooler_condition": 0.987,
+            "hydraulic_accumulator": 0.752,
+            "pump_leakage": 0.9718,
+            "valve_condition": 0.7539
+          },
+          "rej_n": 488
+        }
+      ],
+      "macro_f1_mean": 0.8659,
+      "macro_f1_std": 0.0232,
+      "rejected_total": 2076
+    },
+    "lr_xgb_blend": {
+      "accepted_total": 894,
+      "cov_at_cal5_mean": 0.4026,
+      "err_at_cal5_mean": 0.1052,
+      "exact_acc_mean": 0.7066,
+      "folds": [
+        {
+          "acc_n": 118,
+          "cal_5pct_thr": 0.7279,
+          "cov_at_cal5": 0.2682,
+          "err_at_cal5": 0.0593,
+          "exact_acc": 0.7318,
+          "fold": 0,
+          "mean_macro_f1": 0.9102,
+          "n_cal": 346,
+          "n_eval": 440,
+          "n_train": 1374,
+          "per_comp_f1": {
+            "cooler_condition": 0.9979,
+            "hydraulic_accumulator": 0.8144,
+            "pump_leakage": 0.9604,
+            "valve_condition": 0.868
+          },
+          "rej_n": 322
+        },
+        {
+          "acc_n": 158,
+          "cal_5pct_thr": 0.6777,
+          "cov_at_cal5": 0.395,
+          "err_at_cal5": 0.0127,
+          "exact_acc": 0.8675,
+          "fold": 1,
+          "mean_macro_f1": 0.9571,
+          "n_cal": 356,
+          "n_eval": 400,
+          "n_train": 1403,
+          "per_comp_f1": {
+            "cooler_condition": 0.9976,
+            "hydraulic_accumulator": 0.9111,
+            "pump_leakage": 0.9826,
+            "valve_condition": 0.9372
+          },
+          "rej_n": 242
+        },
+        {
+          "acc_n": 206,
+          "cal_5pct_thr": 0.5773,
+          "cov_at_cal5": 0.4629,
+          "err_at_cal5": 0.335,
+          "exact_acc": 0.4697,
+          "fold": 2,
+          "mean_macro_f1": 0.848,
+          "n_cal": 356,
+          "n_eval": 445,
+          "n_train": 1363,
+          "per_comp_f1": {
+            "cooler_condition": 0.9401,
+            "hydraulic_accumulator": 0.5438,
+            "pump_leakage": 0.9823,
+            "valve_condition": 0.9258
+          },
+          "rej_n": 239
+        },
+        {
+          "acc_n": 164,
+          "cal_5pct_thr": 0.6325,
+          "cov_at_cal5": 0.41,
+          "err_at_cal5": 0.0183,
+          "exact_acc": 0.7025,
+          "fold": 3,
+          "mean_macro_f1": 0.9057,
+          "n_cal": 353,
+          "n_eval": 400,
+          "n_train": 1406,
+          "per_comp_f1": {
+            "cooler_condition": 1.0,
+            "hydraulic_accumulator": 0.6779,
+            "pump_leakage": 0.9883,
+            "valve_condition": 0.9565
+          },
+          "rej_n": 236
+        },
+        {
+          "acc_n": 248,
+          "cal_5pct_thr": 0.6225,
+          "cov_at_cal5": 0.4769,
+          "err_at_cal5": 0.1008,
+          "exact_acc": 0.7615,
+          "fold": 4,
+          "mean_macro_f1": 0.9194,
+          "n_cal": 350,
+          "n_eval": 520,
+          "n_train": 1281,
+          "per_comp_f1": {
+            "cooler_condition": 0.9907,
+            "hydraulic_accumulator": 0.8197,
+            "pump_leakage": 0.9979,
+            "valve_condition": 0.8694
+          },
+          "rej_n": 272
+        }
+      ],
+      "macro_f1_mean": 0.9081,
+      "macro_f1_std": 0.0351,
+      "rejected_total": 1311
+    },
+    "xgb_238": {
+      "accepted_total": 612,
+      "cov_at_cal5_mean": 0.2764,
+      "err_at_cal5_mean": 0.0637,
+      "exact_acc_mean": 0.6519,
+      "folds": [
+        {
+          "acc_n": 71,
+          "cal_5pct_thr": 0.8133,
+          "cov_at_cal5": 0.1614,
+          "err_at_cal5": 0.0423,
+          "exact_acc": 0.7091,
+          "fold": 0,
+          "mean_macro_f1": 0.9056,
+          "n_cal": 346,
+          "n_eval": 440,
+          "n_train": 1374,
+          "per_comp_f1": {
+            "cooler_condition": 0.9854,
+            "hydraulic_accumulator": 0.7338,
+            "pump_leakage": 0.9939,
+            "valve_condition": 0.9095
+          },
+          "rej_n": 369
+        },
+        {
+          "acc_n": 137,
+          "cal_5pct_thr": 0.8183,
+          "cov_at_cal5": 0.3425,
+          "err_at_cal5": 0.0438,
+          "exact_acc": 0.7975,
+          "fold": 1,
+          "mean_macro_f1": 0.9316,
+          "n_cal": 356,
+          "n_eval": 400,
+          "n_train": 1403,
+          "per_comp_f1": {
+            "cooler_condition": 0.9976,
+            "hydraulic_accumulator": 0.8365,
+            "pump_leakage": 0.9678,
+            "valve_condition": 0.9247
+          },
+          "rej_n": 263
+        },
+        {
+          "acc_n": 70,
+          "cal_5pct_thr": 0.8735,
+          "cov_at_cal5": 0.1573,
+          "err_at_cal5": 0.1571,
+          "exact_acc": 0.4337,
+          "fold": 2,
+          "mean_macro_f1": 0.8316,
+          "n_cal": 356,
+          "n_eval": 445,
+          "n_train": 1363,
+          "per_comp_f1": {
+            "cooler_condition": 0.9401,
+            "hydraulic_accumulator": 0.4801,
+            "pump_leakage": 0.9882,
+            "valve_condition": 0.9178
+          },
+          "rej_n": 375
+        },
+        {
+          "acc_n": 136,
+          "cal_5pct_thr": 0.8534,
+          "cov_at_cal5": 0.34,
+          "err_at_cal5": 0.0147,
+          "exact_acc": 0.6425,
+          "fold": 3,
+          "mean_macro_f1": 0.8873,
+          "n_cal": 353,
+          "n_eval": 400,
+          "n_train": 1406,
+          "per_comp_f1": {
+            "cooler_condition": 1.0,
+            "hydraulic_accumulator": 0.5982,
+            "pump_leakage": 0.9806,
+            "valve_condition": 0.9705
+          },
+          "rej_n": 264
+        },
+        {
+          "acc_n": 198,
+          "cal_5pct_thr": 0.8032,
+          "cov_at_cal5": 0.3808,
+          "err_at_cal5": 0.0606,
+          "exact_acc": 0.6769,
+          "fold": 4,
+          "mean_macro_f1": 0.8924,
+          "n_cal": 350,
+          "n_eval": 520,
+          "n_train": 1281,
+          "per_comp_f1": {
+            "cooler_condition": 0.9963,
+            "hydraulic_accumulator": 0.7477,
+            "pump_leakage": 0.9848,
+            "valve_condition": 0.841
+          },
+          "rej_n": 322
+        }
+      ],
+      "macro_f1_mean": 0.8897,
+      "macro_f1_std": 0.0329,
+      "rejected_total": 1593
+    }
+  },
+  "n_total_cycles": 2205,
+  "note": "Contiguous blocked CV across all 2,205 cycles with 10-cycle guard gaps and disjoint contiguous calibration blocks. Honest caveat: UCI 447 has only ONE physical test rig (sequential cycles, not independent field units).",
+  "shift_checks": {
+    "xgb_drop_6ch_fold0": {
+      "acc_n": 0,
+      "cov_at_cal5": 0.0,
+      "err_at_cal5": null,
+      "exact_acc": 0.1886,
+      "mean_macro_f1": 0.5866,
+      "per_comp_f1": {
+        "cooler_condition": 0.5318,
+        "hydraulic_accumulator": 0.53,
+        "pump_leakage": 0.9939,
+        "valve_condition": 0.2906
+      },
+      "rej_n": 440
+    }
+  },
+  "suite": "c204_uci447_5fold_blocked_cv_with_guard_gaps"
+}

@@ -201,19 +201,21 @@ def test_c151_missing_model_fails_explicitly() -> None:
 
 def test_clean_checkout_missing_weights_boots_and_fails_closed(tmp_path: Path) -> None:
     """Simulates a clean GitHub clone: registry_state.json + bundle.json exist, best.pt absent."""
+    import json
     import shutil
 
     reg_src = Path("artifacts/registry")
     if not (reg_src / "registry_state.json").is_file():
         pytest.skip("registry metadata absent")
+    state = json.loads((reg_src / "registry_state.json").read_text(encoding="utf-8"))
+    b_name = str(state["active"]).replace("@", "__")
     reg_dst = tmp_path / "registry"
-    bdir_dst = reg_dst / "bundles" / "cnn1d_uci447__1.1.0"
+    bdir_dst = reg_dst / "bundles" / b_name
     bdir_dst.mkdir(parents=True)
     shutil.copy2(reg_src / "registry_state.json", reg_dst / "registry_state.json")
-    for fn in ("bundle.json", "calibration.json", "quality_bounds.json", "scaler.json"):
-        src_f = reg_src / "bundles" / "cnn1d_uci447__1.1.0" / fn
-        if src_f.is_file():
-            shutil.copy2(src_f, bdir_dst / fn)
+    for src_f in (reg_src / "bundles" / b_name).iterdir():
+        if src_f.is_file() and src_f.name != "best.pt":
+            shutil.copy2(src_f, bdir_dst / src_f.name)
     assert not (bdir_dst / "best.pt").is_file()
     # Clean platform boot succeeds with empty registry if allow_unverified_empty=True
     svc = DiagnosticService.from_default_registry(reg_dst, allow_unverified_empty=True)

@@ -2,9 +2,9 @@
   "suite": "p01b_live_browser_e2e",
   "api_health": {
     "status": "ok",
-    "version": "1.0.0-rc1",
+    "version": "1.0.0-rc2",
     "backend_kind": "sqlite",
-    "models_loaded": 1,
+    "models_loaded": 3,
     "advisory_only": true,
     "actuation_enabled": false
   },
@@ -14,7 +14,7 @@
     {
       "check": "api_health_verified_model",
       "ok": true,
-      "detail": "{'status': 'ok', 'version': '1.0.0-rc1', 'backend_kind': 'sqlite', 'models_loaded': 1, 'advisory_only': True, 'actuation_enabled': False}"
+      "detail": "{'status': 'ok', 'version': '1.0.0-rc2', 'backend_kind': 'sqlite', 'models_loaded': 3, 'advisory_only': True, 'actuation_enabled': False}"
     },
     {
       "check": "landing_to_console",
@@ -34,27 +34,27 @@
     {
       "check": "replay_real_cycle_persisted",
       "ok": true,
-      "detail": "Executed uci_hydraulic_447_c0000_1798025001 \u2192 asset=WATCH, abstain=false, persisted=180 pts, alert=alt_12ed2b4306d9"
+      "detail": "Executed uci_hydraulic_447_c0000_1798028625 \u2192 asset=WATCH, abstain=true, persisted=180 pts, alert=alt_e77aada8a640"
     },
     {
       "check": "all_missing_unknown_abstention",
       "ok": true,
-      "detail": "Executed uci_hydraulic_447_c0000_1798025003 \u2192 asset=UNKNOWN, abstain=true, persisted=180 pts, alert=alt_8997c9e45a94"
+      "detail": "Executed uci_hydraulic_447_c0000_1798028626 \u2192 asset=UNKNOWN, abstain=true, persisted=180 pts, alert=alt_4276f7dccb2d"
     },
     {
       "check": "sensor_export_json",
       "ok": true,
-      "detail": "rows=40"
+      "detail": "rows=20"
     },
     {
       "check": "sensor_export_csv",
       "ok": true,
-      "detail": "lines=41"
+      "detail": "lines=21"
     },
     {
       "check": "investigation_occlusion_and_digest",
       "ok": true,
-      "detail": "Bar chart + sealed digest verified"
+      "detail": "Bar chart + sealed digest verified (real UCI 447)"
     },
     {
       "check": "operator_feedback_saved",
