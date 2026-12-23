@@ -4,15 +4,21 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import os
 import threading
 import time
+import uuid
+from collections import Counter as PyCounter
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, FastAPI, Header, HTTPException, Query, Response, status
+from fastapi import APIRouter, FastAPI, Header, HTTPException, Query, Request, Response, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, ConfigDict, Field
 
 from machinasense.advisory.engine import build_maintenance_advisory
@@ -50,6 +56,36 @@ from machinasense.storage.repository import PlatformRepository
 REQ_COUNTER = Counter("machinasense_v2_requests_total", "Total v2 API requests", ["endpoint", "status"])
 REQ_LATENCY = Histogram("machinasense_v2_request_latency_seconds", "v2 API request latency", ["endpoint"])
 ALERT_COUNTER = Counter("machinasense_v2_alerts_created_total", "Advisory alerts created", ["severity"])
+INFER_LATENCY = Histogram("machinasense_v2_inference_latency_seconds", "Diagnostic inference latency")
+ABSTAIN_COUNTER = Counter("machinasense_v2_abstentions_total", "Diagnostic UNKNOWN abstentions", ["reason"])
+DRIFT_COUNTER = Counter("machinasense_v2_drift_events_total", "Covariate drift events", ["status"])
+INCIDENT_COUNTER = Counter("machinasense_v2_incidents_created_total", "Incidents created", ["severity"])
+TELEMETRY_COUNTER = Counter("machinasense_v2_telemetry_ingested_total", "Telemetry points ingested", ["outcome"])
+RATE_LIMIT_COUNTER = Counter("machinasense_v2_rate_limited_total", "Requests rejected by HTTP 429")
+QUEUE_DEPTH_GAUGE = Gauge("machinasense_v2_queue_depth", "In-memory telemetry dispatcher queue depth")
+MODELS_LOADED_GAUGE = Gauge("machinasense_v2_models_loaded", "Verified diagnostic models loaded")
+_logger_v2 = logging.getLogger("machinasense.platform_api")
+
+
+class _SlidingWindowRateLimiter:
+    """Thread-safe per-client sliding-window limiter (C187)."""
+
+    def __init__(self, max_requests: int = 300, window_s: float = 60.0) -> None:
+        self.max_requests = max_requests
+        self.window_s = window_s
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            dq = self._hits[key]
+            while dq and (now - dq[0]) > self.window_s:
+                dq.popleft()
+            if len(dq) >= self.max_requests:
+                return False
+            dq.append(now)
+            return True
 _REPLAY_SEQ_LOCK = threading.Lock()
 _REPLAY_SEQ_CURSOR = int(time.time() * 1000) * 100
 
@@ -603,6 +639,17 @@ def build_platform_router(
             )
         except ModelUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        rec_body = res["diagnostic"]["record"]
+        INFER_LATENCY.observe(float(rec_body.get("latency_ms", 0.0)) / 1000.0)
+        if rec_body.get("abstain"):
+            for rc in rec_body.get("reason_codes", ["UNKNOWN"]):
+                ABSTAIN_COUNTER.labels(str(rc)).inc()
+        dr_st = str((res.get("drift_report") or {}).get("status", ""))
+        if dr_st in ("WATCH", "SHIFT_DETECTED"):
+            DRIFT_COUNTER.labels(dr_st).inc()
+        if res.get("alert_created") is not None:
+            ALERT_COUNTER.labels(str(res["alert_created"]["severity"])).inc()
+        TELEMETRY_COUNTER.labels("accepted").inc(n_persisted)
         _sync_twin_from_diag(claims.tenant_id, asset_id, res["diagnostic"])
         if res.get("alert_created") is not None and hasattr(repo, "save_incident_report"):
             adv = build_maintenance_advisory(
@@ -622,6 +669,7 @@ def build_platform_router(
                 advisory=adv,
                 record_digest=str(adv["advisory_digest"]),
             )
+            INCIDENT_COUNTER.labels(str(adv["advisory_severity"])).inc()
             res["incident_created"] = inc
         return {**res, "telemetry_points_persisted": n_persisted, "sample_id": sid, "corrupt_mode": req.corrupt_mode}
 
@@ -793,6 +841,33 @@ def build_platform_router(
     def gov_models(authorization: str | None = Header(default=None)) -> dict[str, Any]:
         _require(authorization, "viewer")
         return {"models": governance.list_records()}
+
+    @router.get("/observability/summary")
+    def observability_summary(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        """Real live operational telemetry snapshot for Control Room dashboard (C184)."""
+        claims = _require(authorization, "viewer")
+        diags = repo.list_diagnostics(claims.tenant_id, limit=100)
+        alerts = repo.list_alerts(claims.tenant_id)
+        incs = repo.list_incidents(claims.tenant_id, limit=100) if hasattr(repo, "list_incidents") else []
+        n_diag = len(diags)
+        n_abst = sum(1 for d in diags if d["record"].get("abstain"))
+        lats = sorted(float(d["record"].get("latency_ms", 0.0)) for d in diags)
+        reasons = PyCounter(rc for d in diags for rc in d["record"].get("reason_codes", []))
+        return {
+            "tenant_id": claims.tenant_id,
+            "db_healthy": bool(repo.ping()),
+            "models_loaded": len(diag_svc.registry),
+            "diagnostics_recent": n_diag,
+            "abstention_rate_recent": round(n_abst / n_diag, 4) if n_diag else 0.0,
+            "infer_latency_p50_ms": round(lats[len(lats) // 2], 3) if lats else None,
+            "infer_latency_p95_ms": round(lats[min(len(lats) - 1, int(0.95 * len(lats)))], 3) if lats else None,
+            "open_alerts": sum(1 for a in alerts if a["state"] == "OPEN"),
+            "total_alerts": len(alerts),
+            "open_incidents": sum(1 for i in incs if i["state"] == "OPEN"),
+            "total_incidents": len(incs),
+            "top_reason_codes": dict(reasons.most_common(6)),
+            "actuation_enabled": False,
+        }
 
     # --- Phase XVII (C164, C165, C166, C167): Advanced Reliability Lab ---
 
@@ -968,17 +1043,75 @@ def create_platform_app(
     jwt_secret: str | None = None,
     seed_demo_tenant: bool | None = None,
     demo_admin_password: str | None = None,
+    rate_limit_per_min: int = 300,
+    max_body_bytes: int = 2 * 1024 * 1024,
 ) -> FastAPI:
-    """Create full standalone v2 platform FastAPI app with CORS & Prometheus /metrics.
+    """Create full standalone v2 platform FastAPI app with security headers, rate limits, X-Request-ID & Prometheus /metrics.
 
     In ``environment='production'``, missing ``MACHINASENSE_DATABASE_URL`` fails closed
     (refuses silent SQLite fallback) and ``seed_demo_tenant`` defaults to ``False``.
     """
     from machinasense.storage.pg_repository import PostgresPlatformRepository
 
-    app = FastAPI(title="MachinaSense-X Industrial Intelligence Platform", version="0.4.0-rc1")
-    origins = os.environ.get("MACHINASENSE_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",")
-    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+    app = FastAPI(
+        title="MachinaSense-X Industrial Intelligence Platform",
+        version="1.0.0-rc1",
+        description=(
+            "Uncertainty-aware industrial condition monitoring, read-only connectivity, digital twin, "
+            "and human-reviewed advisory platform. actuation_enabled=false; auto_work_order_created=false."
+        ),
+    )
+    origins = [o.strip() for o in os.environ.get("MACHINASENSE_CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if o.strip()]
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"])
+    limiter = _SlidingWindowRateLimiter(max_requests=rate_limit_per_min, window_s=60.0)
+    ops_stats: dict[str, Any] = {"requests": 0, "errors": 0, "rate_limited": 0, "latencies_ms": deque(maxlen=500)}
+    app.state.ops_stats = ops_stats
+
+    @app.exception_handler(RequestValidationError)
+    async def sanitized_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        rid = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+        safe_errors = [{"loc": list(e.get("loc", ())), "msg": str(e.get("msg", "Invalid input")), "type": str(e.get("type", "value_error"))} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"error": {"code": "VALIDATION_ERROR", "message": "Request validation failed", "request_id": rid}, "detail": safe_errors})
+
+    @app.middleware("http")
+    async def security_headers_and_correlation(request: Request, call_next):
+        rid = request.headers.get("x-request-id") or uuid.uuid4().hex[:16]
+        request.state.request_id = rid
+        cl = request.headers.get("content-length")
+        if cl and cl.isdigit() and int(cl) > max_body_bytes:
+            ops_stats["errors"] += 1
+            return JSONResponse(
+                status_code=413,
+                headers={"X-Request-ID": rid},
+                content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body exceeds limit", "request_id": rid}, "detail": "Payload too large"},
+            )
+        client_ip = request.client.host if request.client else "unknown"
+        if not limiter.allow(client_ip):
+            RATE_LIMIT_COUNTER.inc()
+            ops_stats["rate_limited"] += 1
+            return JSONResponse(
+                status_code=429,
+                headers={"X-Request-ID": rid, "Retry-After": "60"},
+                content={"error": {"code": "RATE_LIMITED", "message": "Too many requests", "request_id": rid}, "detail": "Rate limit exceeded"},
+            )
+        t0 = time.perf_counter()
+        response = await call_next(request)
+        ms = (time.perf_counter() - t0) * 1000.0
+        ops_stats["requests"] += 1
+        ops_stats["latencies_ms"].append(ms)
+        if response.status_code >= 400:
+            ops_stats["errors"] += 1
+        response.headers["X-Request-ID"] = rid
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.url.path.startswith("/v2/auth/"):
+            response.headers["Cache-Control"] = "no-store"
+        REQ_COUNTER.labels(request.url.path, str(response.status_code)).inc()
+        REQ_LATENCY.labels(request.url.path).observe(ms / 1000.0)
+        _logger_v2.info(json.dumps({"event": "http_v2", "request_id": rid, "method": request.method, "path": request.url.path, "status": response.status_code, "latency_ms": round(ms, 3)}))
+        return response
     env_name = environment or os.environ.get("MACHINASENSE_ENV", "local")
     is_prod = env_name.lower() == "production"
     if is_prod:
@@ -989,6 +1122,8 @@ def create_platform_app(
     if backend_kind == "postgres":
         repo.apply_migrations()
     diag_svc = DiagnosticService.from_default_registry(allow_unverified_empty=True)
+    MODELS_LOADED_GAUGE.set(len(diag_svc.registry))
+    QUEUE_DEPTH_GAUGE.set(0)
     pipe = TelemetryInferencePipeline(diagnostic_service=diag_svc, repo=repo)
     auth = JWTAuthService(
         secret_key=jwt_secret,
@@ -1043,7 +1178,7 @@ def create_platform_app(
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
-            "version": "0.4.0-rc1",
+            "version": "1.0.0-rc1",
             "backend_kind": backend_kind,
             "models_loaded": len(diag_svc.registry),
             "advisory_only": True,

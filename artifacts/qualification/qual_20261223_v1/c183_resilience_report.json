@@ -1,0 +1,58 @@
+{
+  "suite": "c183_failure_injection_and_resilience",
+  "passed": 8,
+  "total": 8,
+  "scenarios": [
+    {
+      "scenario": "db_outage_and_recovery",
+      "ok": true,
+      "down_status": 503,
+      "recovered_status": 200,
+      "recovery_ms": 12.976
+    },
+    {
+      "scenario": "model_artifact_corruption_fail_closed",
+      "ok": true
+    },
+    {
+      "scenario": "all_sensor_dropout_unknown",
+      "ok": true
+    },
+    {
+      "scenario": "duplicate_and_out_of_order",
+      "ok": true
+    },
+    {
+      "scenario": "outbox_retry_and_dead_letter",
+      "ok": true,
+      "counts": {
+        "PENDING": 0,
+        "DELIVERED": 1,
+        "DEAD_LETTER": 1
+      }
+    },
+    {
+      "scenario": "sharded_fifo_ordering_and_backpressure",
+      "ok": true,
+      "ordered_len": 12,
+      "bp_accepted": 2,
+      "bp_rejected": 3
+    },
+    {
+      "scenario": "service_restart_recovery",
+      "ok": true,
+      "recovery_ms": 622.43
+    },
+    {
+      "scenario": "rate_limit_429_and_payload_413",
+      "ok": true,
+      "codes": [
+        200,
+        200,
+        200,
+        429
+      ],
+      "too_big": 413
+    }
+  ]
+}

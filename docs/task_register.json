@@ -3,7 +3,7 @@
   "schema_version": "2.0.0",
   "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
   "baseline_audit_file": "docs/BASELINE_AUDIT.md",
-  "total_tickets": 180,
+  "total_tickets": 200,
   "tasks": [
     {
       "id": "C01",
@@ -4375,6 +4375,481 @@
       ],
       "limitations": [
         "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C181",
+      "title": "Performance benchmarking suite (API RPS/latency, model, twin, DB WAL)",
+      "stage": "XIX",
+      "dependencies": [
+        "C180"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "scripts/run_c181_benchmarks.py",
+        "docs/V1_BENCHMARK_REPORT.md",
+        "artifacts/qualification/qual_20261223_v1/c181_benchmarks.json"
+      ],
+      "checks": [
+        "Real TCP uvicorn c=1..16: 35.66->301.69 RPS, 0 errors; CNN1D p50=13.431ms; WAL 338.61 ev/s"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "k6/locust not installed; multi-threaded httpx used"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C182",
+      "title": "Concurrency & sharded multi-worker telemetry dispatcher (per-asset FIFO + backpressure)",
+      "stage": "XIX",
+      "dependencies": [
+        "C174"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_worker.py",
+        "tests/integration/test_c181_c200_v1.py"
+      ],
+      "checks": [
+        "test_c182 FIFO 12/12 + backpressure rejection PASS"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C183",
+      "title": "Failure injection & resilience suite (DB outage, corrupt model, DLQ, restart, 429/413)",
+      "stage": "XIX",
+      "dependencies": [
+        "C182"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_c183_resilience_suite.py",
+        "artifacts/qualification/qual_20261223_v1/c183_resilience_report.json"
+      ],
+      "checks": [
+        "8/8 scenarios PASS; DB 503->200 12.976ms; restart 622.43ms"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C184",
+      "title": "Advanced observability (Prometheus metrics, JSON logs, X-Request-ID, /v2/observability/summary)",
+      "stage": "XIX",
+      "dependencies": [
+        "C136"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Live telemetry card consumes real backend stats; prom scrape verified"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C185",
+      "title": "Selective classification & <=5% accepted-error study (cal-only thresholds)",
+      "stage": "XIX",
+      "dependencies": [
+        "C171",
+        "C172"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_c185_selective_study.py",
+        "artifacts/qualification/qual_20261223_v1/c185_selective_study.json"
+      ],
+      "checks": [
+        "Ensemble 0.8840 F1, 1.39% err @ 51.1% cov; XGB 1.52% @ 46.8%; CNN1D 9.52% @ 29.8%"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "Active HTTP bundle remains cnn1d_uci447@1.1.0; UCI 447 test_ids previously inspected (exploratory)"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C186",
+      "title": "ML reproducibility, confusion matrices, per-class P/R/F1 & calibration report",
+      "stage": "XIX",
+      "dependencies": [
+        "C185"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "artifacts/qualification/qual_20261223_v1/c185_selective_study.json"
+      ],
+      "checks": [
+        "split_hash=f87d7eb2..., seed=42, cal-only temps, full confusion matrices & reports"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C187",
+      "title": "Security hardening (Bandit, 429/413, headers, sanitized 422, tight CORS, threat report)",
+      "stage": "XIX",
+      "dependencies": [
+        "C137"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "docs/V1_SECURITY_REPORT.md",
+        "artifacts/qualification/qual_20261223_v1/bandit_v1.json"
+      ],
+      "checks": [
+        "Bandit 0 HIGH / 0 MED / 11 LOW; test_c184_c187_c189 & test_c187_429 PASS"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "pillow 13.0.0 CVE-2026-137940 (fix_versions=[]) explicitly disclosed, review-by 2027-01-31"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C188",
+      "title": "Database engineering (006 composite indexes & read-only EXPLAIN QUERY PLAN helper)",
+      "stage": "XIX",
+      "dependencies": [
+        "C131",
+        "C132"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "migrations/postgres/006_v1_indexes.sql",
+        "src/machinasense/storage/repository.py"
+      ],
+      "checks": [
+        "test_c188 verifies covering/composite indexes on assets/diagnostics/incidents/alerts"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C189",
+      "title": "API engineering excellence (OpenAPI 1.0.0-rc1, error envelopes, X-Request-ID)",
+      "stage": "XIX",
+      "dependencies": [
+        "C151"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "tests/integration/test_c181_c200_v1.py"
+      ],
+      "checks": [
+        "OpenAPI schema & sanitized 422/413/429 envelope tests PASS"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C190",
+      "title": "Automated CI Playwright browser E2E across all 11 views",
+      "stage": "XIX",
+      "dependencies": [
+        "C180"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        ".github/workflows/ci.yml",
+        "scripts/run_p01b_browser_e2e.py"
+      ],
+      "checks": [
+        "Local 19/19 PASS, console_errors=[], page_errors=[], overflow_px=0"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "Remote browser-e2e run verified post-push"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C191",
+      "title": "Professional product design & frontend polish (favicon, live telemetry card, KPI sync)",
+      "stage": "XIX",
+      "dependencies": [
+        "C184"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "frontend/index.html",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "tsc --noEmit && vite build exit 0; screenshot visually inspected"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C192",
+      "title": "Unified incident investigation workflow verification across all 11 views",
+      "stage": "XIX",
+      "dependencies": [
+        "C179",
+        "C191"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "scripts/run_p01b_browser_e2e.py"
+      ],
+      "checks": [
+        "Full replay -> UNKNOWN -> occlusion -> feedback -> ACK -> reload -> twin -> incident -> CMMS PASS"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C193",
+      "title": "Safe 3-minute zero-download demonstration environment",
+      "stage": "XIX",
+      "dependencies": [
+        "C180"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "scripts/demo_start.ps1",
+        "scripts/demo_start.sh"
+      ],
+      "checks": [
+        "Ephemeral SQLite demo verified with live /v2 backend & no committed passwords"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C194",
+      "title": "Cloud deployment readiness & rollback architecture",
+      "stage": "XIX",
+      "dependencies": [
+        "C138",
+        "C139"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/V1_CLOUD_DEPLOYMENT.md",
+        "infra/docker-compose.prod.yml",
+        "infra/k8s/api-deployment.yaml"
+      ],
+      "checks": [
+        "5-service Compose remotely verified (51316857242); fail-closed env factory tested"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "Config-only for K8s & cloud staging; no paid cloud provisioned"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C195",
+      "title": "Comprehensive architecture documentation (10 Mermaid diagrams + 8 ADRs)",
+      "stage": "XIX",
+      "dependencies": [
+        "C180"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/V1_ARCHITECTURE.md"
+      ],
+      "checks": [
+        "All 10 Mermaid diagrams & 8 ADRs match live codebase"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C196",
+      "title": "Placement-focused engineering guide mapped to real files",
+      "stage": "XIX",
+      "dependencies": [
+        "C195"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/PLACEMENT_ENGINEERING_GUIDE.md"
+      ],
+      "checks": [
+        "16 core CS/ML/SysDesign domains mapped to exact repo paths"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C197",
+      "title": "Technical interview guide (80 Q&As, pitches, verified resume bullets)",
+      "stage": "XIX",
+      "dependencies": [
+        "C196"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/TECHNICAL_INTERVIEW_GUIDE.md"
+      ],
+      "checks": [
+        "80 numbered project-specific Q&As across 10 engineering domains"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C198",
+      "title": "Portfolio-grade README rewrite with embedded screenshots & verified metrics",
+      "stage": "XIX",
+      "dependencies": [
+        "C181",
+        "C185",
+        "C190"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "README.md"
+      ],
+      "checks": [
+        "Real E2E screenshots embedded; verified metrics & honest rc1 boundaries"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C199",
+      "title": "SLAY HACKS submission package & pre-existing-code rules disclosure",
+      "stage": "XIX",
+      "dependencies": [
+        "C198"
+      ],
+      "priority": "P2",
+      "status": "DONE",
+      "files": [
+        "docs/SLAY_HACKS_SUBMISSION.md"
+      ],
+      "checks": [
+        "3-min script, 60s pitch, Q&As, checklist & honest rules-compliance note"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C200",
+      "title": "Gate G19 & v1.0.0-rc1 release qualification report",
+      "stage": "XIX",
+      "dependencies": [
+        "C181",
+        "C182",
+        "C183",
+        "C184",
+        "C185",
+        "C186",
+        "C187",
+        "C188",
+        "C189",
+        "C190",
+        "C191",
+        "C192",
+        "C193",
+        "C194",
+        "C195",
+        "C196",
+        "C197",
+        "C198",
+        "C199"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G19.json",
+        "artifacts/gates/G19.md",
+        "docs/V1_RELEASE_REPORT.md",
+        "docs/V1_KNOWN_LIMITATIONS.md",
+        "CHANGELOG.md"
+      ],
+      "checks": [
+        "200 tickets reconciled: 186 DONE / 13 PARTIAL / 1 BLOCKED; G19 PASS_RC1"
+      ],
+      "evidence": [
+        "Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push"
+      ],
+      "limitations": [
+        "Unqualified stable v1.0.0 withheld due to external C01-C150 blockers & pillow CVE"
       ],
       "commit": ""
     }

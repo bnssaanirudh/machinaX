@@ -114,6 +114,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
   const [models, setModels] = useState<ModelMeta[]>([]);
   const [prognostics, setPrognostics] = useState<PrognosticsPayload | null>(null);
   const [showRetroGT, setShowRetroGT] = useState<boolean>(false);
+  const [obsSummary, setObsSummary] = useState<{ db_healthy: boolean; models_loaded: number; diagnostics_recent: number; abstention_rate_recent: number; infer_latency_p50_ms: number | null; infer_latency_p95_ms: number | null; open_alerts: number; open_incidents: number; top_reason_codes: Record<string, number> } | null>(null);
 
   // Phase XVII Reliability Lab & Operator Feedback (C166, C168)
   const [feedbackList, setFeedbackList] = useState<OperatorFeedbackItem[]>([]);
@@ -155,13 +156,14 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     setLoading(true);
     setConnError(null);
     const hdr = { Authorization: `Bearer ${tok}` };
-    const [fl, al, dg, md, pr, rx] = await Promise.all([
+    const [fl, al, dg, md, pr, rx, ob] = await Promise.all([
       apiRequest<{ assets: FleetAssetItem[] }>('/v2/fleet/overview', { headers: hdr }),
       apiRequest<{ alerts: AlertItem[] }>('/v2/alerts', { headers: hdr }),
       apiRequest<{ diagnostics: DiagnosticEnvelope[] }>('/v2/diagnostics?limit=50', { headers: hdr }),
       apiRequest<{ models: ModelMeta[] }>('/v2/models', { headers: hdr }),
       apiRequest<PrognosticsPayload>('/v2/prognostics/trajectories', { headers: hdr }),
       apiRequest<{ experiments: ReliabilityExperimentEnvelope[] }>('/v2/reliability/experiments?limit=10', { headers: hdr }),
+      apiRequest<{ db_healthy: boolean; models_loaded: number; diagnostics_recent: number; abstention_rate_recent: number; infer_latency_p50_ms: number | null; infer_latency_p95_ms: number | null; open_alerts: number; open_incidents: number; top_reason_codes: Record<string, number> }>('/v2/observability/summary', { headers: hdr }),
     ]);
     setLoading(false);
     if ([fl, al, dg, md].some((r) => r.status === 401)) {
@@ -184,6 +186,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     if (md.ok) setModels(md.data?.models ?? []);
     if (pr.ok) setPrognostics(pr.data);
     if (rx.ok) setRelExperiments(rx.data?.experiments ?? []);
+    if (ob.ok && ob.data) setObsSummary(ob.data);
   }, [clearSession]);
 
   // Auto-load live backend on refresh if JWT still in sessionStorage (C160 step 11!)
@@ -484,7 +487,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
           <span className="lp-mark" style={{ background: '#ff9100', color: '#000' }}>MSX</span>
           <div>
             <h1>MachinaSense-X</h1>
-            <span>v0.4.0-rc1 · Read-Only</span>
+            <span>v1.0.0-rc1 · Read-Only</span>
           </div>
         </div>
 
@@ -562,8 +565,16 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <div className="kpi-cell"><div className="kpi-label">Monitored Assets</div><div className="kpi-val"><CountUp value={String(displayAssets.length)} /></div><div className="kpi-sub">{mode}</div></div>
               <div className="kpi-cell"><div className="kpi-label">Open Advisory Alerts</div><div className="kpi-val"><CountUp value={String(alerts.filter((a) => a.state === 'OPEN').length)} /></div><div className="kpi-sub">Human review required</div></div>
               <div className="kpi-cell"><div className="kpi-label">Loaded Verified Models</div><div className="kpi-val" style={{ fontSize: 16, paddingTop: 6 }}>{models[0]?.model_id ?? (jwtToken ? 'None (503)' : 'Connect /v2')}</div><div className="kpi-sub">{models[0] ? `${models[0].acquisition_type} · ${models[0].calibration_version}` : 'Not connected'}</div></div>
-              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="166/180" /></div><div className="kpi-sub">Phase XVIII Digital Twin &amp; Policy</div></div>
+              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="186/200" /></div><div className="kpi-sub">Phase XIX v1.0-rc1 Hardening</div></div>
             </div>
+            {obsSummary && (
+              <div className="paper-card" style={{ marginBottom: 16 }}>
+                <h3><span>Live Operational Telemetry (/v2/observability/summary)</span><span className={`pill ${obsSummary.db_healthy ? 'ok' : 'bad'}`}>{obsSummary.db_healthy ? 'DB HEALTHY' : 'DB DOWN'}</span></h3>
+                <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
+                  recent_diags={obsSummary.diagnostics_recent} · abstain_rate={(obsSummary.abstention_rate_recent * 100).toFixed(1)}% · infer_p50={obsSummary.infer_latency_p50_ms ?? '—'}ms · infer_p95={obsSummary.infer_latency_p95_ms ?? '—'}ms · open_alerts={obsSummary.open_alerts} · open_incidents={obsSummary.open_incidents}
+                </p>
+              </div>
+            )}
             <div className="paper-card">
               <div className="controls-row" style={{ justifyContent: 'space-between' }}>
                 <h3 style={{ margin: 0 }}>Fleet Health Overview <span className={`pill ${jwtToken ? 'ok' : 'sim'}`}>{mode}</span></h3>

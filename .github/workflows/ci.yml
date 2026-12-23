@@ -30,7 +30,7 @@ jobs:
       - name: Type check (mypy)
         run: .venv/bin/python -m mypy src/machinasense
 
-      - name: Validate 180-ticket register
+      - name: Validate 190/200-ticket register
         run: .venv/bin/python scripts/register_tool.py validate
 
       - name: Verify active release model bundle (clean-clone SHA-256)
@@ -75,3 +75,44 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    needs: verify
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend deps (CPU PyTorch)
+        run: |
+          pip install uv
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match -e ".[dev,platform,ml_extra]"
+
+      - name: Set up Node.js 22 & install frontend deps
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Playwright headless Chromium E2E across all 11 views (C190)
+        run: |
+          uv pip install --python .venv/bin/python playwright
+          .venv/bin/python -m playwright install chromium --with-deps
+          .venv/bin/python scripts/run_p01b_browser_e2e.py
+
+      - name: Upload browser E2E report & screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-e2e-artifacts
+          path: artifacts/qualification/qual_20261222_p01b/

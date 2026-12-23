@@ -1,0 +1,132 @@
+{
+  "suite": "c181_performance_benchmarks",
+  "load_tool_note": "Executed with multi-threaded httpx against live TCP uvicorn server (k6/locust not installed on host).",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "cpu_count_logical": 12,
+    "ram_total_gb": 15.65,
+    "bench_process_rss_mb": 324.12,
+    "dataset_cycle_origin": "real_lab_rig"
+  },
+  "startup": {
+    "cold_init_ms": 587.36,
+    "warm_init_ms": 67.36
+  },
+  "direct_model_inference_cnn1d": {
+    "p50_ms": 13.431,
+    "p95_ms": 20.482,
+    "p99_ms": 29.264,
+    "mean_ms": 14.907
+  },
+  "digital_twin_update_and_sim": {
+    "p50_ms": 0.02,
+    "p95_ms": 0.035,
+    "p99_ms": 0.048,
+    "mean_ms": 0.023
+  },
+  "sqlite_wal_db": {
+    "writes_n": 500,
+    "write_events_per_s": 338.61,
+    "write_latency": {
+      "p50_ms": 1.091,
+      "p95_ms": 8.325,
+      "p99_ms": 8.878,
+      "mean_ms": 2.952
+    },
+    "read_120pts_latency": {
+      "p50_ms": 0.45,
+      "p95_ms": 0.786,
+      "p99_ms": 1.013,
+      "mean_ms": 0.516
+    }
+  },
+  "http_api_concurrency": [
+    {
+      "endpoint": "/v2/fleet/overview",
+      "concurrency": 1,
+      "requests": 160,
+      "errors": 0,
+      "rps": 35.66,
+      "p50_ms": 32.062,
+      "p95_ms": 37.527,
+      "p99_ms": 44.065,
+      "mean_ms": 28.018
+    },
+    {
+      "endpoint": "/v2/fleet/overview",
+      "concurrency": 4,
+      "requests": 160,
+      "errors": 0,
+      "rps": 133.84,
+      "p50_ms": 31.835,
+      "p95_ms": 44.079,
+      "p99_ms": 50.055,
+      "mean_ms": 29.605
+    },
+    {
+      "endpoint": "/v2/fleet/overview",
+      "concurrency": 8,
+      "requests": 160,
+      "errors": 0,
+      "rps": 245.34,
+      "p50_ms": 30.552,
+      "p95_ms": 47.856,
+      "p99_ms": 57.192,
+      "mean_ms": 31.739
+    },
+    {
+      "endpoint": "/v2/fleet/overview",
+      "concurrency": 16,
+      "requests": 160,
+      "errors": 0,
+      "rps": 301.69,
+      "p50_ms": 48.504,
+      "p95_ms": 68.98,
+      "p99_ms": 84.213,
+      "mean_ms": 50.079
+    }
+  ],
+  "http_inference_c4": {
+    "rps": 4.4,
+    "n_ok": 16,
+    "p50_ms": 902.071,
+    "p95_ms": 944.294,
+    "p99_ms": 958.344,
+    "mean_ms": 905.207
+  },
+  "explain_query_plans": {
+    "assets_by_tenant_status": [
+      {
+        "id": 2,
+        "parent": 0,
+        "notused": 54,
+        "detail": "SEARCH assets USING COVERING INDEX idx_assets_tenant_status (tenant_id=? AND status=?)"
+      }
+    ],
+    "diagnostics_by_tenant_model": [
+      {
+        "id": 5,
+        "parent": 0,
+        "notused": 61,
+        "detail": "SEARCH diagnostics USING INDEX idx_diagnostics_tenant_model_time (tenant_id=? AND model_id=?)"
+      }
+    ],
+    "incidents_by_tenant_state": [
+      {
+        "id": 5,
+        "parent": 0,
+        "notused": 61,
+        "detail": "SEARCH incident_reports USING INDEX idx_incidents_tenant_state_time (tenant_id=? AND state=?)"
+      }
+    ],
+    "telemetry_lookup": [
+      {
+        "id": 5,
+        "parent": 0,
+        "notused": 60,
+        "detail": "SEARCH telemetry_points USING INDEX idx_tp_lookup (tenant_id=? AND asset_id=? AND sensor_id=?)"
+      }
+    ]
+  }
+}

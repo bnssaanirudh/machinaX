@@ -50,9 +50,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
@@ -302,7 +302,7 @@ jobs:
           ready = get_json('http://127.0.0.1:8000/ready')
           assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
           health = get_json('http://127.0.0.1:8000/health')
-          assert health['version'] == '0.4.0-rc1' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
+          assert health['version'] == '1.0.0-rc1' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
           tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           models = get_json('http://127.0.0.1:8000/v2/models', hdr)['models']

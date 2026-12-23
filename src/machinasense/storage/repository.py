@@ -49,6 +49,10 @@ class PlatformRepository:
             "CREATE TABLE IF NOT EXISTS digital_twins (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, asset_type TEXT NOT NULL, active_model_id TEXT NOT NULL, state_json TEXT NOT NULL, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
             "CREATE TABLE IF NOT EXISTS incident_reports (incident_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, diagnostic_id TEXT, alert_id TEXT, severity TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'OPEN', advisory_json TEXT NOT NULL, approved_by TEXT, record_digest TEXT NOT NULL, created_at REAL NOT NULL, FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
             "CREATE INDEX IF NOT EXISTS idx_incidents_lookup ON incident_reports(tenant_id, asset_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_assets_tenant_status ON assets(tenant_id, status, asset_id)",
+            "CREATE INDEX IF NOT EXISTS idx_diagnostics_tenant_model_time ON diagnostics(tenant_id, model_id, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_incidents_tenant_state_time ON incident_reports(tenant_id, state, created_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_alerts_tenant_asset_state ON alerts(tenant_id, asset_id, state, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS revoked_tokens (jti TEXT PRIMARY KEY, expires_at_s REAL NOT NULL, revoked_at REAL NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_revoked_exp ON revoked_tokens(expires_at_s)",
             "CREATE TABLE IF NOT EXISTS governance_models (model_id TEXT PRIMARY KEY, split_hash TEXT NOT NULL, state TEXT NOT NULL, metrics_json TEXT NOT NULL, approvals_json TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL)",
@@ -429,6 +433,14 @@ class PlatformRepository:
         for r in rows:
             out[str(r["status"])] = int(r["cnt"])
         return out
+
+    def explain_query(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
+        """Run EXPLAIN QUERY PLAN safely for C188 database index verification."""
+        if not sql.strip().upper().startswith("SELECT"):
+            raise ValueError("EXPLAIN helper accepts read-only SELECT statements only")
+        with self._lock:
+            rows = self.conn.execute(f"EXPLAIN QUERY PLAN {sql}", params).fetchall()
+        return [dict(r) for r in rows]
 
     def backup_to(self, dest_path: Path) -> None:
         dest_path.parent.mkdir(parents=True, exist_ok=True)

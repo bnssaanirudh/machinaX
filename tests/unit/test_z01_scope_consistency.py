@@ -10,7 +10,7 @@ from pathlib import Path
 def test_register_counts_match_g10_and_g15() -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
     tasks = reg["tasks"]
-    assert len(tasks) in (150, 160, 170, 180)
+    assert len(tasks) in (150, 160, 170, 180, 200)
 
     c100 = Counter(t["status"] for t in tasks if int(t["id"][1:]) <= 100)
     c150 = Counter(t["status"] for t in tasks if int(t["id"][1:]) <= 150)

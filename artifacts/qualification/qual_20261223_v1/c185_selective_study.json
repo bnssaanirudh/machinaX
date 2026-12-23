@@ -1,0 +1,578 @@
+{
+  "suite": "c185_c186_selective_classification_and_reproducibility",
+  "dataset_id": "uci_hydraulic_447",
+  "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+  "n_train": 1128,
+  "n_cal": 264,
+  "n_test": 282,
+  "temperatures": {
+    "lr": {
+      "cooler_condition": 0.8205228314755243,
+      "valve_condition": 1.1807003348780862,
+      "pump_leakage": 0.6643725542093737,
+      "hydraulic_accumulator": 1.966180818185621
+    },
+    "xgb": {
+      "cooler_condition": 1.4984309799447042,
+      "valve_condition": 0.7555140000687324,
+      "pump_leakage": 0.8606442730975822,
+      "hydraulic_accumulator": 1.832199985978316
+    }
+  },
+  "models": {
+    "logistic_regression_238_temp": {
+      "mean_macro_f1": 0.8042,
+      "exact_4comp_acc_all": 0.6489,
+      "mean_ece": 0.0483,
+      "aurc_exact_error": 0.1737,
+      "joint_5pct_cal_threshold": 0.7329,
+      "joint_5pct_cal_coverage": 0.2462,
+      "joint_5pct_test_coverage": 0.3546,
+      "joint_5pct_test_error": 0.07,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.099,
+          "exact_error": 0.0714
+        },
+        {
+          "coverage": 0.199,
+          "exact_error": 0.0714
+        },
+        {
+          "coverage": 0.298,
+          "exact_error": 0.0714
+        },
+        {
+          "coverage": 0.397,
+          "exact_error": 0.0804
+        },
+        {
+          "coverage": 0.496,
+          "exact_error": 0.1429
+        },
+        {
+          "coverage": 0.596,
+          "exact_error": 0.1786
+        },
+        {
+          "coverage": 0.695,
+          "exact_error": 0.2245
+        },
+        {
+          "coverage": 0.794,
+          "exact_error": 0.2679
+        },
+        {
+          "coverage": 0.894,
+          "exact_error": 0.3016
+        },
+        {
+          "coverage": 0.993,
+          "exact_error": 0.35
+        }
+      ],
+      "per_component": {
+        "cooler_condition": {
+          "macro_f1": 0.9864,
+          "cal_threshold_5pct": 0.9488,
+          "test_cov_at_cal_5pct": 0.9645,
+          "test_err_at_cal_5pct": 0.011
+        },
+        "valve_condition": {
+          "macro_f1": 0.6441,
+          "cal_threshold_5pct": null,
+          "test_cov_at_cal_5pct": 0.0,
+          "test_err_at_cal_5pct": null
+        },
+        "pump_leakage": {
+          "macro_f1": 0.9617,
+          "cal_threshold_5pct": 0.738,
+          "test_cov_at_cal_5pct": 0.9858,
+          "test_err_at_cal_5pct": 0.0144
+        },
+        "hydraulic_accumulator": {
+          "macro_f1": 0.6247,
+          "cal_threshold_5pct": 0.9689,
+          "test_cov_at_cal_5pct": 0.0922,
+          "test_err_at_cal_5pct": 0.0769
+        }
+      }
+    },
+    "xgboost_238_temp": {
+      "mean_macro_f1": 0.876,
+      "exact_4comp_acc_all": 0.766,
+      "mean_ece": 0.0459,
+      "aurc_exact_error": 0.0661,
+      "joint_5pct_cal_threshold": 0.8384,
+      "joint_5pct_cal_coverage": 0.5076,
+      "joint_5pct_test_coverage": 0.4681,
+      "joint_5pct_test_error": 0.0152,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.099,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.199,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.298,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.397,
+          "exact_error": 0.0179
+        },
+        {
+          "coverage": 0.496,
+          "exact_error": 0.0143
+        },
+        {
+          "coverage": 0.596,
+          "exact_error": 0.0357
+        },
+        {
+          "coverage": 0.695,
+          "exact_error": 0.1173
+        },
+        {
+          "coverage": 0.794,
+          "exact_error": 0.1473
+        },
+        {
+          "coverage": 0.894,
+          "exact_error": 0.1905
+        },
+        {
+          "coverage": 0.993,
+          "exact_error": 0.2321
+        }
+      ],
+      "per_component": {
+        "cooler_condition": {
+          "macro_f1": 0.9164,
+          "cal_threshold_5pct": 0.5321,
+          "test_cov_at_cal_5pct": 0.9752,
+          "test_err_at_cal_5pct": 0.0618
+        },
+        "valve_condition": {
+          "macro_f1": 0.9438,
+          "cal_threshold_5pct": 0.3464,
+          "test_cov_at_cal_5pct": 1.0,
+          "test_err_at_cal_5pct": 0.0319
+        },
+        "pump_leakage": {
+          "macro_f1": 0.9462,
+          "cal_threshold_5pct": 0.5372,
+          "test_cov_at_cal_5pct": 0.9965,
+          "test_err_at_cal_5pct": 0.0214
+        },
+        "hydraulic_accumulator": {
+          "macro_f1": 0.6977,
+          "cal_threshold_5pct": 0.8283,
+          "test_cov_at_cal_5pct": 0.539,
+          "test_err_at_cal_5pct": 0.0132
+        }
+      }
+    },
+    "cnn1d_uci447_1_1_0": {
+      "mean_macro_f1": 0.7173,
+      "exact_4comp_acc_all": 0.4787,
+      "mean_ece": 0.1008,
+      "aurc_exact_error": 0.2611,
+      "joint_5pct_cal_threshold": 0.6777,
+      "joint_5pct_cal_coverage": 0.2386,
+      "joint_5pct_test_coverage": 0.2979,
+      "joint_5pct_test_error": 0.0952,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.099,
+          "exact_error": 0.0714
+        },
+        {
+          "coverage": 0.199,
+          "exact_error": 0.0893
+        },
+        {
+          "coverage": 0.298,
+          "exact_error": 0.0952
+        },
+        {
+          "coverage": 0.397,
+          "exact_error": 0.1875
+        },
+        {
+          "coverage": 0.496,
+          "exact_error": 0.2643
+        },
+        {
+          "coverage": 0.596,
+          "exact_error": 0.3155
+        },
+        {
+          "coverage": 0.695,
+          "exact_error": 0.3469
+        },
+        {
+          "coverage": 0.794,
+          "exact_error": 0.4107
+        },
+        {
+          "coverage": 0.894,
+          "exact_error": 0.4762
+        },
+        {
+          "coverage": 0.993,
+          "exact_error": 0.5179
+        }
+      ],
+      "per_component": {
+        "cooler_condition": {
+          "macro_f1": 0.9455,
+          "cal_threshold_5pct": 0.8384,
+          "test_cov_at_cal_5pct": 0.9645,
+          "test_err_at_cal_5pct": 0.0478
+        },
+        "valve_condition": {
+          "macro_f1": 0.7419,
+          "cal_threshold_5pct": null,
+          "test_cov_at_cal_5pct": 0.0,
+          "test_err_at_cal_5pct": null
+        },
+        "pump_leakage": {
+          "macro_f1": 0.8021,
+          "cal_threshold_5pct": 0.7179,
+          "test_cov_at_cal_5pct": 0.8475,
+          "test_err_at_cal_5pct": 0.1088
+        },
+        "hydraulic_accumulator": {
+          "macro_f1": 0.3797,
+          "cal_threshold_5pct": 0.7078,
+          "test_cov_at_cal_5pct": 0.266,
+          "test_err_at_cal_5pct": 0.08
+        }
+      }
+    },
+    "calibrated_ensemble_lr_xgb_cnn": {
+      "mean_macro_f1": 0.884,
+      "exact_4comp_acc_all": 0.7411,
+      "mean_ece": 0.0817,
+      "aurc_exact_error": 0.0729,
+      "joint_5pct_cal_threshold": 0.6225,
+      "joint_5pct_cal_coverage": 0.5341,
+      "joint_5pct_test_coverage": 0.5106,
+      "joint_5pct_test_error": 0.0139,
+      "risk_coverage_curve": [
+        {
+          "coverage": 0.099,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.199,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.298,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.397,
+          "exact_error": 0.0
+        },
+        {
+          "coverage": 0.496,
+          "exact_error": 0.0143
+        },
+        {
+          "coverage": 0.596,
+          "exact_error": 0.0417
+        },
+        {
+          "coverage": 0.695,
+          "exact_error": 0.1122
+        },
+        {
+          "coverage": 0.794,
+          "exact_error": 0.1652
+        },
+        {
+          "coverage": 0.894,
+          "exact_error": 0.2262
+        },
+        {
+          "coverage": 0.993,
+          "exact_error": 0.2571
+        }
+      ],
+      "per_component": {
+        "cooler_condition": {
+          "macro_f1": 0.976,
+          "cal_threshold_5pct": 0.6225,
+          "test_cov_at_cal_5pct": 0.9326,
+          "test_err_at_cal_5pct": 0.0152
+        },
+        "valve_condition": {
+          "macro_f1": 0.9218,
+          "cal_threshold_5pct": 0.4418,
+          "test_cov_at_cal_5pct": 0.9929,
+          "test_err_at_cal_5pct": 0.0393
+        },
+        "pump_leakage": {
+          "macro_f1": 0.9761,
+          "cal_threshold_5pct": 0.6426,
+          "test_cov_at_cal_5pct": 0.9858,
+          "test_err_at_cal_5pct": 0.0072
+        },
+        "hydraulic_accumulator": {
+          "macro_f1": 0.6623,
+          "cal_threshold_5pct": 0.6526,
+          "test_cov_at_cal_5pct": 0.5532,
+          "test_err_at_cal_5pct": 0.0256
+        }
+      }
+    }
+  },
+  "best_model_by_macro_f1": "calibrated_ensemble_lr_xgb_cnn",
+  "best_model_per_class_and_confusion": {
+    "cooler_condition": {
+      "confusion_matrix": [
+        [
+          97,
+          1,
+          2
+        ],
+        [
+          4,
+          98,
+          0
+        ],
+        [
+          0,
+          0,
+          80
+        ]
+      ],
+      "classification_report": {
+        "3": {
+          "precision": 0.9603960396039604,
+          "recall": 0.97,
+          "f1-score": 0.9651741293532339,
+          "support": 100.0
+        },
+        "20": {
+          "precision": 0.98989898989899,
+          "recall": 0.9607843137254902,
+          "f1-score": 0.9751243781094527,
+          "support": 102.0
+        },
+        "100": {
+          "precision": 0.975609756097561,
+          "recall": 1.0,
+          "f1-score": 0.9876543209876543,
+          "support": 80.0
+        },
+        "accuracy": 0.975177304964539,
+        "macro avg": {
+          "precision": 0.9753015952001705,
+          "recall": 0.9769281045751633,
+          "f1-score": 0.9759842761501135,
+          "support": 282.0
+        },
+        "weighted avg": {
+          "precision": 0.9753832674393542,
+          "recall": 0.975177304964539,
+          "f1-score": 0.975150514828014,
+          "support": 282.0
+        }
+      }
+    },
+    "valve_condition": {
+      "confusion_matrix": [
+        [
+          28,
+          4,
+          2,
+          0
+        ],
+        [
+          0,
+          30,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          25,
+          6
+        ],
+        [
+          0,
+          0,
+          0,
+          187
+        ]
+      ],
+      "classification_report": {
+        "73": {
+          "precision": 1.0,
+          "recall": 0.8235294117647058,
+          "f1-score": 0.9032258064516129,
+          "support": 34.0
+        },
+        "80": {
+          "precision": 0.8823529411764706,
+          "recall": 1.0,
+          "f1-score": 0.9375,
+          "support": 30.0
+        },
+        "90": {
+          "precision": 0.9259259259259259,
+          "recall": 0.8064516129032258,
+          "f1-score": 0.8620689655172413,
+          "support": 31.0
+        },
+        "100": {
+          "precision": 0.9689119170984456,
+          "recall": 1.0,
+          "f1-score": 0.9842105263157894,
+          "support": 187.0
+        },
+        "accuracy": 0.9574468085106383,
+        "macro avg": {
+          "precision": 0.9442976960502105,
+          "recall": 0.9074952561669829,
+          "f1-score": 0.9217513245711608,
+          "support": 282.0
+        },
+        "weighted avg": {
+          "precision": 0.9587263136042807,
+          "recall": 0.9574468085106383,
+          "f1-score": 0.9560502970618507,
+          "support": 282.0
+        }
+      }
+    },
+    "pump_leakage": {
+      "confusion_matrix": [
+        [
+          206,
+          1,
+          0
+        ],
+        [
+          0,
+          31,
+          0
+        ],
+        [
+          0,
+          2,
+          42
+        ]
+      ],
+      "classification_report": {
+        "0": {
+          "precision": 1.0,
+          "recall": 0.9951690821256038,
+          "f1-score": 0.9975786924939467,
+          "support": 207.0
+        },
+        "1": {
+          "precision": 0.9117647058823529,
+          "recall": 1.0,
+          "f1-score": 0.9538461538461539,
+          "support": 31.0
+        },
+        "2": {
+          "precision": 1.0,
+          "recall": 0.9545454545454546,
+          "f1-score": 0.9767441860465116,
+          "support": 44.0
+        },
+        "accuracy": 0.9893617021276596,
+        "macro avg": {
+          "precision": 0.9705882352941176,
+          "recall": 0.9832381788903528,
+          "f1-score": 0.9760563441288707,
+          "support": 282.0
+        },
+        "weighted avg": {
+          "precision": 0.9903003754693366,
+          "recall": 0.9893617021276596,
+          "f1-score": 0.989520440785547,
+          "support": 282.0
+        }
+      }
+    },
+    "hydraulic_accumulator": {
+      "confusion_matrix": [
+        [
+          141,
+          6,
+          1,
+          0
+        ],
+        [
+          7,
+          15,
+          10,
+          0
+        ],
+        [
+          2,
+          13,
+          13,
+          1
+        ],
+        [
+          10,
+          1,
+          7,
+          55
+        ]
+      ],
+      "classification_report": {
+        "90": {
+          "precision": 0.88125,
+          "recall": 0.9527027027027027,
+          "f1-score": 0.9155844155844156,
+          "support": 148.0
+        },
+        "100": {
+          "precision": 0.42857142857142855,
+          "recall": 0.46875,
+          "f1-score": 0.44776119402985076,
+          "support": 32.0
+        },
+        "115": {
+          "precision": 0.41935483870967744,
+          "recall": 0.4482758620689655,
+          "f1-score": 0.43333333333333335,
+          "support": 29.0
+        },
+        "130": {
+          "precision": 0.9821428571428571,
+          "recall": 0.7534246575342466,
+          "f1-score": 0.8527131782945736,
+          "support": 73.0
+        },
+        "accuracy": 0.7943262411347518,
+        "macro avg": {
+          "precision": 0.6778297811059908,
+          "recall": 0.6557883055764787,
+          "f1-score": 0.6623480303105433,
+          "support": 282.0
+        },
+        "weighted avg": {
+          "precision": 0.8085000163414713,
+          "recall": 0.7943262411347518,
+          "f1-score": 0.7966297177220542,
+          "support": 282.0
+        }
+      }
+    }
+  },
+  "note": "All temperatures and <=5% error thresholds fitted strictly on calibration_ids (ZERO test leakage). If 5% joint exact error is unreachable at useful coverage, reported honestly."
+}

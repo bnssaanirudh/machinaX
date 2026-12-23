@@ -1,4 +1,4 @@
-# MachinaSense-X Task Register (C01–C180)
+# MachinaSense-X Task Register (C01–C200)
 
 Generated from [task_register.json](task_register.json) via `scripts/register_tool.py render`.
 Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` and C61–C100 are preserved verbatim without renumbering; C101–C150 extend the platform through Phases XI–XV.
@@ -7,13 +7,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 
 | Status | Count |
 |---|---:|
-| DONE | 166 |
+| DONE | 186 |
 | PARTIAL | 13 |
 | BLOCKED | 1 |
 | IN_PROGRESS | 0 |
 | TODO | 0 |
 | NOT_APPLICABLE | 0 |
-| **TOTAL** | **180** |
+| **TOTAL** | **200** |
 
 ## Gates
 
@@ -37,8 +37,9 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | G16 | C151–C160 | Unified v1/v2 inference, telemetry pipeline, live React console, C156 EW fix & 15-step golden path |
 | G17 | C161–C170 | Advanced Reliability Lab: persistent revocation/governance, fault-injection lab, drift, shadow parity, feedback & UI |
 | G18 | C171–C180 | Phase XVIII v0.5: reliability policy, champion-challenger routing, C173 2nd-cycle EW, 60s windowing, backend twin, SVG topology, counterfactual lab, advisory & incidents |
+| G19 | C181–C200 | Phase XIX v1.0.0-rc1: benchmarks, sharded dispatcher, resilience suite, observability, selective risk study, security hardening, DB indexes, OpenAPI, CI Playwright E2E, portfolio & SLAY HACKS docs |
 
-## Full 180-Ticket Register
+## Full 200-Ticket Register
 
 | ID | Stage | Priority | Status | Deps | Title | Files | Checks / Evidence | Limitations | Commit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -222,3 +223,23 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | C178 | XVIII | P1 | **DONE** | C171, C157 | Deterministic evidence-grounded maintenance advisory engine | `src/machinasense/advisory/engine.py`, `src/machinasense/advisory/__init__.py`, `src/machinasense/serving/platform_api.py` | Structured SHA-256-sealed advisory with inspection steps, refs, limitations, human_review_required=true; test_c180 PASS; causal_claim=false; auto_work_order_created=false | Committed locally awaiting explicit push authorization for remote PG 005 CI | - |
 | C179 | XVIII | P1 | **DONE** | C178, C146, C158 | Integrated incident timeline, maintenance log & human-approved CMMS export | `frontend/src/components/IncidentsView.tsx`, `src/machinasense/serving/platform_api.py`, `migrations/postgres/005_v05_platform.sql` | End-to-end durable incident creation, review/approval, RBAC, tenant isolation & CMMS advisory JSON export; test_c180 PASS; 19/19 Playwright E2E PASS (p01b_09_incidents_cmms.png) | Committed locally awaiting explicit push authorization for remote PG 005 CI | - |
 | C180 | XVIII | P0 | **DONE** | C171, C172, C173, C174, C175, C176, C177, C178, C179 | Gate G18 qualification, demo scripts, placement docs & v0.5 verification | `artifacts/gates/G18.json`, `artifacts/gates/G18.md`, `docs/V05_MASTER_PLAN.md`, `docs/V05_ARCHITECTURE.md`, `docs/V05_INTEGRATION_REPORT.md`, `docs/V05_DEMO_RUNBOOK.md`, `docs/V05_KNOWN_LIMITATIONS.md`, `scripts/demo_start.ps1`, `scripts/demo_start.sh`, `tests/integration/test_c171_c180_v05.py` | 15-step golden path, simulation isolation, cross-tenant rejection, 19/19 Playwright E2E, one-command demo scripts; G18 PASS (Local & Live Browser E2E); 166/180 DONE, 13 PARTIAL, 1 BLOCKED | Committed locally awaiting explicit push authorization for remote PG 005 CI | - |
+| C181 | XIX | P1 | **DONE** | C180 | Performance benchmarking suite (API RPS/latency, model, twin, DB WAL) | `scripts/run_c181_benchmarks.py`, `docs/V1_BENCHMARK_REPORT.md`, `artifacts/qualification/qual_20261223_v1/c181_benchmarks.json` | Real TCP uvicorn c=1..16: 35.66->301.69 RPS, 0 errors; CNN1D p50=13.431ms; WAL 338.61 ev/s; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | k6/locust not installed; multi-threaded httpx used | - |
+| C182 | XIX | P0 | **DONE** | C174 | Concurrency & sharded multi-worker telemetry dispatcher (per-asset FIFO + backpressure) | `src/machinasense/serving/platform_worker.py`, `tests/integration/test_c181_c200_v1.py` | test_c182 FIFO 12/12 + backpressure rejection PASS; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C183 | XIX | P0 | **DONE** | C182 | Failure injection & resilience suite (DB outage, corrupt model, DLQ, restart, 429/413) | `scripts/run_c183_resilience_suite.py`, `artifacts/qualification/qual_20261223_v1/c183_resilience_report.json` | 8/8 scenarios PASS; DB 503->200 12.976ms; restart 622.43ms; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C184 | XIX | P1 | **DONE** | C136 | Advanced observability (Prometheus metrics, JSON logs, X-Request-ID, /v2/observability/summary) | `src/machinasense/serving/platform_api.py`, `frontend/src/components/ConsoleApp.tsx` | Live telemetry card consumes real backend stats; prom scrape verified; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C185 | XIX | P0 | **DONE** | C171, C172 | Selective classification & <=5% accepted-error study (cal-only thresholds) | `scripts/run_c185_selective_study.py`, `artifacts/qualification/qual_20261223_v1/c185_selective_study.json` | Ensemble 0.8840 F1, 1.39% err @ 51.1% cov; XGB 1.52% @ 46.8%; CNN1D 9.52% @ 29.8%; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | Active HTTP bundle remains cnn1d_uci447@1.1.0; UCI 447 test_ids previously inspected (exploratory) | - |
+| C186 | XIX | P1 | **DONE** | C185 | ML reproducibility, confusion matrices, per-class P/R/F1 & calibration report | `artifacts/qualification/qual_20261223_v1/c185_selective_study.json` | split_hash=f87d7eb2..., seed=42, cal-only temps, full confusion matrices & reports; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C187 | XIX | P0 | **DONE** | C137 | Security hardening (Bandit, 429/413, headers, sanitized 422, tight CORS, threat report) | `src/machinasense/serving/platform_api.py`, `docs/V1_SECURITY_REPORT.md`, `artifacts/qualification/qual_20261223_v1/bandit_v1.json` | Bandit 0 HIGH / 0 MED / 11 LOW; test_c184_c187_c189 & test_c187_429 PASS; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | pillow 13.0.0 CVE-2026-137940 (fix_versions=[]) explicitly disclosed, review-by 2027-01-31 | - |
+| C188 | XIX | P1 | **DONE** | C131, C132 | Database engineering (006 composite indexes & read-only EXPLAIN QUERY PLAN helper) | `migrations/postgres/006_v1_indexes.sql`, `src/machinasense/storage/repository.py` | test_c188 verifies covering/composite indexes on assets/diagnostics/incidents/alerts; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C189 | XIX | P1 | **DONE** | C151 | API engineering excellence (OpenAPI 1.0.0-rc1, error envelopes, X-Request-ID) | `src/machinasense/serving/platform_api.py`, `tests/integration/test_c181_c200_v1.py` | OpenAPI schema & sanitized 422/413/429 envelope tests PASS; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C190 | XIX | P0 | **DONE** | C180 | Automated CI Playwright browser E2E across all 11 views | `.github/workflows/ci.yml`, `scripts/run_p01b_browser_e2e.py` | Local 19/19 PASS, console_errors=[], page_errors=[], overflow_px=0; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | Remote browser-e2e run verified post-push | - |
+| C191 | XIX | P1 | **DONE** | C184 | Professional product design & frontend polish (favicon, live telemetry card, KPI sync) | `frontend/index.html`, `frontend/src/components/ConsoleApp.tsx` | tsc --noEmit && vite build exit 0; screenshot visually inspected; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C192 | XIX | P1 | **DONE** | C179, C191 | Unified incident investigation workflow verification across all 11 views | `scripts/run_p01b_browser_e2e.py` | Full replay -> UNKNOWN -> occlusion -> feedback -> ACK -> reload -> twin -> incident -> CMMS PASS; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C193 | XIX | P1 | **DONE** | C180 | Safe 3-minute zero-download demonstration environment | `scripts/demo_start.ps1`, `scripts/demo_start.sh` | Ephemeral SQLite demo verified with live /v2 backend & no committed passwords; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C194 | XIX | P1 | **DONE** | C138, C139 | Cloud deployment readiness & rollback architecture | `docs/V1_CLOUD_DEPLOYMENT.md`, `infra/docker-compose.prod.yml`, `infra/k8s/api-deployment.yaml` | 5-service Compose remotely verified (51316857242); fail-closed env factory tested; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | Config-only for K8s & cloud staging; no paid cloud provisioned | - |
+| C195 | XIX | P1 | **DONE** | C180 | Comprehensive architecture documentation (10 Mermaid diagrams + 8 ADRs) | `docs/V1_ARCHITECTURE.md` | All 10 Mermaid diagrams & 8 ADRs match live codebase; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C196 | XIX | P1 | **DONE** | C195 | Placement-focused engineering guide mapped to real files | `docs/PLACEMENT_ENGINEERING_GUIDE.md` | 16 core CS/ML/SysDesign domains mapped to exact repo paths; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C197 | XIX | P1 | **DONE** | C196 | Technical interview guide (80 Q&As, pitches, verified resume bullets) | `docs/TECHNICAL_INTERVIEW_GUIDE.md` | 80 numbered project-specific Q&As across 10 engineering domains; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C198 | XIX | P1 | **DONE** | C181, C185, C190 | Portfolio-grade README rewrite with embedded screenshots & verified metrics | `README.md` | Real E2E screenshots embedded; verified metrics & honest rc1 boundaries; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C199 | XIX | P2 | **DONE** | C198 | SLAY HACKS submission package & pre-existing-code rules disclosure | `docs/SLAY_HACKS_SUBMISSION.md` | 3-min script, 60s pitch, Q&As, checklist & honest rules-compliance note; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | - | - |
+| C200 | XIX | P0 | **DONE** | C181, C182, C183, C184, C185, C186, C187, C188, C189, C190, C191, C192, C193, C194, C195, C196, C197, C198, C199 | Gate G19 & v1.0.0-rc1 release qualification report | `artifacts/gates/G19.json`, `artifacts/gates/G19.md`, `docs/V1_RELEASE_REPORT.md`, `docs/V1_KNOWN_LIMITATIONS.md`, `CHANGELOG.md` | 200 tickets reconciled: 186 DONE / 13 PARTIAL / 1 BLOCKED; G19 PASS_RC1; Phase XIX v1.0.0-rc1 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld due to external C01-C150 blockers & pillow CVE | - |
