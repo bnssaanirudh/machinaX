@@ -3,7 +3,7 @@
   "schema_version": "2.0.0",
   "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
   "baseline_audit_file": "docs/BASELINE_AUDIT.md",
-  "total_tickets": 170,
+  "total_tickets": 180,
   "tasks": [
     {
       "id": "C01",
@@ -3843,7 +3843,8 @@
       ],
       "evidence": [
         "test_c160_golden_path.py 3/3 PASS; Ruff 0 errors; mypy 87/87 clean; frontend build PASS",
-        "Prompt 01B: 17/17 live headless Chromium Playwright E2E checks PASS against live /v2 API & real cnn1d_uci447@1.1.0 (browser_e2e_report.json, 7 screenshots, overflow_px=0, page_errors=[])"
+        "Prompt 01B: 17/17 live headless Chromium Playwright E2E checks PASS against live /v2 API & real cnn1d_uci447@1.1.0 (browser_e2e_report.json, 7 screenshots, overflow_px=0, page_errors=[])",
+        "Remote CI c0e7f46 (51311864619 14/14, 51311864620 9/9) PASS; browser E2E expanded to 19/19 across 11 views"
       ],
       "limitations": [
         "Live PG execution of 003/004 diagnostics/feedback/outbox checks runs on next authorized push; single 404 favicon console message observed"
@@ -3871,7 +3872,8 @@
         "Revoked jti and model governance approvals persist across full app restart"
       ],
       "evidence": [
-        "test_c161_jwt_revocation_and_governance_survive_full_restart PASS"
+        "test_c161_jwt_revocation_and_governance_survive_full_restart PASS",
+        "Remote CI c0e7f46 (51311864620): live PG 001-004, persistent revocation/governance/feedback/experiments, idempotent seeded restart PASS"
       ],
       "limitations": [
         "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
@@ -4104,6 +4106,275 @@
       ],
       "limitations": [
         "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C171",
+      "title": "Reliability-aware diagnostic policy uniting quality, confidence, entropy & drift",
+      "stage": "XVIII",
+      "dependencies": [
+        "C164",
+        "C162"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/policy.py",
+        "src/machinasense/serving/pipeline.py"
+      ],
+      "checks": [
+        "NORMAL/WATCH/DEGRADED/UNKNOWN integrated into primary pipeline; drift_is_physical_fault=false"
+      ],
+      "evidence": [
+        "qual_20261223_v05/v05_p0_experiments.json: gaussian_noise_080 flagged 100% (21.25% UNKNOWN + 78.75% WATCH) vs 5% conf-only"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C172",
+      "title": "Validated champion-challenger routing & distinct shadow comparison labeling",
+      "stage": "XVIII",
+      "dependencies": [
+        "C165",
+        "C171"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/routing.py",
+        "scripts/run_v05_p0_experiments.py"
+      ],
+      "checks": [
+        "Always-classical vs always-neural vs routed vs routed+abstention; distinct vs self-parity labeling"
+      ],
+      "evidence": [
+        "Clean LR=0.8399 (0.004ms) vs drop_70pct CNN1D=0.3119 vs LR=0.1624; +abstention cut clean risk 0.325->0.2826 & 100% drop_70pct UNKNOWN"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C173",
+      "title": "Scientific correction of prospective early warning (2nd-cycle timestamp & Platt cal)",
+      "stage": "XVIII",
+      "dependencies": [
+        "C156"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/prognostics/early_warning.py",
+        "scripts/run_v05_p0_experiments.py"
+      ],
+      "checks": [
+        "Timestamp at confirm_idx=i+1, disjoint cal_engines Platt calibration, separate valid/late/missed/FA"
+      ],
+      "evidence": [
+        "FD001 20/20 valid eng_fa=0.0 brier=0.02626; FD002 eng_fa=0.0385; FD003 eng_fa=0.05; FD004 eng_fa=0.0784"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C174",
+      "title": "Causal telemetry window assembly with 60s hydraulic contract & watermarks",
+      "stage": "XVIII",
+      "dependencies": [
+        "C152"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/pipeline.py"
+      ],
+      "checks": [
+        "Explicit window_id dedup, per-asset lock, allowed_lateness watermark, 60s cycle duration contract"
+      ],
+      "evidence": [
+        "test_c174_60s_duration_contract_and_watermark PASS"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C175",
+      "title": "Backend-connected persistent industrial digital twin (SQLite + PG 005)",
+      "stage": "XVIII",
+      "dependencies": [
+        "C144",
+        "C151"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "migrations/postgres/005_v05_platform.sql",
+        "src/machinasense/digital_twin/asset_twin.py",
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "Measured diagnosis syncs twin; restart-persistent; simulations never overwrite measured state"
+      ],
+      "evidence": [
+        "test_c180_v05_15_step_golden_path_and_simulation_isolation PASS"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C176",
+      "title": "Interactive 2D SVG hydraulic asset topology explorer",
+      "stage": "XVIII",
+      "dependencies": [
+        "C175",
+        "C153"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/TopologyTwinView.tsx",
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "Pump/valve/cooler/accumulator SVG + sensor edges, click component to inspect measured state & uncertainty"
+      ],
+      "evidence": [
+        "19/19 live Playwright E2E PASS (p01b_08_topology_twin.png)"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C177",
+      "title": "Counterfactual operating scenario laboratory (isolated backend simulation)",
+      "stage": "XVIII",
+      "dependencies": [
+        "C175",
+        "C176"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/digital_twin/asset_twin.py",
+        "src/machinasense/serving/platform_api.py",
+        "frontend/src/components/TopologyTwinView.tsx"
+      ],
+      "checks": [
+        "Load/temp/dropout/noise/bias/network/shift side-by-side baseline vs scenario; validated_physical_forecast=false"
+      ],
+      "evidence": [
+        "test_c180 simulation-isolation check PASS; live browser E2E PASS"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C178",
+      "title": "Deterministic evidence-grounded maintenance advisory engine",
+      "stage": "XVIII",
+      "dependencies": [
+        "C171",
+        "C157"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/advisory/engine.py",
+        "src/machinasense/advisory/__init__.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "Structured SHA-256-sealed advisory with inspection steps, refs, limitations, human_review_required=true"
+      ],
+      "evidence": [
+        "test_c180 PASS; causal_claim=false; auto_work_order_created=false"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C179",
+      "title": "Integrated incident timeline, maintenance log & human-approved CMMS export",
+      "stage": "XVIII",
+      "dependencies": [
+        "C178",
+        "C146",
+        "C158"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/IncidentsView.tsx",
+        "src/machinasense/serving/platform_api.py",
+        "migrations/postgres/005_v05_platform.sql"
+      ],
+      "checks": [
+        "End-to-end durable incident creation, review/approval, RBAC, tenant isolation & CMMS advisory JSON export"
+      ],
+      "evidence": [
+        "test_c180 PASS; 19/19 Playwright E2E PASS (p01b_09_incidents_cmms.png)"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C180",
+      "title": "Gate G18 qualification, demo scripts, placement docs & v0.5 verification",
+      "stage": "XVIII",
+      "dependencies": [
+        "C171",
+        "C172",
+        "C173",
+        "C174",
+        "C175",
+        "C176",
+        "C177",
+        "C178",
+        "C179"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G18.json",
+        "artifacts/gates/G18.md",
+        "docs/V05_MASTER_PLAN.md",
+        "docs/V05_ARCHITECTURE.md",
+        "docs/V05_INTEGRATION_REPORT.md",
+        "docs/V05_DEMO_RUNBOOK.md",
+        "docs/V05_KNOWN_LIMITATIONS.md",
+        "scripts/demo_start.ps1",
+        "scripts/demo_start.sh",
+        "tests/integration/test_c171_c180_v05.py"
+      ],
+      "checks": [
+        "15-step golden path, simulation isolation, cross-tenant rejection, 19/19 Playwright E2E, one-command demo scripts"
+      ],
+      "evidence": [
+        "G18 PASS (Local & Live Browser E2E); 166/180 DONE, 13 PARTIAL, 1 BLOCKED"
+      ],
+      "limitations": [
+        "Committed locally awaiting explicit push authorization for remote PG 005 CI"
       ],
       "commit": ""
     }

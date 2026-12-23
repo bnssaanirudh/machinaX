@@ -19,6 +19,9 @@ from typing import Any
 import numpy as np
 
 from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNEL_ORDER, HYDRAULIC_CHANNELS
+from machinasense.hashing import sha256_canonical
+from machinasense.reliability.drift import compute_channel_drift
+from machinasense.reliability.policy import ReliabilityAwarePolicy
 from machinasense.schemas_v2 import TelemetryEnvelopeV2
 from machinasense.serving.diagnostic_service import DiagnosticService, ModelUnavailableError
 
@@ -36,23 +39,41 @@ class TelemetryInferencePipeline:
         repo: Any,
         max_future_skew_s: float = 5.0,
         max_window_span_s: float = 120.0,
+        allowed_lateness_s: float = 10.0,
+        hydraulic_cycle_duration_s: float = 60.0,
         max_samples_per_channel: int = 2000,
+        reliability_policy: ReliabilityAwarePolicy | None = None,
     ) -> None:
         self.diag = diagnostic_service
         self.repo = repo
         self.max_future_skew_s = max_future_skew_s
         self.max_window_span_s = max_window_span_s
+        self.allowed_lateness_s = allowed_lateness_s
+        self.hydraulic_cycle_duration_s = hydraulic_cycle_duration_s
         self.max_samples_per_channel = max_samples_per_channel
+        self.reliability_policy = reliability_policy or ReliabilityAwarePolicy()
         self._lock = threading.RLock()
+        self._asset_locks: dict[tuple[str, str], threading.Lock] = {}
         # (tenant_id, asset_id) -> channel -> list[(device_time_s, sequence, value, quality_flags)]
         self._buffers: dict[tuple[str, str], dict[str, list[tuple[float, int, float | None, tuple[str, ...]]]]] = {}
         self._stats: dict[tuple[str, str], dict[str, int]] = {}
+        self._last_consumed_end_s: dict[tuple[str, str], float] = {}
+        self._completed_window_ids: set[str] = set()
+        self._seen_keys: dict[tuple[str, str], set[tuple[str, int]]] = {}
+
+    def _asset_lock(self, key: tuple[str, str]) -> threading.Lock:
+        with self._lock:
+            lk = self._asset_locks.get(key)
+            if lk is None:
+                lk = threading.Lock()
+                self._asset_locks[key] = lk
+            return lk
 
     def _stat_bucket(self, key: tuple[str, str]) -> dict[str, int]:
-        return self._stats.setdefault(key, {"duplicates": 0, "out_of_order": 0, "rejected_future": 0})
+        return self._stats.setdefault(key, {"duplicates": 0, "out_of_order": 0, "rejected_future": 0, "late_dropped": 0})
 
     def ingest_envelope(self, env: TelemetryEnvelopeV2) -> dict[str, Any]:
-        """Validate, reject future-timestamped events, persist idempotently, and buffer causally."""
+        """Validate, reject future-timestamped or watermark-expired events, persist idempotently, and buffer causally."""
         key = (env.tenant_id, env.asset_id)
         if float(env.device_time_s) > float(env.ingest_time_s) + self.max_future_skew_s:
             with self._lock:
@@ -63,12 +84,29 @@ class TelemetryInferencePipeline:
                 "rejected_reason": "FUTURE_TIMESTAMP_EXCEEDS_SKEW",
                 "event_key": env.event_key(),
             }
+        with self._lock:
+            last_end = self._last_consumed_end_s.get(key)
+            if last_end is not None and float(env.device_time_s) <= last_end - self.allowed_lateness_s:
+                self._stat_bucket(key)["late_dropped"] += 1
+                return {
+                    "accepted": False,
+                    "duplicate": False,
+                    "rejected_reason": "LATE_BEHIND_WATERMARK",
+                    "watermark_s": round(last_end - self.allowed_lateness_s, 3),
+                    "event_key": env.event_key(),
+                }
         inserted = self.repo.insert_telemetry_idempotent(env)
         if not inserted:
             with self._lock:
                 self._stat_bucket(key)["duplicates"] += 1
             return {"accepted": True, "duplicate": True, "event_key": env.event_key()}
         with self._lock:
+            seen = self._seen_keys.setdefault(key, set())
+            ev_pair = (env.sensor_id, int(env.sequence))
+            if ev_pair in seen:
+                self._stat_bucket(key)["duplicates"] += 1
+                return {"accepted": True, "duplicate": True, "event_key": env.event_key()}
+            seen.add(ev_pair)
             buf = self._buffers.setdefault(key, {})
             ch_list = buf.setdefault(env.sensor_id, [])
             item = (float(env.device_time_s), int(env.sequence), env.value, tuple(env.quality_flags))
@@ -92,11 +130,14 @@ class TelemetryInferencePipeline:
         compute_attribution: bool = True,
         min_samples_per_present_channel: int = _HYD_WINDOW_SAMPLES_MIN,
         min_present_channels: int = 1,
+        require_full_duration: bool = False,
+        min_cycle_duration_s: float | None = None,
     ) -> dict[str, Any]:
         """Assemble currently buffered causal observations for (tenant, asset) and diagnose.
 
-        Enforces max_window_span_s, propagates quality_flags as explicit masks, and clears the
-        consumed window ONLY after diagnose_and_persist() succeeds.
+        Enforces per-asset mutual exclusion (prevents concurrent double-inference of the same
+        window), watermark advancement, idempotent window_id deduplication, optional 60-second
+        hydraulic cycle duration contract, and snapshot-before-clear persistence recovery.
         """
         asset = self.repo.get_asset(tenant_id, asset_id)
         if asset is None:
@@ -108,100 +149,122 @@ class TelemetryInferencePipeline:
                 "detail": "Hydraulic CNN1D bundle supports only 'hydraulic_test_rig'; refusing fabricated diagnosis.",
             }
         key = (tenant_id, asset_id)
-        with self._lock:
-            buf = self._buffers.get(key, {})
-            if not buf:
-                return {"status": "INSUFFICIENT_WINDOW", "present_channels": 0, "detail": "Buffer empty."}
+        with self._asset_lock(key):
+            with self._lock:
+                buf = self._buffers.get(key, {})
+                if not buf:
+                    return {"status": "INSUFFICIENT_WINDOW", "present_channels": 0, "detail": "Buffer empty."}
 
-            # Determine causal window end strictly from buffered samples and trim stale entries
-            latest_t = max((pts[-1][0] for pts in buf.values() if pts), default=0.0)
-            cutoff_t = latest_t - self.max_window_span_s
-            channels: dict[str, list[float | None]] = {}
-            masks: dict[str, list[bool]] = {}
-            ch_counts: dict[str, int] = {}
-            window_start_s: float | None = None
-            window_end_s = latest_t
-            quality_masked_count = 0
-            stale_trimmed_count = 0
-            consumed_keys: dict[str, set[tuple[float, int]]] = {}
+                latest_t = max((pts[-1][0] for pts in buf.values() if pts), default=0.0)
+                cutoff_t = latest_t - self.max_window_span_s
+                channels: dict[str, list[float | None]] = {}
+                masks: dict[str, list[bool]] = {}
+                ch_counts: dict[str, int] = {}
+                window_start_s: float | None = None
+                window_end_s = latest_t
+                quality_masked_count = 0
+                stale_trimmed_count = 0
+                consumed_keys: dict[str, set[tuple[float, int]]] = {}
 
-            for ch in HYDRAULIC_CHANNEL_ORDER:
-                raw_pts = buf.get(ch, [])
-                if not raw_pts:
-                    continue
-                pts = [p for p in raw_pts if p[0] >= cutoff_t]
-                stale_trimmed_count += len(raw_pts) - len(pts)
-                if not pts:
-                    continue
-                vals_out: list[float | None] = []
-                mask_out: list[bool] = []
-                for p in pts:
-                    val = p[2]
-                    bad_flag = any(f.upper() in _BAD_QUALITY_FLAGS for f in p[3])
-                    is_ok = (val is not None) and (not bad_flag)
-                    if bad_flag and val is not None:
-                        quality_masked_count += 1
-                    vals_out.append(float(val) if (is_ok and val is not None) else None)
-                    mask_out.append(is_ok)
-                channels[ch] = vals_out
-                masks[ch] = mask_out
-                ch_counts[ch] = len(pts)
-                window_start_s = pts[0][0] if window_start_s is None else min(window_start_s, pts[0][0])
-                consumed_keys[ch] = {(p[0], p[1]) for p in pts}
+                for ch in HYDRAULIC_CHANNEL_ORDER:
+                    raw_pts = buf.get(ch, [])
+                    if not raw_pts:
+                        continue
+                    pts = [p for p in raw_pts if p[0] >= cutoff_t]
+                    stale_trimmed_count += len(raw_pts) - len(pts)
+                    if not pts:
+                        continue
+                    vals_out: list[float | None] = []
+                    mask_out: list[bool] = []
+                    for p in pts:
+                        val = p[2]
+                        bad_flag = any(f.upper() in _BAD_QUALITY_FLAGS for f in p[3])
+                        is_ok = (val is not None) and (not bad_flag)
+                        if bad_flag and val is not None:
+                            quality_masked_count += 1
+                        vals_out.append(float(val) if (is_ok and val is not None) else None)
+                        mask_out.append(is_ok)
+                    channels[ch] = vals_out
+                    masks[ch] = mask_out
+                    ch_counts[ch] = len(pts)
+                    window_start_s = pts[0][0] if window_start_s is None else min(window_start_s, pts[0][0])
+                    consumed_keys[ch] = {(p[0], p[1]) for p in pts}
 
-            max_len = max(ch_counts.values(), default=0)
-            if len(ch_counts) < min_present_channels or max_len < min_samples_per_present_channel:
-                return {
-                    "status": "INSUFFICIENT_WINDOW",
-                    "present_channels": len(ch_counts),
-                    "required_min_channels": min_present_channels,
-                    "max_channel_samples": max_len,
-                    "required_min": min_samples_per_present_channel,
-                    "detail": "Completed observation window not yet assembled.",
-                }
-            st_snap = dict(self._stat_bucket(key))
+                max_len = max(ch_counts.values(), default=0)
+                span_s = max(0.0, float(window_end_s - (window_start_s or window_end_s)))
+                req_dur = min_cycle_duration_s if min_cycle_duration_s is not None else (self.hydraulic_cycle_duration_s if require_full_duration else 0.0)
+                if len(ch_counts) < min_present_channels or max_len < min_samples_per_present_channel:
+                    return {
+                        "status": "INSUFFICIENT_WINDOW",
+                        "present_channels": len(ch_counts),
+                        "required_min_channels": min_present_channels,
+                        "max_channel_samples": max_len,
+                        "required_min": min_samples_per_present_channel,
+                        "window_span_s": round(span_s, 3),
+                        "detail": "Completed observation window not yet assembled.",
+                    }
+                if req_dur > 0.0 and span_s < req_dur - 1e-3:
+                    return {
+                        "status": "INCOMPLETE_CYCLE_DURATION",
+                        "window_span_s": round(span_s, 3),
+                        "required_duration_s": req_dur,
+                        "present_channels": len(ch_counts),
+                        "detail": f"Refusing to label {span_s:.1f}s observation as a completed {req_dur:.1f}s hydraulic cycle (C174).",
+                    }
 
-        win_meta: dict[str, Any] = {
-            "window_start_s": round(float(window_start_s or 0.0), 6),
-            "window_end_s": round(float(window_end_s), 6),
-            "window_span_s": round(max(0.0, float(window_end_s - (window_start_s or window_end_s))), 6),
-            "present_channels": len(ch_counts),
-            "channel_counts": ch_counts,
-            "sampling_rates_hz": {ch: float(HYDRAULIC_CHANNELS[ch].sampling_rate_hz) for ch in ch_counts},
-            "out_of_order_count": st_snap["out_of_order"],
-            "duplicates_dropped": st_snap["duplicates"],
-            "rejected_future_count": st_snap["rejected_future"],
-            "stale_trimmed_count": stale_trimmed_count,
-            "quality_masked_count": quality_masked_count,
-        }
+                window_id = f"win_{sha256_canonical({'tenant_id': tenant_id, 'asset_id': asset_id, 'start': round(float(window_start_s or 0.0), 3), 'end': round(float(window_end_s), 3), 'counts': ch_counts})[:16]}"
+                if window_id in self._completed_window_ids:
+                    return {"status": "DUPLICATE_WINDOW", "window_id": window_id, "detail": "Window already diagnosed idempotently."}
+                st_snap = dict(self._stat_bucket(key))
 
-        # Run inference BEFORE clearing buffer so ModelUnavailableError/DiagnosticInputError never drops data!
-        result = self.diagnose_and_persist(
-            tenant_id=tenant_id,
-            asset_id=asset_id,
-            sample_id=sample_id,
-            observed_until=window_end_s,
-            channels=channels,
-            masks=masks,
-            dataset_id="uci_hydraulic_447",
-            acquisition_type="recorded_telemetry",
-            synthetic_or_demo=False,
-            auth_mode=auth_mode,
-            compute_attribution=compute_attribution,
-            window_metadata=win_meta,
-        )
+            win_meta: dict[str, Any] = {
+                "window_id": window_id,
+                "window_start_s": round(float(window_start_s or 0.0), 6),
+                "window_end_s": round(float(window_end_s), 6),
+                "window_span_s": round(span_s, 6),
+                "watermark_s": round(float(window_end_s - self.allowed_lateness_s), 6),
+                "hydraulic_contract_s": self.hydraulic_cycle_duration_s,
+                "meets_60s_contract": span_s >= self.hydraulic_cycle_duration_s - 1e-3,
+                "present_channels": len(ch_counts),
+                "channel_counts": ch_counts,
+                "sampling_rates_hz": {ch: float(HYDRAULIC_CHANNELS[ch].sampling_rate_hz) for ch in ch_counts},
+                "out_of_order_count": st_snap["out_of_order"],
+                "duplicates_dropped": st_snap["duplicates"],
+                "rejected_future_count": st_snap["rejected_future"],
+                "late_dropped_count": st_snap.get("late_dropped", 0),
+                "stale_trimmed_count": stale_trimmed_count,
+                "quality_masked_count": quality_masked_count,
+            }
 
-        with self._lock:
-            cur_buf = self._buffers.get(key, {})
-            new_buf: dict[str, list[tuple[float, int, float | None, tuple[str, ...]]]] = {}
-            for ch, pts in cur_buf.items():
-                rem_set = consumed_keys.get(ch)
-                kept = [p for p in pts if p[0] >= cutoff_t and (rem_set is None or (p[0], p[1]) not in rem_set)]
-                if kept:
-                    new_buf[ch] = kept
-            self._buffers[key] = new_buf
-            self._stats[key] = {"duplicates": 0, "out_of_order": 0, "rejected_future": 0}
-        return result
+            # Run inference BEFORE clearing buffer so ModelUnavailableError/DB failure never drops data!
+            result = self.diagnose_and_persist(
+                tenant_id=tenant_id,
+                asset_id=asset_id,
+                sample_id=sample_id,
+                observed_until=window_end_s,
+                channels=channels,
+                masks=masks,
+                dataset_id="uci_hydraulic_447",
+                acquisition_type="recorded_telemetry",
+                synthetic_or_demo=False,
+                auth_mode=auth_mode,
+                compute_attribution=compute_attribution,
+                window_metadata=win_meta,
+            )
+
+            with self._lock:
+                cur_buf = self._buffers.get(key, {})
+                new_buf: dict[str, list[tuple[float, int, float | None, tuple[str, ...]]]] = {}
+                for ch, pts in cur_buf.items():
+                    rem_set = consumed_keys.get(ch)
+                    kept = [p for p in pts if p[0] >= cutoff_t and (rem_set is None or (p[0], p[1]) not in rem_set)]
+                    if kept:
+                        new_buf[ch] = kept
+                self._buffers[key] = new_buf
+                self._last_consumed_end_s[key] = max(self._last_consumed_end_s.get(key, 0.0), float(window_end_s))
+                self._completed_window_ids.add(window_id)
+                self._stats[key] = {"duplicates": 0, "out_of_order": 0, "rejected_future": 0, "late_dropped": 0}
+            return result
 
     def diagnose_and_persist(
         self,
@@ -254,6 +317,24 @@ class TelemetryInferencePipeline:
             raise
 
         attr = extra.get("attribution")
+        q_summary = extra.get("quality_summary", {})
+        # Compute train-reference covariate drift and integrate into unified ReliabilityAwarePolicy (C171)
+        drift_pts = [
+            {"sensor_id": ch, "value": v}
+            for ch, vals in channels.items()
+            for v in vals
+            if v is not None
+        ]
+        st_active = self.diag.select_model(model_id)
+        drift_report = compute_channel_drift(drift_pts, st_active.scaler)
+        pol_dec = self.reliability_policy.evaluate(
+            predicted_labels=rec.predicted_labels,
+            joint_min_confidence=float(rec.quality.get("joint_min_confidence", 0.0)),
+            uncertainty=rec.uncertainty,
+            quality_summary=q_summary,
+            drift_report=drift_report,
+        )
+
         # Never mutate rec_dict after DiagnosticService seals record_digest!
         rec_dict = rec.model_dump(mode="json")
         saved = self.repo.save_diagnostic(
@@ -263,31 +344,20 @@ class TelemetryInferencePipeline:
             attribution=attr,
         )
 
-        # Derive conservative asset status strictly from calibrated prediction + abstention
-        if rec.abstain or rec.quality.get("all_missing"):
-            new_status = "UNKNOWN"
+        # Derive conservative asset status strictly from unified ReliabilityAwarePolicy (C171)
+        new_status = pol_dec.state
+        if pol_dec.state == "UNKNOWN":
             alert_sev = "UNKNOWN"
-            alert_reason = rec.reason_codes[0] if rec.reason_codes else "LOW_QUALITY_OR_CONF"
-            alert_msg = f"Advisory abstention on {asset_id} ({sample_id}): {', '.join(rec.reason_codes) or 'UNKNOWN'}."
+            alert_reason = pol_dec.reason_codes[0] if pol_dec.reason_codes else "LOW_QUALITY_OR_CONF"
+            alert_msg = f"Reliability policy abstention on {asset_id} ({sample_id}): {', '.join(pol_dec.reason_codes) or 'UNKNOWN'}."
+        elif pol_dec.state in ("WATCH", "DEGRADED"):
+            alert_sev = pol_dec.state
+            alert_reason = pol_dec.reason_codes[0] if pol_dec.reason_codes else "COMPONENT_DEVIATION_ADVISORY"
+            alert_msg = f"Cycle-end advisory on {asset_id} ({sample_id}) [{pol_dec.state}]: {', '.join(pol_dec.reason_codes)} (not early warning)."
         else:
-            # Check for non-optimal component predictions (advisory only)
-            non_opt = []
-            if rec.predicted_labels.get("cooler_condition") not in ("100", "UNKNOWN"):
-                non_opt.append(f"cooler={rec.predicted_labels['cooler_condition']}")
-            if rec.predicted_labels.get("valve_condition") not in ("100", "UNKNOWN"):
-                non_opt.append(f"valve={rec.predicted_labels['valve_condition']}")
-            if rec.predicted_labels.get("pump_leakage") not in ("0", "UNKNOWN"):
-                non_opt.append(f"pump={rec.predicted_labels['pump_leakage']}")
-            if non_opt:
-                new_status = "WATCH" if float(rec.quality.get("joint_min_confidence", 0.0)) < 0.85 else "DEGRADED"
-                alert_sev = new_status
-                alert_reason = "COMPONENT_DEVIATION_ADVISORY"
-                alert_msg = f"Cycle-end advisory on {asset_id} ({sample_id}): {', '.join(non_opt)} (not early warning)."
-            else:
-                new_status = "NORMAL"
-                alert_sev = ""
-                alert_reason = ""
-                alert_msg = ""
+            alert_sev = ""
+            alert_reason = ""
+            alert_msg = ""
 
         self.repo.update_asset_status(tenant_id, asset_id, new_status)
         created_alert = None
@@ -309,6 +379,8 @@ class TelemetryInferencePipeline:
             "status": "DIAGNOSED",
             "diagnostic": saved,
             "asset_status": new_status,
+            "reliability_policy": pol_dec.to_dict(),
+            "drift_report": drift_report,
             "alert_created": created_alert,
             "advisory_only": True,
             "actuation_enabled": False,

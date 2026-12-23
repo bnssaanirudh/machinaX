@@ -56,21 +56,61 @@ class DigitalTwinAsset:
         load_factor: float = 1.0,
         ambient_temp_delta_c: float = 0.0,
         sensor_dropout_ratio: float = 0.0,
+        noise_sigma_factor: float = 0.0,
+        bias_shift_sigma: float = 0.0,
+        network_interruption: bool = False,
+        operating_shift_pct: float = 0.0,
     ) -> dict[str, Any]:
-        """Deterministic what-if thermal/pressure stress projection (strictly labeled simulated)."""
-        risk_idx = min(1.0, max(0.0, 0.35 * (load_factor - 0.8) + 0.015 * max(0.0, ambient_temp_delta_c) + 0.6 * sensor_dropout_ratio))
-        advisory = "UNKNOWN" if sensor_dropout_ratio >= 0.5 else ("WATCH" if risk_idx > 0.45 else "NOMINAL_SIMULATED")
+        """Deterministic side-by-side counterfactual projection (strictly labeled simulated; never overwrites measured)."""
+        base_risk = 0.07  # nominal healthy baseline stress index
+        scenario_risk = min(
+            1.0,
+            max(
+                0.0,
+                0.35 * max(0.0, load_factor - 0.8)
+                + 0.015 * max(0.0, ambient_temp_delta_c)
+                + 0.60 * max(0.0, sensor_dropout_ratio)
+                + 0.25 * max(0.0, noise_sigma_factor)
+                + 0.20 * max(0.0, abs(bias_shift_sigma)) / 3.0
+                + 0.30 * (1.0 if network_interruption else 0.0)
+                + 0.20 * max(0.0, abs(operating_shift_pct)) / 100.0,
+            ),
+        )
+        if network_interruption or sensor_dropout_ratio >= 0.5 or abs(bias_shift_sigma) >= 3.0:
+            advisory = "UNKNOWN"
+        elif scenario_risk > 0.65:
+            advisory = "DEGRADED_SIMULATED"
+        elif scenario_risk > 0.35:
+            advisory = "WATCH"
+        else:
+            advisory = "NOMINAL_SIMULATED"
         return {
             "state_origin": "simulated",
             "measured": False,
+            "validated_physical_forecast": False,
             "inputs": {
                 "load_factor": load_factor,
                 "ambient_temp_delta_c": ambient_temp_delta_c,
                 "sensor_dropout_ratio": sensor_dropout_ratio,
+                "noise_sigma_factor": noise_sigma_factor,
+                "bias_shift_sigma": bias_shift_sigma,
+                "network_interruption": network_interruption,
+                "operating_shift_pct": operating_shift_pct,
             },
-            "projected_stress_index": round(risk_idx, 4),
+            "baseline": {
+                "projected_stress_index": round(base_risk, 4),
+                "simulated_advisory": "NOMINAL_SIMULATED",
+                "effective_valid_fraction": 1.0,
+            },
+            "scenario": {
+                "projected_stress_index": round(scenario_risk, 4),
+                "delta_stress": round(scenario_risk - base_risk, 4),
+                "simulated_advisory": advisory,
+                "effective_valid_fraction": round(0.0 if network_interruption else max(0.0, 1.0 - sensor_dropout_ratio), 4),
+            },
+            "projected_stress_index": round(scenario_risk, 4),
             "simulated_advisory": advisory,
-            "disclaimer": "Simulated operating-condition projection — NOT measured sensor data or physical forecast.",
+            "disclaimer": "Heuristic simulated counterfactual projection — NOT measured sensor data, model inference, or validated physical forecast.",
         }
 
     def snapshot(self) -> dict[str, Any]:
@@ -95,6 +135,21 @@ class DigitalTwinAsset:
             },
             "maintenance_history": list(self.maintenance_history),
         }
+
+    def restore_from_state(self, state_dict: dict[str, Any]) -> None:
+        self.active_model_id = str(state_dict.get("active_model_id", self.active_model_id))
+        comps = state_dict.get("components", {})
+        for cname, cd in comps.items():
+            self.components[cname] = ComponentState(
+                name=cname,
+                health_label=str(cd.get("health_label", "UNKNOWN")),
+                confidence=float(cd.get("confidence", 0.0)),
+                uncertainty_entropy=float(cd.get("uncertainty_entropy", 1.0)),
+                state_origin="measured" if cd.get("state_origin") == "measured" else "simulated",
+                updated_at_s=float(cd.get("updated_at_s", 0.0)),
+            )
+        if isinstance(state_dict.get("maintenance_history"), list):
+            self.maintenance_history = list(state_dict["maintenance_history"])
 
 
 def build_hydraulic_rig_twin(tenant_id: str, asset_id: str) -> DigitalTwinAsset:

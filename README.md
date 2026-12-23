@@ -1,14 +1,17 @@
-# MachinaSense-X (`v0.4.0-rc1`)
+# MachinaSense-X (`v0.5.0-rc1`)
 
-Reproducible, production-oriented, uncertainty-aware industrial condition monitoring, multi-asset fleet intelligence, read-only industrial connectivity, longitudinal prognostics, and **Reliability Lab** platform.
+Reproducible, production-oriented, uncertainty-aware industrial condition monitoring, multi-asset fleet intelligence, read-only industrial connectivity, longitudinal prognostics, **Reliability Lab**, **Interactive Hydraulic Digital Twin**, and **Evidence-Grounded Incident Intelligence** platform.
 
 > **Safety, Advisory & Qualification Notice**
 >
-> - **Cycle-end diagnosis is NOT early warning.** Hydraulic predictions reflect completed 60-second cycles. Genuine prospective early warning (`ProspectiveEarlyWarningMonitor`, post-`C156` bug fix) is evaluated strictly on longitudinal failure trajectories (NASA C-MAPSS).
+> - **Cycle-end diagnosis is NOT early warning.** Hydraulic predictions reflect completed 60-second cycles (`C174` duration contract). Genuine prospective early warning (`ProspectiveEarlyWarningMonitor` v2, `C173` 2nd-cycle confirmation timestamping + disjoint calibration engines) is evaluated strictly on longitudinal failure trajectories (NASA C-MAPSS).
 > - **Read-only & operator advisory only.** `actuation_enabled=false` across API, MQTT (`paho-mqtt`), OPC-UA (`asyncua`), DB constraints (`CHECK(read_only=1)`), and CMMS exports (`auto_work_order_created=false`).
 > - **Never pool cross-dataset metrics.** Real lab test-rig corpora (UCI Hydraulic 447, CWRU 12 kHz, full IEEE PHM 2012/PRONOSTIA, all 31/31 Paderborn `CC BY 4.0`, official NASA IMS `9,464` snapshots), synthetic tabular (AI4I 2020), and simulated trajectories (official SHA-256 verified NASA C-MAPSS) are reported separately.
 > - **License & confidentiality:** Provisional private research repository (`All Rights Reserved`). Confidential IP dossiers (`docs/IP_EVIDENCE_DOSSIER*.md`) remain strictly local and are excluded from public `origin/main`.
-> - **Qualification status (`156 DONE / 13 PARTIAL / 1 BLOCKED` across `C01–C170`):** Local software, clean-clone verified `cnn1d_uci447@1.1.0` bundle, `17/17` live headless Chromium Playwright E2E (`09 Reliability Lab` included), `G16` & `G17` PASS (local & browser E2E), remote Live Services CI on `4bd5b01` ([`51116985765`](https://github.com/bnssaanirudh/machinaX/actions/runs/51116985765), 9/9 PASS), and historical soak preflights (`60s`, `900.4s`, `180s Z13`) are verified. Standard CI (`51116985958`) flagged unpatched transitive `pillow 13.0.0` `CVE-2026-137940` (`fix_versions=[]`); `ci.yml` tracks an explicit single-CVE warning exception (`review-by 2027-01-31`). Kubernetes live runtime, physical PLC/ARM64/Jetson hardware, 24-hour soak, `XJTU-SY`, live cloud staging, and industrial field validation remain explicitly `PARTIAL` / `BLOCKED`.
+> - **Qualification status (`166 DONE / 13 PARTIAL / 1 BLOCKED` across `C01–C180`):**
+>   - **Remotely verified (`origin/main` `c0e7f46`):** Standard CI [`51311864619`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864619) (**`14/14 PASS`**) and Live Services CI [`51311864620`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864620) (**`9/9 PASS`**: live TimescaleDB `001`–`004`, JSONB `record_digest`, `alert_audit_log`, `OutboxEventWorker` `SKIP LOCKED`/retry/DLQ, `pg_dump`/`pg_restore`, Mosquitto `2.0.20`, and 5-service prod Compose restart persistence).
+>   - **Locally verified (`v0.5` Phase XVIII):** `G18` PASS (`19/19` live headless Chromium Playwright E2E across 11 views, 9 screenshots), `C171`–`C179`, migration `005_v05_platform.sql`, one-command demos (`.\scripts\demo_start.ps1` / `./scripts/demo_start.sh`).
+>   - **Still `PARTIAL` / `BLOCKED` (`C01–C150`):** `C87` (`BLOCKED` physical edge device), `C107`/`C82`/`C104` (hardware/plant PLC), `C108` (24h soak host), `C112` (`XJTU-SY` manual cloud download), `C138` (live K8s runtime), `C139` (cloud staging authorization). Transitive `pillow 13.0.0` `CVE-2026-137940` (`fix_versions=[]`) remains explicitly disclosed via CI warning (`review-by 2027-01-31`).
 
 ## Repository Layout
 

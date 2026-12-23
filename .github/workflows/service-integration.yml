@@ -50,9 +50,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
@@ -106,6 +106,17 @@ jobs:
           rel_s = repo.save_reliability_experiment(tenant_id='org_a', asset_id='shared_id', actor_id='ci_alice', fault_mode='clean', seed=42, n_samples=1, summary={'ok': True}, record_digest='b'*64)
           assert repo.get_reliability_experiment('org_a', rel_s['run_id']) is not None
           assert repo.get_reliability_experiment('org_b', rel_s['run_id']) is None
+
+          # Exercise 005_v05_platform.sql (digital twins, maintenance records, incident reports)
+          repo.save_digital_twin(tenant_id='org_a', asset_id='shared_id', asset_type='hydraulic_test_rig', active_model_id='cnn1d_uci447@1.1.0', state={'active_model_id': 'cnn1d_uci447@1.1.0', 'components': {}})
+          assert repo.get_digital_twin_state('org_a', 'shared_id') is not None
+          assert repo.get_digital_twin_state('org_b', 'shared_id') is None
+          repo.add_maintenance_record(tenant_id='org_a', asset_id='shared_id', note='pg_maint_ok', author='ci_alice')
+          assert len(repo.list_maintenance_records('org_a', 'shared_id')) == 1
+          assert len(repo.list_maintenance_records('org_b', 'shared_id')) == 0
+          inc = repo.save_incident_report(tenant_id='org_a', asset_id='shared_id', diagnostic_id=diag_id, alert_id=alert_id, severity='UNKNOWN', advisory={'policy_state': 'UNKNOWN'}, record_digest='c'*64)
+          assert repo.get_incident('org_b', inc['incident_id']) is None
+          assert repo.approve_incident('org_a', inc['incident_id'], 'ci_alice')['state'] == 'REVIEWED'
 
           # OutboxEventWorker against REAL Postgres (FOR UPDATE SKIP LOCKED, retry, DEAD_LETTER, DELIVERED)
           env_ok = TelemetryEnvelopeV2(tenant_id='org_a', asset_id='shared_id', sensor_id='PS1', source_protocol='mqtt', acquisition_type='simulated_mqtt', sequence=2, device_time_s=now_s, ingest_time_s=now_s, unit='bar', value=156.0)

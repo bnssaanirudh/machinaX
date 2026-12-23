@@ -146,6 +146,7 @@ GATES = [
     ("G15", "C141–C150", "ONNX Runtime, offline edge agent, digital twin, simulator, CMMS, governance & final audit"),
     ("G16", "C151–C160", "Unified v1/v2 inference, telemetry pipeline, live React console, C156 EW fix & 15-step golden path"),
     ("G17", "C161–C170", "Advanced Reliability Lab: persistent revocation/governance, fault-injection lab, drift, shadow parity, feedback & UI"),
+    ("G18", "C171–C180", "Phase XVIII v0.5: reliability policy, champion-challenger routing, C173 2nd-cycle EW, 60s windowing, backend twin, SVG topology, counterfactual lab, advisory & incidents"),
 ]
 
 
@@ -221,8 +222,8 @@ def render_markdown(data: dict[str, Any]) -> str:
 def validate_register(data: dict[str, Any]) -> None:
     tasks = data.get("tasks", [])
     ids = [t["id"] for t in tasks]
-    if len(ids) not in (100, 150, 160, 170):
-        raise ValueError(f"Expected 100, 150, 160, or 170 tickets, got {len(ids)}")
+    if len(ids) not in (100, 150, 160, 170, 180):
+        raise ValueError(f"Expected 100, 150, 160, 170, or 180 tickets, got {len(ids)}")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate ticket IDs")
     id_set = set(ids)

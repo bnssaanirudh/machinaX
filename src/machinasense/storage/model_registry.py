@@ -11,6 +11,17 @@ from machinasense.hashing import sha256_file
 from machinasense.schemas import ModelBundle
 
 
+def write_canonical_json_lf(path: Path, payload: Any) -> None:
+    """Write deterministic UTF-8 JSON with Unix LF newlines across Windows/Linux/macOS (A01).
+
+    Historical bundles (e.g. cnn1d_uci447@1.1.0) remain preserved byte-for-byte via .gitattributes.
+    """
+    text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=True) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
 class CorruptBundleError(ValueError):
     """Raised when a model bundle fails schema, digest, or file SHA-256 verification."""
 

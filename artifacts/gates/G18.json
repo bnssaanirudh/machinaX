@@ -1,0 +1,29 @@
+{
+  "gate": "G18",
+  "phase": "XVIII_v05_twin_adaptive_reliability_and_operator_intelligence",
+  "tickets": ["C171", "C172", "C173", "C174", "C175", "C176", "C177", "C178", "C179", "C180"],
+  "status": "PASS_LOCAL_AND_BROWSER_E2E",
+  "register_counts_c171_c180": { "DONE": 10, "PARTIAL": 0, "BLOCKED": 0, "TOTAL": 10 },
+  "register_counts_c01_c180": { "DONE": 166, "PARTIAL": 13, "BLOCKED": 1, "TOTAL": 180 },
+  "remote_ci_verified_c0e7f46": {
+    "standard_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/51311864619 (14/14 PASS)",
+    "live_services_ci": "https://github.com/bnssaanirudh/machinaX/actions/runs/51311864620 (9/9 PASS: PG 001-004, diagnostics digest, alert audit, OutboxEventWorker, pg_dump/pg_restore, Mosquitto, 5-service prod Compose restart)"
+  },
+  "verified_artifacts": {
+    "p0_experiments": "artifacts/qualification/qual_20261223_v05/v05_p0_experiments.json",
+    "browser_e2e": "artifacts/qualification/qual_20261222_p01b/browser_e2e_report.json (19/19 PASS, 9 screenshots)",
+    "pg_migration_005": "migrations/postgres/005_v05_platform.sql"
+  },
+  "key_measured_outcomes": {
+    "c171_drift_policy": "gaussian_noise_080: conf_only abst=0.05 vs drift_aware abst=0.2125 (17.5% OOD) + watch=0.7875 (100% flagged WATCH/UNKNOWN); clean extra abstention=0.0.",
+    "c172_routing": "With matched <=240pt decimation: clean LR=0.8399 F1 (0.004ms) vs CNN1D=0.6919 (13.5ms); drop_70pct CNN1D=0.3119 vs LR=0.1624 (err=1.0). Quality-aware routing achieves best of both; +abstention reduces clean exact error risk 0.325 -> 0.2826 and abstains 100% on drop_70pct. Distinct shadow labeled champion_challenger vs self labeled determinism_parity_check_only.",
+    "c173_early_warning_v2": "2nd-cycle confirmation timestamping + disjoint cal_engines Platt calibration: FD001 20/20 valid, lead=25.0, eng_fa=0.0, cyc_fa=0.0, brier=0.02626; FD002 52/52, lead=25.0, eng_fa=0.0385; FD003 20/20, lead=30.5, eng_fa=0.05; FD004 51/51, lead=27.0, eng_fa=0.0784."
+  },
+  "caveats": [
+    "Migration 005_v05_platform.sql and Phase XVIII changes are committed locally only; remote CI run for 005 awaits explicit push authorization.",
+    "In-process threading locks in TelemetryInferencePipeline require asset-partitioned routing or Redis/PG advisory locks for horizontal multi-replica ingestion.",
+    "Counterfactual digital-twin simulations are heuristic stress projections (validated_physical_forecast=false), never physical forecasts.",
+    "Unpatched transitive pillow 13.0.0 CVE-2026-137940 (fix_versions=[]) remains explicitly disclosed via single-CVE CI warning (review-by 2027-01-31).",
+    "External hardware/PLC/24h soak/XJTU-SY/K8s/cloud staging blockers (C01-C150) remain PARTIAL/BLOCKED."
+  ]
+}

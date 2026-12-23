@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, ConfigDict, Field
 
+from machinasense.advisory.engine import build_maintenance_advisory
 from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNELS
 from machinasense.digital_twin.asset_twin import DigitalTwinAsset, build_hydraulic_rig_twin
 from machinasense.digital_twin.fleet_simulator import (
@@ -117,6 +118,28 @@ class SimulateTwinRequest(BaseModel):
     load_factor: float = Field(default=1.0, ge=0.1, le=2.5)
     ambient_temp_delta_c: float = Field(default=0.0, ge=-20.0, le=50.0)
     sensor_dropout_ratio: float = Field(default=0.0, ge=0.0, le=1.0)
+    noise_sigma_factor: float = Field(default=0.0, ge=0.0, le=3.0)
+    bias_shift_sigma: float = Field(default=0.0, ge=-5.0, le=5.0)
+    network_interruption: bool = False
+    operating_shift_pct: float = Field(default=0.0, ge=-100.0, le=100.0)
+
+
+class MaintenanceNoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(min_length=3, max_length=1000)
+
+
+class CreateIncidentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_id: str = Field(min_length=1, max_length=128)
+    diagnostic_id: str | None = None
+    alert_id: str | None = None
+
+
+class ApproveIncidentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    human_approved: bool = True
+    export_cmms: bool = False
 
 
 class CMMSExportRequest(BaseModel):
@@ -490,6 +513,42 @@ def build_platform_router(
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
         return {"inserted": inserted, "duplicates": dups, "pipeline": diag_out}
 
+    def _ensure_twin(tenant_id: str, asset_id: str) -> DigitalTwinAsset | None:
+        tw = twins.get((tenant_id, asset_id))
+        if tw is not None:
+            return tw
+        asset = repo.get_asset(tenant_id, asset_id)
+        if asset is None or asset["asset_type"] != "hydraulic_test_rig":
+            return None
+        tw = build_hydraulic_rig_twin(tenant_id, asset_id)
+        if hasattr(repo, "get_digital_twin_state"):
+            saved_state = repo.get_digital_twin_state(tenant_id, asset_id)
+            if saved_state:
+                tw.restore_from_state(saved_state)
+        twins[(tenant_id, asset_id)] = tw
+        return tw
+
+    def _sync_twin_from_diag(tenant_id: str, asset_id: str, saved_diag: dict[str, Any]) -> None:
+        tw = _ensure_twin(tenant_id, asset_id)
+        if tw is None:
+            return
+        rec = saved_diag["record"]
+        tw.apply_measured_diagnosis(
+            labels=rec["predicted_labels"],
+            probabilities=rec["component_probabilities"],
+            uncertainty=rec["uncertainty"],
+            observed_until_s=float(rec["observed_until"]),
+            model_id=str(rec["model_id"]),
+        )
+        if hasattr(repo, "save_digital_twin"):
+            repo.save_digital_twin(
+                tenant_id=tenant_id,
+                asset_id=asset_id,
+                asset_type=tw.asset_type,
+                active_model_id=tw.active_model_id,
+                state=tw.snapshot(),
+            )
+
     @router.post("/assets/{asset_id}/replay-recorded")
     def replay_recorded_cycle(asset_id: str, req: ReplayRecordedRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
@@ -544,6 +603,26 @@ def build_platform_router(
             )
         except ModelUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        _sync_twin_from_diag(claims.tenant_id, asset_id, res["diagnostic"])
+        if res.get("alert_created") is not None and hasattr(repo, "save_incident_report"):
+            adv = build_maintenance_advisory(
+                tenant_id=claims.tenant_id,
+                asset_id=asset_id,
+                asset_status=str(res["asset_status"]),
+                diagnostic=res["diagnostic"],
+                reliability_policy=res.get("reliability_policy"),
+                alerts=[res["alert_created"]],
+            )
+            inc = repo.save_incident_report(
+                tenant_id=claims.tenant_id,
+                asset_id=asset_id,
+                diagnostic_id=res["diagnostic"]["diagnostic_id"],
+                alert_id=res["alert_created"]["alert_id"],
+                severity=str(adv["advisory_severity"]),
+                advisory=adv,
+                record_digest=str(adv["advisory_digest"]),
+            )
+            res["incident_created"] = inc
         return {**res, "telemetry_points_persisted": n_persisted, "sample_id": sid, "corrupt_mode": req.corrupt_mode}
 
     @router.get("/prognostics/trajectories")
@@ -590,22 +669,118 @@ def build_platform_router(
     @router.get("/digital-twin/{asset_id}")
     def get_twin(asset_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "viewer")
-        tw = twins.get((claims.tenant_id, asset_id))
+        tw = _ensure_twin(claims.tenant_id, asset_id)
         if tw is None:
             raise HTTPException(status_code=404, detail="Digital twin not found in tenant scope")
-        return tw.snapshot()
+        snap = tw.snapshot()
+        if hasattr(repo, "list_maintenance_records"):
+            snap["maintenance_history"] = repo.list_maintenance_records(claims.tenant_id, asset_id)
+        return snap
 
     @router.post("/digital-twin/{asset_id}/simulate")
     def sim_twin(asset_id: str, req: SimulateTwinRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "viewer")
-        tw = twins.get((claims.tenant_id, asset_id))
+        tw = _ensure_twin(claims.tenant_id, asset_id)
         if tw is None:
             raise HTTPException(status_code=404, detail="Digital twin not found in tenant scope")
+        # Strictly read-only simulation: NEVER calls save_digital_twin or mutates measured components!
         return tw.simulate_operating_condition(
             load_factor=req.load_factor,
             ambient_temp_delta_c=req.ambient_temp_delta_c,
             sensor_dropout_ratio=req.sensor_dropout_ratio,
+            noise_sigma_factor=req.noise_sigma_factor,
+            bias_shift_sigma=req.bias_shift_sigma,
+            network_interruption=req.network_interruption,
+            operating_shift_pct=req.operating_shift_pct,
         )
+
+    @router.get("/maintenance/{asset_id}")
+    def list_maintenance(asset_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        if repo.get_asset(claims.tenant_id, asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        return {"asset_id": asset_id, "records": repo.list_maintenance_records(claims.tenant_id, asset_id)}
+
+    @router.post("/maintenance/{asset_id}")
+    def add_maintenance(asset_id: str, req: MaintenanceNoteRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        if repo.get_asset(claims.tenant_id, asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        return repo.add_maintenance_record(tenant_id=claims.tenant_id, asset_id=asset_id, note=req.note, author=claims.user_id)
+
+    @router.get("/advisory/{asset_id}")
+    def get_asset_advisory(asset_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        asset = repo.get_asset(claims.tenant_id, asset_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        diags = repo.list_diagnostics(claims.tenant_id, asset_id=asset_id, limit=1)
+        alerts = [a for a in repo.list_alerts(claims.tenant_id) if str(a["asset_id"]) == asset_id]
+        return build_maintenance_advisory(
+            tenant_id=claims.tenant_id,
+            asset_id=asset_id,
+            asset_status=str(asset["status"]),
+            diagnostic=diags[0] if diags else None,
+            reliability_policy=None,
+            alerts=alerts,
+        )
+
+    @router.get("/incidents")
+    def list_incidents(asset_id: str | None = Query(default=None), authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        return {"tenant_id": claims.tenant_id, "incidents": repo.list_incidents(claims.tenant_id, asset_id=asset_id)}
+
+    @router.post("/incidents")
+    def create_incident(req: CreateIncidentRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        asset = repo.get_asset(claims.tenant_id, req.asset_id)
+        if asset is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        diag = repo.get_diagnostic(claims.tenant_id, req.diagnostic_id) if req.diagnostic_id else None
+        if diag is None:
+            diags = repo.list_diagnostics(claims.tenant_id, asset_id=req.asset_id, limit=1)
+            diag = diags[0] if diags else None
+        alerts = [a for a in repo.list_alerts(claims.tenant_id) if str(a["asset_id"]) == req.asset_id]
+        adv = build_maintenance_advisory(
+            tenant_id=claims.tenant_id,
+            asset_id=req.asset_id,
+            asset_status=str(asset["status"]),
+            diagnostic=diag,
+            reliability_policy=None,
+            alerts=alerts,
+        )
+        return repo.save_incident_report(
+            tenant_id=claims.tenant_id,
+            asset_id=req.asset_id,
+            diagnostic_id=diag["diagnostic_id"] if diag else None,
+            alert_id=req.alert_id,
+            severity=str(adv["advisory_severity"]),
+            advisory=adv,
+            record_digest=str(adv["advisory_digest"]),
+        )
+
+    @router.post("/incidents/{incident_id}/approve")
+    def approve_incident_route(incident_id: str, req: ApproveIncidentRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "reliability_engineer")
+        if not req.human_approved:
+            raise HTTPException(status_code=403, detail="Explicit human_approved=true required")
+        inc = repo.approve_incident(claims.tenant_id, incident_id, claims.user_id)
+        if inc is None:
+            raise HTTPException(status_code=404, detail="Incident not found in tenant scope")
+        cmms_payload = None
+        if req.export_cmms:
+            cmms_payload = build_cmms_advisory_export(
+                tenant_id=claims.tenant_id,
+                asset_id=str(inc["asset_id"]),
+                alert_id=str(inc["alert_id"] or inc["incident_id"]),
+                severity=str(inc["severity"]),
+                summary=f"Reviewed incident {incident_id}: {'; '.join(inc['advisory'].get('recommended_inspection_steps', [])[:2])}",
+                evidence_digest=str(inc["record_digest"]),
+                reviewed_by=claims.user_id,
+                human_approved=True,
+                model_id=str(inc["advisory"].get("supporting_references", {}).get("model_id") or "cnn1d_uci447@1.1.0"),
+            )
+        return {"incident": inc, "cmms_export": cmms_payload, "auto_work_order_created": False, "actuation_enabled": False}
 
     @router.post("/simulator/fleet")
     def run_sim(req: SimFleetRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:

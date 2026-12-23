@@ -8,8 +8,8 @@
     "advisory_only": true,
     "actuation_enabled": false
   },
-  "checks_passed": 17,
-  "checks_total": 17,
+  "checks_passed": 19,
+  "checks_total": 19,
   "checks": [
     {
       "check": "api_health_verified_model",
@@ -34,12 +34,12 @@
     {
       "check": "replay_real_cycle_persisted",
       "ok": true,
-      "detail": "Executed uci_hydraulic_447_c0000_1797959962 \u2192 asset=NORMAL, abstain=false, persisted=180 pts"
+      "detail": "Executed uci_hydraulic_447_c0000_1798023029 \u2192 asset=WATCH, abstain=false, persisted=180 pts, alert=alt_f36454703bf4"
     },
     {
       "check": "all_missing_unknown_abstention",
       "ok": true,
-      "detail": "Executed uci_hydraulic_447_c0000_1797959963 \u2192 asset=UNKNOWN, abstain=true, persisted=180 pts, alert=alt_b44156aa2a9c"
+      "detail": "Executed uci_hydraulic_447_c0000_1798023030 \u2192 asset=UNKNOWN, abstain=true, persisted=180 pts, alert=alt_148dc5b3c76e"
     },
     {
       "check": "sensor_export_json",
@@ -82,6 +82,16 @@
       "detail": "6-mode sweep + shadow parity verified"
     },
     {
+      "check": "topology_and_backend_counterfactual",
+      "ok": true,
+      "detail": "SVG topology + backend counterfactual table verified"
+    },
+    {
+      "check": "incidents_maintenance_and_cmms_export",
+      "ok": true,
+      "detail": "Incident approved, maintenance note logged, advisory exported"
+    },
+    {
       "check": "sign_out_revokes_and_disconnects",
       "ok": true,
       "detail": "Returned to OFFLINE_EXAMPLE / disconnected"
@@ -104,7 +114,9 @@
     "p01b_04_investigation.png",
     "p01b_05_alerts_ack.png",
     "p01b_06_rul_trajectory.png",
-    "p01b_07_reliability_lab.png"
+    "p01b_07_reliability_lab.png",
+    "p01b_08_topology_twin.png",
+    "p01b_09_incidents_cmms.png"
   ],
   "console_errors": [
     "Failed to load resource: the server responded with a status of 404 (Not Found)"

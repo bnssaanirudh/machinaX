@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, ArrowLeft, Boxes, Cpu, Download, FlaskConical, LayoutDashboard,
-  Pause, Play, RefreshCw, Search, SearchCode, Sliders, TrendingDown, Users,
+  Activity, AlertTriangle, ArrowLeft, Boxes, Cpu, Download, FileCheck2, FlaskConical,
+  LayoutDashboard, Network, Pause, Play, RefreshCw, Search, SearchCode, TrendingDown, Users,
 } from 'lucide-react';
 import { CommandPalette, PaletteCommand } from './CommandPalette';
 import { CountUp } from './motion/SafetyGatePlayground';
+import { IncidentsView } from './IncidentsView';
+import { TopologyTwinView } from './TopologyTwinView';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -30,7 +32,7 @@ import {
   apiRequest,
 } from '../api/client';
 
-export type ConsoleTab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin' | 'reliability';
+export type ConsoleTab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin' | 'reliability' | 'twin' | 'incidents';
 
 const SESSION_KEY_TOKEN = 'msx_v04_jwt';
 const SESSION_KEY_USER = 'msx_v04_user';
@@ -124,11 +126,8 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
   const [relMessage, setRelMessage] = useState<string | null>(null);
   const [shadowResult, setShadowResult] = useState<{ status: string; max_abs_prob_delta: number; abstention_agreement: number; n_compared: number } | null>(null);
 
-  // Twin simulated what-if controls (always badged SIMULATED)
-  const [twinLoad, setTwinLoad] = useState<number>(1.1);
-  const [twinDrop, setTwinDrop] = useState<number>(0.15);
-
   const isOperator = authUser ? OPERATOR_ROLES.has(authUser.role) : false;
+  const canApprove = authUser ? new Set(['reliability_engineer', 'org_admin', 'admin']).has(authUser.role) : false;
   const authHeaders = useMemo(() => (jwtToken ? { Authorization: `Bearer ${jwtToken}` } : undefined), [jwtToken]);
 
   const clearSession = useCallback((reason?: string) => {
@@ -455,9 +454,6 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     [alerts, alertFilter]
   );
 
-  const twinRisk = Math.min(1, Math.max(0, 0.35 * (twinLoad - 0.8) + 0.6 * twinDrop));
-  const twinAdvisory = twinDrop >= 0.5 ? 'UNKNOWN' : twinRisk > 0.45 ? 'WATCH' : 'NOMINAL_SIMULATED';
-
   const nav: Array<{ id: ConsoleTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'fleet', label: '01 Fleet Overview', icon: LayoutDashboard },
     { id: 'asset', label: '02 Asset Diagnostics', icon: Cpu },
@@ -468,6 +464,8 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     { id: 'models', label: '07 Model Registry', icon: Boxes },
     { id: 'admin', label: '08 Enterprise Admin', icon: Users },
     { id: 'reliability', label: '09 Reliability Lab', icon: FlaskConical },
+    { id: 'twin', label: '10 Topology & Twin', icon: Network },
+    { id: 'incidents', label: '11 Incidents & CMMS', icon: FileCheck2 },
   ];
 
   const commands: PaletteCommand[] = useMemo(() => [
@@ -564,7 +562,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <div className="kpi-cell"><div className="kpi-label">Monitored Assets</div><div className="kpi-val"><CountUp value={String(displayAssets.length)} /></div><div className="kpi-sub">{mode}</div></div>
               <div className="kpi-cell"><div className="kpi-label">Open Advisory Alerts</div><div className="kpi-val"><CountUp value={String(alerts.filter((a) => a.state === 'OPEN').length)} /></div><div className="kpi-sub">Human review required</div></div>
               <div className="kpi-cell"><div className="kpi-label">Loaded Verified Models</div><div className="kpi-val" style={{ fontSize: 16, paddingTop: 6 }}>{models[0]?.model_id ?? (jwtToken ? 'None (503)' : 'Connect /v2')}</div><div className="kpi-sub">{models[0] ? `${models[0].acquisition_type} · ${models[0].calibration_version}` : 'Not connected'}</div></div>
-              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="156/170" /></div><div className="kpi-sub">Phase XVII Reliability Lab</div></div>
+              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="166/180" /></div><div className="kpi-sub">Phase XVIII Digital Twin &amp; Policy</div></div>
             </div>
             <div className="paper-card">
               <div className="controls-row" style={{ justifyContent: 'space-between' }}>
@@ -661,20 +659,10 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               )}
             </div>
             <div className="paper-card">
-              <h3><span><Sliders size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />Digital-Twin What-If</span><span className="pill sim">simulated</span></h3>
-              <div className="controls-row">
-                <label htmlFor="twin-load" className="mono" style={{ fontSize: 12 }}>Load ({twinLoad.toFixed(2)}x)</label>
-                <input id="twin-load" type="range" min="0.5" max="2.0" step="0.05" value={twinLoad} onChange={(e) => setTwinLoad(parseFloat(e.target.value))} />
-              </div>
-              <div className="controls-row">
-                <label htmlFor="twin-drop" className="mono" style={{ fontSize: 12 }}>Dropout ({(twinDrop * 100).toFixed(0)}%)</label>
-                <input id="twin-drop" type="range" min="0" max="1" step="0.05" value={twinDrop} onChange={(e) => setTwinDrop(parseFloat(e.target.value))} />
-              </div>
-              <p className="kpi-sub">
-                Projected Stress: <strong className="mono">{twinRisk.toFixed(3)}</strong> · Advisory:{' '}
-                <span className={`pill ${twinAdvisory === 'UNKNOWN' ? 'bad' : twinAdvisory === 'WATCH' ? 'warn' : 'sim'}`}>{twinAdvisory}</span>
-              </p>
-              <p className="kpi-sub" style={{ marginBottom: 0 }}>Strictly simulated — never mixed with measured sensor diagnostics.</p>
+              <h3><span>Backend Digital-Twin Snapshot</span><span className="pill sim">simulated separated</span></h3>
+              <p className="kpi-sub">Frontend-only heuristic sliders were replaced in v0.5 by the backend-connected, tenant-scoped digital twin and counterfactual scenario engine.</p>
+              <button type="button" className="ca-btn sm" onClick={() => setTab('twin')}>Open 10 Topology &amp; Twin →</button>
+              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 0 }}>Simulations never overwrite measured diagnostic component states.</p>
             </div>
           </div>
         )}
@@ -1095,6 +1083,9 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             </div>
           </div>
         )}
+        {tab === 'twin' && <TopologyTwinView jwtToken={jwtToken} assetId={selectedAsset} />}
+
+        {tab === 'incidents' && <IncidentsView jwtToken={jwtToken} assetId={selectedAsset} canApprove={canApprove} isOperator={isOperator} />}
       </main>
     </div>
   );

@@ -23,3 +23,9 @@
 ## ADR-005: Strictly Read-Only Protocols & Human-Gated Governance
 - **Decision:** Hard-code `actuation_enabled=false`; raise `PermissionError` in `publish()`/`write_value()`/`call_method()`; reject `automated=true` model promotion and unreviewed CMMS export with HTTP `403`; enforce `CHECK(read_only=1)` / `CHECK(advisory_only=1)` in SQL.
 - **Why:** Prevents accidental equipment actuation or silent unsafe model rollout in industrial environments.
+
+## ADR-009..012 (v0.5)
+- **ADR-009 Cross-Platform Bundle Byte Preservation (`A01`):** `.gitattributes` (`artifacts/registry/** -text`) preserves legacy `cnn1d_uci447@1.1.0` digest `7b318a7c0adb...` verbatim across Windows/Linux/Docker; future bundles use `write_canonical_json_lf()` (`newline="\n"`).
+- **ADR-010 Post-Seal Immutability (`Prompt 01B`):** Move `per_channel` quality summaries inside `DiagnosticService.diagnose()` *before* calling `.sealed()` so `PredictionRecord.model_validate` passes identically on SQLite and PostgreSQL `JSONB` round-trips.
+- **ADR-011 2nd-Cycle Confirmation Timestamping (`C173`):** Timestamp 2-consecutive-cycle warnings at `confirm_idx = i + 1` (eliminating 1-cycle lookahead) with Platt calibration on disjoint `cal_engines`.
+- **ADR-012 2D SVG Topology Over 3D WebGL (`C176`):** Added interactive sensor-to-component topology in `+12 kB` JS instead of heavyweight Three.js dependencies.

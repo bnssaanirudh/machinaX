@@ -27,3 +27,8 @@
 - **Deduplication (`deque` + `set`):** `O(1)` duplicate lookup bounded by `max_seen_keys=4096`.
 - **Composite indexes:** `idx_tp_lookup (tenant_id, asset_id, sensor_id, device_time_s DESC)`, `idx_diag_lookup (tenant_id, asset_id, created_at DESC)`, `idx_outbox_pending (status, next_retry_at)`.
 - **Frontend bundle (`frontend/dist`):** Total JS+CSS ~`709 KiB` (`198 KiB` gzip; `vendor-recharts` dominates chart libs).
+
+## v0.5 Measured Notes
+- **`.npz` Preloading Optimization:** Eliminated repeated zip decompression in `scripts/run_v05_p0_experiments.py` (`>3 min` → **`29 s`** for 80 cycles × 6 conditions + NASA C-MAPSS `FD001–FD004`).
+- **Frontend Bundle (v0.5, 11 Views):** `index-DifywBas.js 116.63 kB` (`33.78 kB` gzip) + `vendor-recharts 554.59 kB` (`155.99 kB` gzip) + CSS `38.11 kB` (`7.71 kB` gzip) = **`727.98 kB` total (`202.92 kB` gzip)**.
+- **Live E2E Suite:** `19/19` checks passing in `40 s` (`overflow_px=0`, `page_errors=[]`).

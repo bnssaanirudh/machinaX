@@ -704,3 +704,152 @@ class PostgresPlatformRepository:
             "created_at": float(r[9]),
         }
 
+    # --- Phase XVIII (C175, C178, C179): Persistent digital twins, maintenance & incidents ---
+
+    def save_digital_twin(self, *, tenant_id: str, asset_id: str, asset_type: str, active_model_id: str, state: dict[str, Any]) -> None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO digital_twins(tenant_id, asset_id, asset_type, active_model_id, state_json, updated_at)
+                   VALUES (%s,%s,%s,%s,%s::jsonb,NOW())
+                   ON CONFLICT (tenant_id, asset_id) DO UPDATE SET
+                     active_model_id = EXCLUDED.active_model_id, state_json = EXCLUDED.state_json, updated_at = NOW()""",
+                (tenant_id, asset_id, asset_type, active_model_id, json.dumps(state, sort_keys=True)),
+            )
+        conn.commit()
+
+    def get_digital_twin_state(self, tenant_id: str, asset_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT state_json FROM digital_twins WHERE tenant_id = %s AND asset_id = %s", (tenant_id, asset_id))
+            r = cur.fetchone()
+        if not r:
+            return None
+        return r[0] if isinstance(r[0], dict) else json.loads(r[0])
+
+    def add_maintenance_record(self, *, tenant_id: str, asset_id: str, note: str, author: str) -> dict[str, Any]:
+        import uuid
+
+        rid = f"mnt_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO maintenance_records(record_id, tenant_id, asset_id, note, author) VALUES (%s,%s,%s,%s,%s) RETURNING EXTRACT(EPOCH FROM created_at)",
+                (rid, tenant_id, asset_id, note, author),
+            )
+            ts = float(cur.fetchone()[0])
+        conn.commit()
+        return {"record_id": rid, "tenant_id": tenant_id, "asset_id": asset_id, "note": note, "author": author, "created_at": ts}
+
+    def list_maintenance_records(self, tenant_id: str, asset_id: str, *, limit: int = 50) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT record_id, tenant_id, asset_id, note, author, EXTRACT(EPOCH FROM created_at) AS created_at FROM maintenance_records WHERE tenant_id = %s AND asset_id = %s ORDER BY created_at DESC LIMIT %s",
+                (tenant_id, asset_id, limit),
+            )
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def save_incident_report(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str,
+        diagnostic_id: str | None,
+        alert_id: str | None,
+        severity: str,
+        advisory: dict[str, Any],
+        record_digest: str,
+    ) -> dict[str, Any]:
+        import uuid
+
+        iid = f"inc_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO incident_reports(incident_id, tenant_id, asset_id, diagnostic_id, alert_id, severity, state, advisory_json, approved_by, record_digest) VALUES (%s,%s,%s,%s,%s,%s,'OPEN',%s::jsonb,NULL,%s) RETURNING EXTRACT(EPOCH FROM created_at)",
+                (iid, tenant_id, asset_id, diagnostic_id, alert_id, severity, json.dumps(advisory, sort_keys=True), record_digest),
+            )
+            ts = float(cur.fetchone()[0])
+        conn.commit()
+        return {
+            "incident_id": iid,
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "diagnostic_id": diagnostic_id,
+            "alert_id": alert_id,
+            "severity": severity,
+            "state": "OPEN",
+            "advisory": advisory,
+            "approved_by": None,
+            "record_digest": record_digest,
+            "created_at": ts,
+        }
+
+    def list_incidents(self, tenant_id: str, *, asset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            if asset_id:
+                cur.execute(
+                    "SELECT incident_id, tenant_id, asset_id, diagnostic_id, alert_id, severity, state, advisory_json, approved_by, record_digest, EXTRACT(EPOCH FROM created_at) FROM incident_reports WHERE tenant_id = %s AND asset_id = %s ORDER BY created_at DESC LIMIT %s",
+                    (tenant_id, asset_id, limit),
+                )
+            else:
+                cur.execute(
+                    "SELECT incident_id, tenant_id, asset_id, diagnostic_id, alert_id, severity, state, advisory_json, approved_by, record_digest, EXTRACT(EPOCH FROM created_at) FROM incident_reports WHERE tenant_id = %s ORDER BY created_at DESC LIMIT %s",
+                    (tenant_id, limit),
+                )
+            rows = cur.fetchall()
+        return [
+            {
+                "incident_id": str(r[0]),
+                "tenant_id": str(r[1]),
+                "asset_id": str(r[2]),
+                "diagnostic_id": r[3],
+                "alert_id": r[4],
+                "severity": str(r[5]),
+                "state": str(r[6]),
+                "advisory": r[7] if isinstance(r[7], dict) else json.loads(r[7]),
+                "approved_by": r[8],
+                "record_digest": str(r[9]),
+                "created_at": float(r[10]),
+            }
+            for r in rows
+        ]
+
+    def get_incident(self, tenant_id: str, incident_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT incident_id, tenant_id, asset_id, diagnostic_id, alert_id, severity, state, advisory_json, approved_by, record_digest, EXTRACT(EPOCH FROM created_at) FROM incident_reports WHERE tenant_id = %s AND incident_id = %s",
+                (tenant_id, incident_id),
+            )
+            r = cur.fetchone()
+        if not r:
+            return None
+        return {
+            "incident_id": str(r[0]),
+            "tenant_id": str(r[1]),
+            "asset_id": str(r[2]),
+            "diagnostic_id": r[3],
+            "alert_id": r[4],
+            "severity": str(r[5]),
+            "state": str(r[6]),
+            "advisory": r[7] if isinstance(r[7], dict) else json.loads(r[7]),
+            "approved_by": r[8],
+            "record_digest": str(r[9]),
+            "created_at": float(r[10]),
+        }
+
+    def approve_incident(self, tenant_id: str, incident_id: str, approver: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE incident_reports SET state = 'REVIEWED', approved_by = %s WHERE tenant_id = %s AND incident_id = %s",
+                (approver, tenant_id, incident_id),
+            )
+            updated = cur.rowcount > 0
+        conn.commit()
+        return self.get_incident(tenant_id, incident_id) if updated else None
+

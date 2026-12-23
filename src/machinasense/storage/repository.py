@@ -46,6 +46,9 @@ class PlatformRepository:
             "CREATE INDEX IF NOT EXISTS idx_diag_lookup ON diagnostics(tenant_id, asset_id, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS outbox_events (event_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, event_type TEXT NOT NULL, payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0, next_retry_at REAL NOT NULL, last_error TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)",
             "CREATE TABLE IF NOT EXISTS maintenance_records (record_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, note TEXT NOT NULL, author TEXT NOT NULL, created_at REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS digital_twins (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, asset_type TEXT NOT NULL, active_model_id TEXT NOT NULL, state_json TEXT NOT NULL, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE TABLE IF NOT EXISTS incident_reports (incident_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, diagnostic_id TEXT, alert_id TEXT, severity TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'OPEN', advisory_json TEXT NOT NULL, approved_by TEXT, record_digest TEXT NOT NULL, created_at REAL NOT NULL, FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE INDEX IF NOT EXISTS idx_incidents_lookup ON incident_reports(tenant_id, asset_id, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS revoked_tokens (jti TEXT PRIMARY KEY, expires_at_s REAL NOT NULL, revoked_at REAL NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_revoked_exp ON revoked_tokens(expires_at_s)",
             "CREATE TABLE IF NOT EXISTS governance_models (model_id TEXT PRIMARY KEY, split_hash TEXT NOT NULL, state TEXT NOT NULL, metrics_json TEXT NOT NULL, approvals_json TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL)",
@@ -601,3 +604,134 @@ class PlatformRepository:
             "summary": json.loads(r["summary_json"]),
             "created_at": float(r["created_at"]),
         }
+
+    # --- Phase XVIII (C175, C178, C179): Persistent digital twins, maintenance & incidents ---
+
+    def save_digital_twin(self, *, tenant_id: str, asset_id: str, asset_type: str, active_model_id: str, state: dict[str, Any]) -> None:
+        with self._lock:
+            self.conn.execute(
+                """INSERT INTO digital_twins(tenant_id, asset_id, asset_type, active_model_id, state_json, updated_at)
+                   VALUES(?,?,?,?,?,?)
+                   ON CONFLICT(tenant_id, asset_id) DO UPDATE SET
+                     active_model_id=excluded.active_model_id, state_json=excluded.state_json, updated_at=excluded.updated_at""",
+                (tenant_id, asset_id, asset_type, active_model_id, json.dumps(state, sort_keys=True), time.time()),
+            )
+
+    def get_digital_twin_state(self, tenant_id: str, asset_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            r = self.conn.execute(
+                "SELECT state_json FROM digital_twins WHERE tenant_id=? AND asset_id=?",
+                (tenant_id, asset_id),
+            ).fetchone()
+        return json.loads(r["state_json"]) if r else None
+
+    def add_maintenance_record(self, *, tenant_id: str, asset_id: str, note: str, author: str) -> dict[str, Any]:
+        rid = f"mnt_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO maintenance_records(record_id, tenant_id, asset_id, note, author, created_at) VALUES(?,?,?,?,?,?)",
+                (rid, tenant_id, asset_id, note, author, now),
+            )
+        return {"record_id": rid, "tenant_id": tenant_id, "asset_id": asset_id, "note": note, "author": author, "created_at": now}
+
+    def list_maintenance_records(self, tenant_id: str, asset_id: str, *, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM maintenance_records WHERE tenant_id=? AND asset_id=? ORDER BY created_at DESC LIMIT ?",
+                (tenant_id, asset_id, limit),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_incident_report(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str,
+        diagnostic_id: str | None,
+        alert_id: str | None,
+        severity: str,
+        advisory: dict[str, Any],
+        record_digest: str,
+    ) -> dict[str, Any]:
+        iid = f"inc_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO incident_reports(incident_id, tenant_id, asset_id, diagnostic_id, alert_id, severity, state, advisory_json, approved_by, record_digest, created_at) VALUES(?,?,?,?,?,?,'OPEN',?,NULL,?,?)",
+                (iid, tenant_id, asset_id, diagnostic_id, alert_id, severity, json.dumps(advisory, sort_keys=True), record_digest, now),
+            )
+        return {
+            "incident_id": iid,
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "diagnostic_id": diagnostic_id,
+            "alert_id": alert_id,
+            "severity": severity,
+            "state": "OPEN",
+            "advisory": advisory,
+            "approved_by": None,
+            "record_digest": record_digest,
+            "created_at": now,
+        }
+
+    def list_incidents(self, tenant_id: str, *, asset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        with self._lock:
+            if asset_id:
+                rows = self.conn.execute(
+                    "SELECT * FROM incident_reports WHERE tenant_id=? AND asset_id=? ORDER BY created_at DESC LIMIT ?",
+                    (tenant_id, asset_id, limit),
+                ).fetchall()
+            else:
+                rows = self.conn.execute(
+                    "SELECT * FROM incident_reports WHERE tenant_id=? ORDER BY created_at DESC LIMIT ?",
+                    (tenant_id, limit),
+                ).fetchall()
+        return [
+            {
+                "incident_id": str(r["incident_id"]),
+                "tenant_id": str(r["tenant_id"]),
+                "asset_id": str(r["asset_id"]),
+                "diagnostic_id": r["diagnostic_id"],
+                "alert_id": r["alert_id"],
+                "severity": str(r["severity"]),
+                "state": str(r["state"]),
+                "advisory": json.loads(r["advisory_json"]),
+                "approved_by": r["approved_by"],
+                "record_digest": str(r["record_digest"]),
+                "created_at": float(r["created_at"]),
+            }
+            for r in rows
+        ]
+
+    def get_incident(self, tenant_id: str, incident_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            r = self.conn.execute(
+                "SELECT * FROM incident_reports WHERE tenant_id=? AND incident_id=?",
+                (tenant_id, incident_id),
+            ).fetchone()
+        if not r:
+            return None
+        return {
+            "incident_id": str(r["incident_id"]),
+            "tenant_id": str(r["tenant_id"]),
+            "asset_id": str(r["asset_id"]),
+            "diagnostic_id": r["diagnostic_id"],
+            "alert_id": r["alert_id"],
+            "severity": str(r["severity"]),
+            "state": str(r["state"]),
+            "advisory": json.loads(r["advisory_json"]),
+            "approved_by": r["approved_by"],
+            "record_digest": str(r["record_digest"]),
+            "created_at": float(r["created_at"]),
+        }
+
+    def approve_incident(self, tenant_id: str, incident_id: str, approver: str) -> dict[str, Any] | None:
+        with self._lock:
+            cur = self.conn.execute(
+                "UPDATE incident_reports SET state='REVIEWED', approved_by=? WHERE tenant_id=? AND incident_id=?",
+                (approver, tenant_id, incident_id),
+            )
+            if cur.rowcount == 0:
+                return None
+        return self.get_incident(tenant_id, incident_id)

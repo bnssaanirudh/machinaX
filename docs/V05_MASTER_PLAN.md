@@ -1,0 +1,21 @@
+# MachinaSense-X v0.5 Master Plan (Phase XVIII: `C171–C180` + Part A Repairs)
+
+**Starting Local HEAD:** `12e11f9` (`feat/machinasense-x-v1`) · **Remote `origin/main`:** `c0e7f46` (`public-main`, sanitized)  
+**Predecessor Baseline:** `156 DONE / 13 PARTIAL / 1 BLOCKED` (`C01–C170`)
+
+## Part A — Mandatory Release Qualification Repairs
+- **A01 — Cross-platform model bundle integrity:** `.gitattributes` (`artifacts/registry/** -text`) preserves historical `cnn1d_uci447@1.1.0` digest `7b318a7c0adb...` byte-for-byte across Windows/Linux/Docker; add `write_bundle_json_lf()` canonical serializer for future bundles + cross-platform EOL test.
+- **A02 — Remote CI & PostgreSQL qualification:** Verify live `c0e7f46` conclusions for `MachinaSense-X CI` (`51311864619`) and `Live Service Integration CI` (`51311864620`, covering PG `001`–`004`, diagnostics digest round-trip, alert audit, feedback, revocation, governance, outbox retries/DLQ, `pg_dump`/`pg_restore`, 5-service Compose restart). Audit `pillow 13.0.0` `CVE-2026-137940` transparently.
+- **A03 — Independent integration audit:** Reconcile `TASK_REGISTER`, `G16`/`G17`, `README.md` with exact six-tier qualification taxonomy (implemented / locally tested / remotely verified / physically validated / partially implemented / externally blocked).
+
+## Part B — Phase XVIII Tickets (`C171–C180`, Gate `G18`)
+- **C171 (P0):** Reliability-aware diagnostic policy uniting sensor quality, calibrated confidence, predictive entropy, and train-reference covariate drift (`NORMAL`/`WATCH`/`DEGRADED`/`UNKNOWN`) with empirical comparison vs confidence-only.
+- **C172 (P0):** Validated champion–challenger model routing (`always-classical LR`, `always-neural CNN1D`, `quality-aware routing`, `quality-aware routing + abstention`) trained/selected on train+cal only and evaluated on frozen held-out UCI 447 cycles with corruption sweep; genuine distinct-model shadow comparison vs self-parity check.
+- **C173 (P0):** Scientific correction of prospective early warning: timestamp 2-consecutive-cycle warning at **second cycle** (`i+1`, when confirmation actually occurs!), disjoint calibration engines for Platt/temperature hazard calibration, separate early FA / valid / missed / late counts, engine- vs cycle-level FA, lead-time distributions, recomputed NASA C-MAPSS `FD001–FD004`, and PHM2012/IMS warning-definition audit.
+- **C174 (P0):** Causal telemetry window assembly enforcing hydraulic 60-second contract (`[window_start_s, window_end_s]`), native-rate alignment, watermarks, bounded out-of-order, missing-interval masks, duplicate rejection, idempotent `window_id` deduplication, concurrent per-window lock, crash-recovery staging, and refusal to label arbitrary-duration buffers as completed hydraulic cycles.
+- **C175 (P1):** Backend-connected industrial digital twin (`digital_twins` + `maintenance_records` persisted in SQLite/PG `005_v05_platform.sql`), fed by real diagnostic records, preserving measured/recorded/synthetic/simulated origin, multi-asset tenant isolation, and replacing frontend `twinRisk` calculations.
+- **C176 (P1):** Interactive SVG hydraulic asset topology explorer (pump, valve, cooler, accumulator + sensors, health, uncertainty, freshness, missingness; click component to inspect real records & sensor evidence). No unnecessary 3D bloat.
+- **C177 (P1):** Counterfactual operating scenario laboratory (load, ambient temp, dropout, noise/bias, network interruption, condition shift) running isolated backend simulations side-by-side against baseline — never overwriting measured state.
+- **C178 (P1):** Deterministic evidence-grounded maintenance advisory engine synthesizing diagnostic evidence, reliability policy, attribution, quality, alerts, and prognostics into structured recommendations with limitations & human-review gate.
+- **C179 (P1):** Integrated incident timeline & maintenance workflow connecting Telemetry → Diagnostic → Reliability Policy → Alert → Review → Advisory → Human-Approved CMMS Export (`actuation_enabled=false`, `auto_work_order_created=false`), JSON & readable report export, RBAC & tenant isolation.
+- **C180 (P0):** Gate `G18` 15-step golden-path end-to-end qualification + simulation-isolation negative tests + live Playwright E2E + Windows/Linux demo scripts + updated placement docs.

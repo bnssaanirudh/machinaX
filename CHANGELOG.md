@@ -1,5 +1,12 @@
 # Changelog — MachinaSense-X
 
+## 0.5.0-rc1 (2026-12-23) — Double-Green Remote CI (`c0e7f46`) & Phase XVIII (`C171–C180`, `G18`)
+
+- **Part A Remote CI & Bundle Integrity (`A01–A03`):** Added `.gitattributes` (`artifacts/registry/** -text`) preserving legacy digest `7b318a7c0adb...` across OSes + `write_canonical_json_lf()` for future bundles; fixed post-seal `record_digest` mutation (`pipeline.py` → `DiagnosticService`), widened PG `acquisition_type` to `VARCHAR(64)`, and guarded demo governance seeding on restart. Verified **double-green remote CI** on `c0e7f46`: [`51311864619`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864619) (`14/14`) & [`51311864620`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864620) (`9/9`).
+- **Adaptive Reliability & Routing (`C171`–`C172`):** Integrated `ReliabilityAwarePolicy` (`NORMAL`/`WATCH`/`DEGRADED`/`UNKNOWN`) into primary pipeline (`gaussian_noise_080`: `100%` flagged vs `5%` conf-only). Validated champion–challenger routing with matched `<=240 pt` decimation (`clean LR=0.8399 / 0.004 ms` vs `drop_70pct CNN1D=0.3119 / 1.000 LR error`), distinct vs self-parity shadow labels.
+- **Early Warning v2 & 60s Windowing (`C173`–`C174`):** Timestamped 2-consecutive-cycle alerts at `confirm_idx = i + 1` with disjoint `cal_engines` Platt calibration (`FD001` `eng_fa 0.15 → 0.00`, `cyc_fa=0.0`, `20/20` valid, `brier=0.02626`). Enforced 60s hydraulic cycle contract, watermarks, per-asset locks, and `window_id` deduplication.
+- **Twin, SVG Topology, Counterfactual Lab, Advisory & Incidents (`C175`–`C180`):** Added `005_v05_platform.sql`, `src/machinasense/advisory/engine.py`, `TopologyTwinView.tsx`, `IncidentsView.tsx`, one-command `demo_start.{ps1,sh}`, **`19/19` live Playwright E2E** (9 screenshots), `G18.{json,md}`, and updated `180`-ticket register (**`166 DONE / 13 PARTIAL / 1 BLOCKED`**).
+
 ## 0.4.0-rc1 (2026-12-22) — Prompt 01B Hardening & Phase XVII Advanced Reliability Lab (`C151–C170`)
 
 - **Verified Clean-Clone Bundle Distribution (`Prompt 01B`):** Tracked active `CC BY 4.0` checkpoint `artifacts/registry/bundles/cnn1d_uci447__1.1.0/best.pt` (`556,043 B`, SHA-256 `2f0d2a19...`) via narrow `.gitignore` exception, copied into `Dockerfile`, verified by `scripts/verify_registry_bundle.py` and clean-clone tamper test.

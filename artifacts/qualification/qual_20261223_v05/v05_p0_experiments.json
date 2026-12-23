@@ -1,0 +1,498 @@
+{
+  "phase": "XVIII_v05_p0_c171_c173",
+  "uci_447_reliability_and_routing": {
+    "n_test_subset": 80,
+    "split_hash": "f87d7eb206559cfb91fdd52b76b403240a024ab8df69b7cfd419be3f3558efdb",
+    "c171_policy_comparison": {
+      "clean": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 0.3375,
+        "drift_aware_abstention_rate": 0.3375,
+        "drift_aware_watch_rate": 0.5375,
+        "drift_ood_triggered_rate": 0.0
+      },
+      "drop_35pct": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 0.425,
+        "drift_aware_abstention_rate": 0.425,
+        "drift_aware_watch_rate": 0.55,
+        "drift_ood_triggered_rate": 0.0
+      },
+      "drop_70pct": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 1.0,
+        "drift_aware_abstention_rate": 1.0,
+        "drift_aware_watch_rate": 0.0,
+        "drift_ood_triggered_rate": 0.0
+      },
+      "gaussian_noise_080": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 0.05,
+        "drift_aware_abstention_rate": 0.2125,
+        "drift_aware_watch_rate": 0.7875,
+        "drift_ood_triggered_rate": 0.175
+      },
+      "bias_drift_060": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 0.2,
+        "drift_aware_abstention_rate": 0.2125,
+        "drift_aware_watch_rate": 0.7875,
+        "drift_ood_triggered_rate": 0.0125
+      },
+      "all_missing": {
+        "n_samples": 80,
+        "conf_only_abstention_rate": 1.0,
+        "drift_aware_abstention_rate": 1.0,
+        "drift_aware_watch_rate": 0.0,
+        "drift_ood_triggered_rate": 0.0
+      }
+    },
+    "c172_routing_comparison": {
+      "clean": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.8399,
+          "mean_macro_f1_accepted": 0.8399,
+          "accepted_exact_error_risk": 0.325,
+          "mean_ece_accepted": 0.0469,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.6919,
+          "mean_macro_f1_accepted": 0.6919,
+          "accepted_exact_error_risk": 0.5625,
+          "mean_ece_accepted": 0.1164,
+          "mean_est_latency_ms": 13.511
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.8399,
+          "mean_macro_f1_accepted": 0.8399,
+          "accepted_exact_error_risk": 0.325,
+          "mean_ece_accepted": 0.0469,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.575,
+          "abstention_rate": 0.425,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.8399,
+          "mean_macro_f1_accepted": 0.6643,
+          "accepted_exact_error_risk": 0.2826,
+          "mean_ece_accepted": 0.0559,
+          "mean_est_latency_ms": 0.004
+        }
+      ],
+      "drop_35pct": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.2098,
+          "mean_macro_f1_accepted": 0.2098,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.7133,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.4938,
+          "mean_macro_f1_accepted": 0.4938,
+          "accepted_exact_error_risk": 0.8,
+          "mean_ece_accepted": 0.2458,
+          "mean_est_latency_ms": 9.179
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.4938,
+          "mean_macro_f1_accepted": 0.4938,
+          "accepted_exact_error_risk": 0.8,
+          "mean_ece_accepted": 0.2458,
+          "mean_est_latency_ms": 9.179
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.5375,
+          "abstention_rate": 0.4625,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.4938,
+          "mean_macro_f1_accepted": 0.4295,
+          "accepted_exact_error_risk": 0.6977,
+          "mean_ece_accepted": 0.2844,
+          "mean_est_latency_ms": 9.179
+        }
+      ],
+      "drop_70pct": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.1624,
+          "mean_macro_f1_accepted": 0.1624,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.7521,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.3119,
+          "mean_macro_f1_accepted": 0.3119,
+          "accepted_exact_error_risk": 0.9375,
+          "mean_ece_accepted": 0.3359,
+          "mean_est_latency_ms": 5.124
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.3119,
+          "mean_macro_f1_accepted": 0.3119,
+          "accepted_exact_error_risk": 0.9375,
+          "mean_ece_accepted": 0.3359,
+          "mean_est_latency_ms": 5.124
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.0,
+          "abstention_rate": 1.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.3119,
+          "mean_macro_f1_accepted": 0.0,
+          "accepted_exact_error_risk": 0.0,
+          "mean_ece_accepted": null,
+          "mean_est_latency_ms": 5.124
+        }
+      ],
+      "gaussian_noise_080": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.0809,
+          "mean_macro_f1_accepted": 0.0809,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.8313,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.2448,
+          "mean_macro_f1_accepted": 0.2448,
+          "accepted_exact_error_risk": 0.9875,
+          "mean_ece_accepted": 0.4628,
+          "mean_est_latency_ms": 18.814
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.0809,
+          "mean_macro_f1_accepted": 0.0809,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.8313,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.925,
+          "abstention_rate": 0.075,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.0809,
+          "mean_macro_f1_accepted": 0.0849,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.8209,
+          "mean_est_latency_ms": 0.004
+        }
+      ],
+      "bias_drift_060": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.2635,
+          "mean_macro_f1_accepted": 0.2635,
+          "accepted_exact_error_risk": 0.8,
+          "mean_ece_accepted": 0.4051,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.4628,
+          "mean_macro_f1_accepted": 0.4628,
+          "accepted_exact_error_risk": 0.825,
+          "mean_ece_accepted": 0.2171,
+          "mean_est_latency_ms": 20.56
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.2635,
+          "mean_macro_f1_accepted": 0.2635,
+          "accepted_exact_error_risk": 0.8,
+          "mean_ece_accepted": 0.4051,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.7375,
+          "abstention_rate": 0.2625,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.2635,
+          "mean_macro_f1_accepted": 0.2844,
+          "accepted_exact_error_risk": 0.7966,
+          "mean_ece_accepted": 0.351,
+          "mean_est_latency_ms": 0.004
+        }
+      ],
+      "all_missing": [
+        {
+          "strategy": "always_classical_lr",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 0.0,
+          "mean_macro_f1_all": 0.0988,
+          "mean_macro_f1_accepted": 0.0988,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.7969,
+          "mean_est_latency_ms": 0.004
+        },
+        {
+          "strategy": "always_neural_cnn1d",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.1225,
+          "mean_macro_f1_accepted": 0.1225,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.3895,
+          "mean_est_latency_ms": 2.837
+        },
+        {
+          "strategy": "quality_aware_routing",
+          "n_samples": 80,
+          "coverage": 1.0,
+          "abstention_rate": 0.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.1225,
+          "mean_macro_f1_accepted": 0.1225,
+          "accepted_exact_error_risk": 1.0,
+          "mean_ece_accepted": 0.3895,
+          "mean_est_latency_ms": 2.837
+        },
+        {
+          "strategy": "quality_aware_with_abstention",
+          "n_samples": 80,
+          "coverage": 0.0,
+          "abstention_rate": 1.0,
+          "routed_neural_fraction": 1.0,
+          "mean_macro_f1_all": 0.1225,
+          "mean_macro_f1_accepted": 0.0,
+          "accepted_exact_error_risk": 0.0,
+          "mean_ece_accepted": null,
+          "mean_est_latency_ms": 2.837
+        }
+      ]
+    },
+    "c172_distinct_shadow_comparison": {
+      "n_compared": 80,
+      "comparison_kind": "champion_challenger",
+      "is_self_comparison": false,
+      "primary_model_id": "cnn1d_uci447@1.1.0",
+      "challenger_model_id": "logreg_uci447_train_only",
+      "primary_model_hash": "2f0d2a19fd8baaac",
+      "challenger_model_hash": "classical_lr_v05",
+      "component_label_agreement": 0.51875,
+      "abstention_agreement": 0.575,
+      "max_abs_prob_delta": 0.999997,
+      "primary_latency_p50_ms": 13.511,
+      "challenger_latency_p50_ms": 0.004,
+      "primary_only_advisory_mutated": false,
+      "status": "DISTINCT_MODELS_COMPARED"
+    },
+    "c172_self_parity_check": {
+      "n_compared": 5,
+      "comparison_kind": "determinism_parity_check_only",
+      "is_self_comparison": true,
+      "primary_model_id": "cnn1d_uci447@1.1.0",
+      "challenger_model_id": "cnn1d_uci447@1.1.0",
+      "primary_model_hash": "2f0d2a19fd8baaac",
+      "challenger_model_hash": "2f0d2a19fd8baaac",
+      "component_label_agreement": 1.0,
+      "abstention_agreement": 1.0,
+      "max_abs_prob_delta": 0.0,
+      "primary_latency_p50_ms": 13.759,
+      "challenger_latency_p50_ms": 13.759,
+      "primary_only_advisory_mutated": false,
+      "status": "PARITY_OK"
+    }
+  },
+  "cmapss_c173_v2_early_warning": {
+    "FD001": {
+      "warning_horizon_cycles": 30,
+      "threshold": 0.5,
+      "confirmation_rule": "2_consecutive_cycles_timestamped_at_2nd_cycle",
+      "hazard_calibrated_on_disjoint_engines": true,
+      "n_test_engines": 20,
+      "valid_detections": 20,
+      "late_detections": 0,
+      "missed_detections": 0,
+      "detection_rate": 1.0,
+      "lead_time_median_cycles": 25.0,
+      "lead_time_p25_cycles": 23.0,
+      "lead_time_p75_cycles": 29.25,
+      "lead_time_min_cycles": 18.0,
+      "lead_time_max_cycles": 51.0,
+      "false_alert_engines": 0,
+      "false_alert_engine_rate": 0.0,
+      "early_false_alert_cycles": 0,
+      "false_alert_rate_per_healthy_cycle": 0.0,
+      "early_cycles_total": 2884,
+      "mean_hazard_brier": 0.02626,
+      "note": "Evaluated strictly on longitudinal run-to-failure trajectories with 2nd-cycle confirmation timestamping (NOT hydraulic cycle-end diagnosis).",
+      "n_train_engines": 60,
+      "n_cal_engines": 20
+    },
+    "FD002": {
+      "warning_horizon_cycles": 30,
+      "threshold": 0.5,
+      "confirmation_rule": "2_consecutive_cycles_timestamped_at_2nd_cycle",
+      "hazard_calibrated_on_disjoint_engines": true,
+      "n_test_engines": 52,
+      "valid_detections": 52,
+      "late_detections": 0,
+      "missed_detections": 0,
+      "detection_rate": 1.0,
+      "lead_time_median_cycles": 25.0,
+      "lead_time_p25_cycles": 19.75,
+      "lead_time_p75_cycles": 30.75,
+      "lead_time_min_cycles": 14.0,
+      "lead_time_max_cycles": 57.0,
+      "false_alert_engines": 2,
+      "false_alert_engine_rate": 0.0385,
+      "early_false_alert_cycles": 3,
+      "false_alert_rate_per_healthy_cycle": 0.0004,
+      "early_cycles_total": 7286,
+      "mean_hazard_brier": 0.03728,
+      "note": "Evaluated strictly on longitudinal run-to-failure trajectories with 2nd-cycle confirmation timestamping (NOT hydraulic cycle-end diagnosis).",
+      "n_train_engines": 156,
+      "n_cal_engines": 52
+    },
+    "FD003": {
+      "warning_horizon_cycles": 30,
+      "threshold": 0.5,
+      "confirmation_rule": "2_consecutive_cycles_timestamped_at_2nd_cycle",
+      "hazard_calibrated_on_disjoint_engines": true,
+      "n_test_engines": 20,
+      "valid_detections": 20,
+      "late_detections": 0,
+      "missed_detections": 0,
+      "detection_rate": 1.0,
+      "lead_time_median_cycles": 30.5,
+      "lead_time_p25_cycles": 21.0,
+      "lead_time_p75_cycles": 39.5,
+      "lead_time_min_cycles": 17.0,
+      "lead_time_max_cycles": 56.0,
+      "false_alert_engines": 1,
+      "false_alert_engine_rate": 0.05,
+      "early_false_alert_cycles": 1,
+      "false_alert_rate_per_healthy_cycle": 0.0003,
+      "early_cycles_total": 3658,
+      "mean_hazard_brier": 0.02834,
+      "note": "Evaluated strictly on longitudinal run-to-failure trajectories with 2nd-cycle confirmation timestamping (NOT hydraulic cycle-end diagnosis).",
+      "n_train_engines": 60,
+      "n_cal_engines": 20
+    },
+    "FD004": {
+      "warning_horizon_cycles": 30,
+      "threshold": 0.5,
+      "confirmation_rule": "2_consecutive_cycles_timestamped_at_2nd_cycle",
+      "hazard_calibrated_on_disjoint_engines": true,
+      "n_test_engines": 51,
+      "valid_detections": 51,
+      "late_detections": 0,
+      "missed_detections": 0,
+      "detection_rate": 1.0,
+      "lead_time_median_cycles": 27.0,
+      "lead_time_p25_cycles": 20.5,
+      "lead_time_p75_cycles": 34.5,
+      "lead_time_min_cycles": 9.0,
+      "lead_time_max_cycles": 60.0,
+      "false_alert_engines": 4,
+      "false_alert_engine_rate": 0.0784,
+      "early_false_alert_cycles": 17,
+      "false_alert_rate_per_healthy_cycle": 0.0019,
+      "early_cycles_total": 8898,
+      "mean_hazard_brier": 0.03768,
+      "note": "Evaluated strictly on longitudinal run-to-failure trajectories with 2nd-cycle confirmation timestamping (NOT hydraulic cycle-end diagnosis).",
+      "n_train_engines": 149,
+      "n_cal_engines": 49
+    }
+  },
+  "phm2012_ims_protocol_audit": {
+    "phm2012_full": {
+      "confirmation_rule": "Snapshot-level hazard over causal rolling vibration RMS/energy; early alerts reported per early snapshot (26/26 FA from Bearing2_3, Bearing1_6 missed).",
+      "pooled_with_cmapss": false
+    },
+    "nasa_ims": {
+      "confirmation_rule": "Leave-one-run-out p99.5 RMS threshold crossing (4/4 failures detected, 1,114/1,114 FA in Set 1 due to tight threshold 1.0309x; secondary 1.5x -> 0.0 FA).",
+      "pooled_with_cmapss": false
+    }
+  },
+  "note": "Datasets are NEVER pooled. All synthetic corruptions are labeled artificially perturbed."
+}

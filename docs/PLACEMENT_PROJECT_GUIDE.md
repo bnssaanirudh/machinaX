@@ -20,3 +20,7 @@ MachinaSense-X is an **uncertainty-aware, strictly read-only industrial fault-di
 - **Official NASA IMS (`9,464` snapshots, 3 runs):** `4/4` detected (`194.25 hr` lead, primary `p99.5` `FA=0.1477` from Set 1 `1.0309×`; secondary `1.5×` → `4/4`, `0.0` FA).
 - **Official NASA C-MAPSS (`13/13` SHA-256, `simulated_trajectory`):** Post-`C156` early warning `100%` detect, median lead `34–45` cycles, `FA=0.0028–0.0118`/healthy cycle.
 - **Reliability & Security:** `900.4s` (15-min, `67,346` ev) + `180s` `Z13` fault-injected (`16,867` sent, `0` dropped, steady `p99=8.43 ms`, hash chain OK); `0` med/high Bandit; `160`-ticket register (`146 DONE / 13 PARTIAL / 1 BLOCKED`).
+
+## v0.5 Phase XVIII Update (`C171–C180`, Double-Green Remote CI `c0e7f46`)
+- **Remote CI Verified:** Standard CI [`51311864619`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864619) (`14/14` PASS) and Live Services CI [`51311864620`](https://github.com/bnssaanirudh/machinaX/actions/runs/51311864620) (`9/9` PASS, incl. real `timescale/timescaledb:2.17.2-pg16` migrations `001`–`004`, `OutboxEventWorker` `FOR UPDATE SKIP LOCKED`, `pg_dump`/`pg_restore`, Mosquitto `2.0.20`, and 5-service prod Compose restart persistence).
+- **One-Command Demo:** `.\scripts\demo_start.ps1` (Windows) / `./scripts/demo_start.sh` (Linux) — 11 interactive views, `19/19` live headless Chromium Playwright E2E checks passing.

@@ -17,3 +17,15 @@
 
 6. **Q: How does your system guarantee tenant isolation and idempotency?**  
    **A:** JWT carries `tenant_id` and `role`; server handlers enforce `_assert_tenant()` (returning `403`/`404` on cross-tenant access), SQL primary keys/FKs include `tenant_id`, and `(tenant_id, asset_id, sensor_id, sequence)` deduplicates retries atomically alongside `outbox_events`.
+
+## v0.5 Real-Bug Debugging Interview Questions
+1. **Q:** *Why did your SHA-256 model bundle pass locally on Windows but fail on GitHub Actions Ubuntu?*  
+   **A:** Git stored `i/lf` blobs for JSON files whose historical hashes were computed on Windows `CRLF` bytes (`8b852e06...` vs `7cd662c0...`). Fixed via `.gitattributes` (`-text`) preserving legacy digest `7b318a7c0adb...` byte-for-byte, plus `write_canonical_json_lf()` for future bundles.
+2. **Q:** *What hidden bug did your `PredictionRecord.model_validate` assertion in live PostgreSQL CI catch?*  
+   **A:** `pipeline.py` appended `quality["per_channel"]` *after* `DiagnosticService.diagnose()` sealed `record_digest`. Moving `per_channel` before `.sealed()` made persisted SQLite/PostgreSQL records cryptographically verifiable.
+3. **Q:** *What caused your container restart crash after persisting `ModelGovernanceWorkflow`?*  
+   **A:** Reloading `cnn1d_uci447@1.1.0` with `state=ACTIVE` caused `create_platform_app(seed_demo_tenant=True)` to call `mark_validated(...)` unconditionally (`ValueError`). Fixed with an existence check + `test_c161_seeded_demo_restart_is_idempotent`.
+4. **Q:** *Why did confidence-only abstention fail under high Gaussian noise?*  
+   **A:** OOD inputs kept `valid_frac=1.0` while pushing `cnn1d` logits toward overconfidence (`5%` abstention on `gaussian_noise_080` in `C171`). Adding train-reference covariate drift monitoring (`ReliabilityAwarePolicy`) flagged `100%` as `WATCH` or `UNKNOWN` (`17.5%` OOD abstention, `78.75%` `WATCH`).
+5. **Q:** *How did you eliminate 1-cycle lookahead in early-warning evaluation?*  
+   **A:** A 2-consecutive-cycle warning triggered on `(i, i+1)` is only known at `i+1`. Timestamping at `confirm_idx = i+1` plus Platt calibration on disjoint `cal_engines` cut C-MAPSS `FD001` engine false alerts `0.15 → 0.00` (`cyc_fa=0.0`, `20/20` valid detections, `brier=0.02626`).

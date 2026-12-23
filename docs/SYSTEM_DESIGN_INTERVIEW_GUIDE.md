@@ -15,3 +15,7 @@
 - **Current bottleneck:** Single-process FastAPI + in-memory JWT revocation / `ModelGovernanceWorkflow` / `IndustrialGateway` ring buffers.
 - **10× assets:** Externalize JWT revocation & gateway queues to Redis Streams/NATS; persist governance table in PostgreSQL; run dedicated inference workers (ONNX Runtime CPU/GPU) draining `outbox_events`.
 - **100× assets:** Partition TimescaleDB hypertables by `(time, tenant_id)`, add read replicas for dashboard queries, enforce `ReadOnly` API vs ingest worker separation, add PgBouncer connection pooling, and deploy Kubernetes HPA (`2..6+` replicas) with Prometheus/OpenTelemetry SLO alerts.
+
+## v0.5 System Design Additions (`C171–C180`)
+- **Causal Window Assembly (`C174`):** Per-`(tenant, asset)` `threading.Lock` prevents concurrent double-inference; bounded `O(C*W)` channel buffers; watermarks (`max_t - allowed_lateness_s`); explicit 60-second hydraulic cycle duration contract; deterministic `win_<sha256[:16]>` idempotency; snapshot-before-clear persistence safety.
+- **Persistent State Across Restarts (`C161`/`C175`/`C179`):** Migrations `001`–`005` persist telemetry, diagnostics (sealed *before* storage — caught real post-seal mutation bug!), alert audit logs, revoked JWT `jti`s, governance approvals (idempotent demo seeding across restarts!), digital twins, maintenance notes, and incident reports.

@@ -75,7 +75,7 @@ def test_prod_compose_k8s_and_dockerfile_wire_v2_platform() -> None:
 def test_register_four_scopes_and_no_stale_docker_desktop_blockers() -> None:
     reg = json.loads(Path("docs/task_register.json").read_text(encoding="utf-8"))
     tasks = reg["tasks"]
-    assert len(tasks) in (150, 160, 170)
+    assert len(tasks) in (150, 160, 170, 180)
     c60 = [t for t in tasks if int(t["id"][1:]) <= 60]
     c100 = [t for t in tasks if int(t["id"][1:]) <= 100]
     c_ext = [t for t in tasks if 100 < int(t["id"][1:]) <= 150]

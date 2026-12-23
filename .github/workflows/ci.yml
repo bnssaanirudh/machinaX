@@ -30,7 +30,7 @@ jobs:
       - name: Type check (mypy)
         run: .venv/bin/python -m mypy src/machinasense
 
-      - name: Validate 170-ticket register
+      - name: Validate 180-ticket register
         run: .venv/bin/python scripts/register_tool.py validate
 
       - name: Verify active release model bundle (clean-clone SHA-256)
