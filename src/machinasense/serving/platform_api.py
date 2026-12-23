@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -23,6 +24,14 @@ from machinasense.digital_twin.fleet_simulator import (
 )
 from machinasense.governance.lifecycle import ModelGovernanceWorkflow
 from machinasense.integrations.cmms import build_cmms_advisory_export
+from machinasense.reliability import (
+    FAULT_MODES,
+    FaultInjectionSpec,
+    FaultMode,
+    compare_shadow_predictions,
+    compute_channel_drift,
+    run_reliability_lab_sweep,
+)
 from machinasense.schemas_v2 import TelemetryEnvelopeV2
 from machinasense.serving.auth import ROLE_RANK, AuthClaims, JWTAuthService, verify_password
 from machinasense.serving.diagnostic_service import (
@@ -40,6 +49,16 @@ from machinasense.storage.repository import PlatformRepository
 REQ_COUNTER = Counter("machinasense_v2_requests_total", "Total v2 API requests", ["endpoint", "status"])
 REQ_LATENCY = Histogram("machinasense_v2_request_latency_seconds", "v2 API request latency", ["endpoint"])
 ALERT_COUNTER = Counter("machinasense_v2_alerts_created_total", "Advisory alerts created", ["severity"])
+_REPLAY_SEQ_LOCK = threading.Lock()
+_REPLAY_SEQ_CURSOR = int(time.time() * 1000) * 100
+
+
+def _next_replay_seq_block(count: int) -> int:
+    global _REPLAY_SEQ_CURSOR
+    with _REPLAY_SEQ_LOCK:
+        start = _REPLAY_SEQ_CURSOR
+        _REPLAY_SEQ_CURSOR += max(1, count)
+        return start
 
 
 class LoginRequest(BaseModel):
@@ -153,6 +172,41 @@ class ReplayRecordedRequest(BaseModel):
     cycle_index: int | None = Field(default=0, ge=0, le=500)
     corrupt_mode: Literal["all_missing", "drop_6ch", "flatline"] | None = None
     persist_telemetry: bool = True
+
+
+class OperatorFeedbackRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    verdict: Literal["CONFIRMED", "FALSE_POSITIVE", "INCONCLUSIVE", "SENSOR_FAULT"]
+    note: str = Field(default="", max_length=512)
+
+
+class ReliabilitySweepModeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: FaultMode
+    severity: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class ReliabilityExperimentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    asset_id: str | None = Field(default=None, max_length=128)
+    n_cycles: int = Field(default=8, ge=1, le=40)
+    seed: int = Field(default=42, ge=0, le=1_000_000)
+    modes: list[ReliabilitySweepModeInput] = Field(
+        default_factory=lambda: [
+            ReliabilitySweepModeInput(mode="clean", severity=0.0),
+            ReliabilitySweepModeInput(mode="gaussian_noise", severity=0.5),
+            ReliabilitySweepModeInput(mode="drop_channels", severity=0.35),
+            ReliabilitySweepModeInput(mode="bias_drift", severity=0.6),
+            ReliabilitySweepModeInput(mode="stuck_flatline", severity=0.5),
+            ReliabilitySweepModeInput(mode="all_missing", severity=1.0),
+        ]
+    )
+
+
+class ShadowCompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    n_cycles: int = Field(default=5, ge=1, le=20)
+    shadow_model_id: str | None = None
 
 
 def _read_json_if_exists(path: Path) -> Any:
@@ -449,13 +503,14 @@ def build_platform_router(
         n_persisted = 0
         if req.persist_telemetry:
             # Persist 60s window for primary UI channels so Sensor Explorer displays real recorded data
-            seq_base = int(time.time() * 1000) % 1_000_000_000
+            seq_base = _next_replay_seq_block(30)
             for ch in ("PS1", "TS1", "VS1", "FS1", "EPS1", "CE"):
                 vals = bundle["channels"][ch]
                 step = max(1, len(vals) // 30)
                 sampled = vals[::step][:30]
                 for i, v in enumerate(sampled):
                     flags = ("MISSING",) if v is None else (("CORRUPTED_FLATLINE",) if req.corrupt_mode == "flatline" else ())
+                    dev_t = round(base_t + i * 2.0, 3)
                     env = TelemetryEnvelopeV2(
                         tenant_id=claims.tenant_id,
                         asset_id=asset_id,
@@ -463,8 +518,8 @@ def build_platform_router(
                         source_protocol="replay",
                         acquisition_type="synthetic_fixture" if bundle["synthetic_or_demo"] else "real_lab_rig",
                         sequence=seq_base + i,
-                        device_time_s=round(base_t + i * 2.0, 3),
-                        ingest_time_s=round(time.time(), 3),
+                        device_time_s=dev_t,
+                        ingest_time_s=round(max(dev_t, time.time()), 3),
                         unit=HYDRAULIC_CHANNELS[ch].unit,
                         value=v,
                         quality_flags=flags,
@@ -564,6 +619,136 @@ def build_platform_router(
         _require(authorization, "viewer")
         return {"models": governance.list_records()}
 
+    # --- Phase XVII (C164, C165, C166, C167): Advanced Reliability Lab ---
+
+    @router.post("/diagnostics/{diagnostic_id}/feedback")
+    def submit_diagnostic_feedback(
+        diagnostic_id: str,
+        req: OperatorFeedbackRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        diag = repo.get_diagnostic(claims.tenant_id, diagnostic_id)
+        if diag is None:
+            raise HTTPException(status_code=404, detail="Diagnostic record not found in tenant scope")
+        return repo.save_operator_feedback(
+            tenant_id=claims.tenant_id,
+            diagnostic_id=diagnostic_id,
+            actor_id=claims.user_id,
+            actor_role=claims.role,
+            verdict=req.verdict,
+            note=req.note,
+        )
+
+    @router.get("/diagnostics/{diagnostic_id}/feedback")
+    def list_diagnostic_feedback(diagnostic_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        diag = repo.get_diagnostic(claims.tenant_id, diagnostic_id)
+        if diag is None:
+            raise HTTPException(status_code=404, detail="Diagnostic record not found in tenant scope")
+        return {"diagnostic_id": diagnostic_id, "feedback": repo.list_operator_feedback(claims.tenant_id, diagnostic_id)}
+
+    @router.get("/reliability/modes")
+    def reliability_modes(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        _require(authorization, "viewer")
+        return {"modes": list(FAULT_MODES), "advisory_only": True, "actuation_enabled": False}
+
+    @router.get("/reliability/drift/{asset_id}")
+    def reliability_drift(
+        asset_id: str,
+        limit: int = Query(default=240, ge=10, le=1000),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        if repo.get_asset(claims.tenant_id, asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        try:
+            st = diag_svc.select_model()
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        pts = repo.query_telemetry(claims.tenant_id, asset_id, limit=limit)
+        report = compute_channel_drift(pts, st.scaler)
+        return {"tenant_id": claims.tenant_id, "asset_id": asset_id, "model_id": st.model_id, **report}
+
+    @router.post("/reliability/experiments")
+    def run_reliability_experiment(
+        req: ReliabilityExperimentRequest,
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        if req.asset_id and repo.get_asset(claims.tenant_id, req.asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        cycles = [load_recorded_hydraulic_cycle(cycle_index=i) for i in range(req.n_cycles)]
+        specs = [FaultInjectionSpec(mode=m.mode, severity=m.severity, seed=req.seed) for m in req.modes]
+        try:
+            summary = run_reliability_lab_sweep(
+                diag_svc=diag_svc,
+                cycles=cycles,
+                modes=specs,
+                tenant_id=claims.tenant_id,
+                asset_id=req.asset_id,
+            )
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        mode_tag = ",".join(m.mode for m in req.modes)[:60]
+        return repo.save_reliability_experiment(
+            tenant_id=claims.tenant_id,
+            asset_id=req.asset_id,
+            actor_id=claims.user_id,
+            fault_mode=mode_tag,
+            seed=req.seed,
+            n_samples=req.n_cycles,
+            summary=summary,
+            record_digest=str(summary["record_digest"]),
+        )
+
+    @router.get("/reliability/experiments")
+    def list_reliability_experiments(
+        limit: int = Query(default=20, ge=1, le=100),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        return {"tenant_id": claims.tenant_id, "experiments": repo.list_reliability_experiments(claims.tenant_id, limit=limit)}
+
+    @router.get("/reliability/experiments/{run_id}")
+    def get_reliability_experiment(run_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "viewer")
+        exp = repo.get_reliability_experiment(claims.tenant_id, run_id)
+        if exp is None:
+            raise HTTPException(status_code=404, detail="Reliability experiment not found in tenant scope")
+        return exp
+
+    @router.post("/reliability/shadow-compare")
+    def shadow_compare(req: ShadowCompareRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        try:
+            primary_st = diag_svc.select_model()
+            shadow_id = req.shadow_model_id or primary_st.model_id
+            diag_svc.select_model(shadow_id)
+        except ModelUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except UnknownModelError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        prim_recs: list[dict[str, Any]] = []
+        shad_recs: list[dict[str, Any]] = []
+        for i in range(req.n_cycles):
+            cyc = load_recorded_hydraulic_cycle(cycle_index=i)
+            pr, _ = diag_svc.diagnose(
+                sample_id=f"shadow_p_{i}", work_unit_id="shadow_lab", dataset_id=cyc["dataset_id"],
+                group_id="shadow_lab", observed_until=float(i + 1) * 60.0, channels=cyc["channels"],
+                masks=cyc["masks"], model_id=primary_st.model_id, tenant_id=claims.tenant_id,
+                auth_mode="shadow_compare",
+            )
+            sr, _ = diag_svc.diagnose(
+                sample_id=f"shadow_s_{i}", work_unit_id="shadow_lab", dataset_id=cyc["dataset_id"],
+                group_id="shadow_lab", observed_until=float(i + 1) * 60.0, channels=cyc["channels"],
+                masks=cyc["masks"], model_id=shadow_id, tenant_id=claims.tenant_id,
+                auth_mode="shadow_compare",
+            )
+            prim_recs.append(pr.model_dump(mode="json"))
+            shad_recs.append(sr.model_dump(mode="json"))
+        return compare_shadow_predictions(prim_recs, shad_recs)
+
     @router.post("/governance/models/transition")
     def gov_transition(req: GovernancePromoteRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "reliability_engineer")
@@ -630,8 +815,12 @@ def create_platform_app(
         repo.apply_migrations()
     diag_svc = DiagnosticService.from_default_registry(allow_unverified_empty=True)
     pipe = TelemetryInferencePipeline(diagnostic_service=diag_svc, repo=repo)
-    auth = JWTAuthService(secret_key=jwt_secret, oidc_issuer_url=os.environ.get("MACHINASENSE_OIDC_ISSUER"))
-    gov = ModelGovernanceWorkflow()
+    auth = JWTAuthService(
+        secret_key=jwt_secret,
+        oidc_issuer_url=os.environ.get("MACHINASENSE_OIDC_ISSUER"),
+        revocation_store=repo,
+    )
+    gov = ModelGovernanceWorkflow(store=repo)
     twins: dict[tuple[str, str], DigitalTwinAsset] = {}
 
     do_seed = (not is_prod) if seed_demo_tenant is None else seed_demo_tenant

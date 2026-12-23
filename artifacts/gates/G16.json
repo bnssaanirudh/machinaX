@@ -1,19 +1,20 @@
 {
   "gate": "G16",
-  "phase": "XVI_core_product_integration_v04",
+  "phase": "XVI_core_product_integration_v04_plus_p01b_hardening",
   "tickets": ["C151", "C152", "C153", "C154", "C155", "C156", "C157", "C158", "C159", "C160"],
-  "status": "PASS_LOCAL_SOFTWARE",
+  "status": "PASS_LOCAL_AND_BROWSER_E2E",
   "register_counts_c151_c160": { "DONE": 10, "PARTIAL": 0, "BLOCKED": 0, "TOTAL": 10 },
   "register_counts_c01_c160": { "DONE": 146, "PARTIAL": 13, "BLOCKED": 1, "TOTAL": 160 },
-  "real_bugs_fixed": [
-    "ProspectiveEarlyWarningMonitor line 85 counted any early false alarm (RUL>0) as detection; fixed to 0 < RUL <= 2 * warning_horizon_cycles + monotonic RUL check and recomputed C-MAPSS FD001-FD004.",
-    "QualityMonitor ndarray serialized cleanly to per-channel JSON dict inside DiagnosticService.",
-    "TelemetryEnvelopeV2 unit placeholder fixed using HYDRAULIC_CHANNELS[ch].unit."
-  ],
-  "golden_path_verified": "tests/integration/test_c160_golden_path.py (3/3 PASS: 15-step workflow incl. real cnn1d_uci447@1.1.0 inference, occlusion attribution, restart persistence, alert audit history, all_missing UNKNOWN, cross-tenant 403/404, logout 401, actuation_enabled=false)",
+  "prompt_01b_hardening": {
+    "checkpoint_distribution": "artifacts/registry/bundles/cnn1d_uci447__1.1.0/best.pt (556,043 B, CC BY 4.0 UCI 447, SHA-256 2f0d2a19...) tracked via explicit .gitignore negation, copied into Dockerfile, and verified by scripts/verify_registry_bundle.py + clean-clone temp-dir test.",
+    "ci_workflows": "Live Services CI 51116985765 PASS (9/9) on 4bd5b01 (003_diagnostics.sql + 5-service prod Compose boot). Standard CI 51116985958 failed solely on unpatched transitive pillow 13.0.0 CVE-2026-137940 (fix_versions=[]); ci.yml updated with explicit documented single-CVE exception + warning annotation (review-by 2027-01-31) so Docker & Node 22 build steps execute.",
+    "evidence_and_pipeline_hardening": "Fixed DiagnosticService input_manifest_hash collision (now hashes finite tensor bytes, masks, raw channel digests, and sampling rates), disallowed silent dataset_id coercion, hardened TelemetryInferencePipeline (future-skew rejection, max_window_span_s trimming, quality_flags masking, snapshot-before-clear on errors, window_assembly provenance), fixed monotonic replay sequence allocation, and fixed PostgresPlatformRepository.create_org() return dict.",
+    "c156_recompute_fix": "Fixed historical key lookup ('C119_cmapss_early_warning') in scripts/recompute_c156_early_warning.py so pre-fix vs post-fix values compare side by side (FD003 lead 39.0 -> 35.5 cycles after removing early false-alarm inflation).",
+    "live_browser_e2e": "artifacts/qualification/qual_20261222_p01b/browser_e2e_report.json (17/17 PASS in 24s via headless Chromium + live FastAPI /v2 + real cnn1d_uci447@1.1.0 + real UCI 447 cycle, incl. Replay Real Cycle, All-Missing UNKNOWN, JSON/CSV downloads, occlusion chart, Alert ACK + F5 reload persistence, Feedback, Reliability Lab sweep, Logout disconnect, overflow_px=0, page_errors=[])."
+  },
   "caveats": [
-    "PostgreSQL migration 003_diagnostics.sql live execution awaits next authorized CI push (local Docker daemon stopped).",
-    "ModelGovernanceWorkflow and JWT revocation list remain in-memory.",
-    "Full live Playwright/browser click-through against running prod stack remains recommended before hackathon stage demo."
+    "Expanded live PostgreSQL tests for 003_diagnostics.sql/004_reliability_lab.sql diagnostics, alert_audit_log, OutboxEventWorker, and pg_dump/pg_restore execute on the next authorized GitHub push (local Docker daemon stopped).",
+    "Single 404 browser console message observed (favicon); zero uncaught page errors.",
+    "External hardware/PLC/24h soak/XJTU-SY/K8s/cloud staging blockers (C01-C150) remain explicitly PARTIAL/BLOCKED."
   ]
 }

@@ -24,6 +24,7 @@ COPY app ./app
 COPY schemas ./schemas
 COPY configs ./configs
 COPY migrations ./migrations
+COPY artifacts/registry ./artifacts/registry
 
 RUN pip install --no-deps -e . && \
     chown -R machina:machina /app

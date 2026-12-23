@@ -22,7 +22,7 @@ HIST_PHASE12 = Path("artifacts/runs/phase12_research/phase12_summary.json")
 def main() -> int:
     data_root = Path("data/raw/nasa_cmapss/extracted")
     hist = json.loads(HIST_PHASE12.read_text(encoding="utf-8")) if HIST_PHASE12.is_file() else {}
-    hist_ew = hist.get("c119_early_warning", {})
+    hist_ew = hist.get("C119_cmapss_early_warning", {})
 
     results: dict[str, Any] = {}
     for subset in ("FD001", "FD002", "FD003", "FD004"):

@@ -144,6 +144,8 @@ GATES = [
     ("G13", "C121–C130", "React 18/TS/Vite fleet dashboard (8 views) verified in headless Chrome E2E"),
     ("G14", "C131–C140", "PostgreSQL/TimescaleDB migrations, outbox DLQ, multi-tenant JWT/RBAC, Prometheus, Bandit & SBOM"),
     ("G15", "C141–C150", "ONNX Runtime, offline edge agent, digital twin, simulator, CMMS, governance & final audit"),
+    ("G16", "C151–C160", "Unified v1/v2 inference, telemetry pipeline, live React console, C156 EW fix & 15-step golden path"),
+    ("G17", "C161–C170", "Advanced Reliability Lab: persistent revocation/governance, fault-injection lab, drift, shadow parity, feedback & UI"),
 ]
 
 
@@ -219,8 +221,8 @@ def render_markdown(data: dict[str, Any]) -> str:
 def validate_register(data: dict[str, Any]) -> None:
     tasks = data.get("tasks", [])
     ids = [t["id"] for t in tasks]
-    if len(ids) not in (100, 150, 160):
-        raise ValueError(f"Expected 100, 150, or 160 tickets, got {len(ids)}")
+    if len(ids) not in (100, 150, 160, 170):
+        raise ValueError(f"Expected 100, 150, 160, or 170 tickets, got {len(ids)}")
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate ticket IDs")
     id_set = set(ids)

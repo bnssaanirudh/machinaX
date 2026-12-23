@@ -56,14 +56,17 @@ class PostgresPlatformRepository:
         conn.commit()
         return applied
 
-    def create_org(self, tenant_id: str, name: str) -> None:
+    def create_org(self, tenant_id: str, name: str) -> dict[str, Any]:
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO organizations(tenant_id, name, active) VALUES (%s, %s, TRUE) ON CONFLICT (tenant_id) DO NOTHING",
                 (tenant_id, name),
             )
+            cur.execute("SELECT tenant_id, name, active FROM organizations WHERE tenant_id = %s", (tenant_id,))
+            row = cur.fetchone()
         conn.commit()
+        return {"tenant_id": str(row[0]), "name": str(row[1]), "active": bool(row[2])} if row else {"tenant_id": tenant_id, "name": name, "active": True}
 
     def list_assets(self, tenant_id: str) -> list[dict[str, Any]]:
         conn = self._get_conn()
@@ -514,4 +517,190 @@ class PostgresPlatformRepository:
         if self._conn is not None:
             self._conn.close()
             self._conn = None
+
+    # --- Phase XVII (C161, C166, C167): Persistent JWT revocation, governance, feedback & lab runs ---
+
+    def revoke_jti(self, jti: str, expires_at_s: float) -> None:
+        import time as _time
+
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO revoked_tokens(jti, expires_at_s) VALUES (%s, %s) ON CONFLICT (jti) DO UPDATE SET expires_at_s = EXCLUDED.expires_at_s",
+                (jti, float(expires_at_s)),
+            )
+            cur.execute("DELETE FROM revoked_tokens WHERE expires_at_s < %s", (_time.time() - 60.0,))
+        conn.commit()
+
+    def is_jti_revoked(self, jti: str) -> bool:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM revoked_tokens WHERE jti = %s", (jti,))
+            return cur.fetchone() is not None
+
+    def upsert_governance_model(
+        self,
+        *,
+        model_id: str,
+        split_hash: str,
+        state: str,
+        metrics: dict[str, Any],
+        approvals: list[dict[str, Any]],
+        notes: str = "",
+    ) -> None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO governance_models(model_id, split_hash, state, metrics_json, approvals_json, notes, updated_at)
+                   VALUES (%s, %s, %s, %s::jsonb, %s::jsonb, %s, NOW())
+                   ON CONFLICT (model_id) DO UPDATE SET
+                     split_hash = EXCLUDED.split_hash, state = EXCLUDED.state,
+                     metrics_json = EXCLUDED.metrics_json, approvals_json = EXCLUDED.approvals_json,
+                     notes = EXCLUDED.notes, updated_at = NOW()""",
+                (model_id, split_hash, state, json.dumps(metrics, sort_keys=True), json.dumps(approvals, sort_keys=True), notes),
+            )
+        conn.commit()
+
+    def list_governance_models(self) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT model_id, split_hash, state, metrics_json, approvals_json, notes, EXTRACT(EPOCH FROM updated_at) FROM governance_models ORDER BY model_id"
+            )
+            rows = cur.fetchall()
+        return [
+            {
+                "model_id": str(r[0]),
+                "dataset_version_hash": str(r[1]),
+                "state": str(r[2]),
+                "metrics_summary": r[3] if isinstance(r[3], dict) else json.loads(r[3]),
+                "approvals": r[4] if isinstance(r[4], list) else json.loads(r[4]),
+                "notes": str(r[5]),
+                "updated_at": float(r[6]),
+            }
+            for r in rows
+        ]
+
+    def save_operator_feedback(
+        self,
+        *,
+        tenant_id: str,
+        diagnostic_id: str,
+        actor_id: str,
+        actor_role: str,
+        verdict: str,
+        note: str = "",
+    ) -> dict[str, Any]:
+        import uuid
+
+        fid = f"fb_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO operator_feedback(feedback_id, tenant_id, diagnostic_id, actor_id, actor_role, verdict, note) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                (fid, tenant_id, diagnostic_id, actor_id, actor_role, verdict, note),
+            )
+        conn.commit()
+        return {
+            "feedback_id": fid,
+            "tenant_id": tenant_id,
+            "diagnostic_id": diagnostic_id,
+            "actor_id": actor_id,
+            "actor_role": actor_role,
+            "verdict": verdict,
+            "note": note,
+            "mutates_frozen_evidence": False,
+            "triggers_auto_retrain": False,
+        }
+
+    def list_operator_feedback(self, tenant_id: str, diagnostic_id: str) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT feedback_id, tenant_id, diagnostic_id, actor_id, actor_role, verdict, note, EXTRACT(EPOCH FROM created_at) AS created_at FROM operator_feedback WHERE tenant_id = %s AND diagnostic_id = %s ORDER BY created_at DESC",
+                (tenant_id, diagnostic_id),
+            )
+            cols = [d[0] for d in (cur.description or ())]
+            return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
+
+    def save_reliability_experiment(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str | None,
+        actor_id: str,
+        fault_mode: str,
+        seed: int,
+        n_samples: int,
+        summary: dict[str, Any],
+        record_digest: str,
+    ) -> dict[str, Any]:
+        import uuid
+
+        rid = f"rel_{uuid.uuid4().hex[:12]}"
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO reliability_experiments(run_id, tenant_id, asset_id, actor_id, fault_mode, seed, n_samples, summary_json, record_digest) VALUES (%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s)",
+                (rid, tenant_id, asset_id, actor_id, fault_mode, int(seed), int(n_samples), json.dumps(summary, sort_keys=True), record_digest),
+            )
+        conn.commit()
+        return {
+            "run_id": rid,
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "actor_id": actor_id,
+            "fault_mode": fault_mode,
+            "seed": int(seed),
+            "n_samples": int(n_samples),
+            "record_digest": record_digest,
+            "summary": summary,
+        }
+
+    def list_reliability_experiments(self, tenant_id: str, *, limit: int = 30) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT run_id, tenant_id, asset_id, actor_id, fault_mode, seed, n_samples, summary_json, record_digest, EXTRACT(EPOCH FROM created_at) FROM reliability_experiments WHERE tenant_id = %s ORDER BY created_at DESC LIMIT %s",
+                (tenant_id, limit),
+            )
+            rows = cur.fetchall()
+        return [
+            {
+                "run_id": str(r[0]),
+                "tenant_id": str(r[1]),
+                "asset_id": r[2],
+                "actor_id": str(r[3]),
+                "fault_mode": str(r[4]),
+                "seed": int(r[5]),
+                "n_samples": int(r[6]),
+                "summary": r[7] if isinstance(r[7], dict) else json.loads(r[7]),
+                "record_digest": str(r[8]),
+                "created_at": float(r[9]),
+            }
+            for r in rows
+        ]
+
+    def get_reliability_experiment(self, tenant_id: str, run_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT run_id, tenant_id, asset_id, actor_id, fault_mode, seed, n_samples, summary_json, record_digest, EXTRACT(EPOCH FROM created_at) FROM reliability_experiments WHERE tenant_id = %s AND run_id = %s",
+                (tenant_id, run_id),
+            )
+            r = cur.fetchone()
+        if not r:
+            return None
+        return {
+            "run_id": str(r[0]),
+            "tenant_id": str(r[1]),
+            "asset_id": r[2],
+            "actor_id": str(r[3]),
+            "fault_mode": str(r[4]),
+            "seed": int(r[5]),
+            "n_samples": int(r[6]),
+            "summary": r[7] if isinstance(r[7], dict) else json.loads(r[7]),
+            "record_digest": str(r[8]),
+            "created_at": float(r[9]),
+        }
 

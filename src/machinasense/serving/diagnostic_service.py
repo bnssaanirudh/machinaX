@@ -20,13 +20,17 @@ import torch
 
 from machinasense.calibration.selective import SelectivePolicy
 from machinasense.calibration.temperature import TemperatureCalibrator, softmax_np
-from machinasense.data.hydraulic_spec import HYDRAULIC_CHANNEL_ORDER, HYDRAULIC_CLASS_MAP
+from machinasense.data.hydraulic_spec import (
+    HYDRAULIC_CHANNEL_ORDER,
+    HYDRAULIC_CHANNELS,
+    HYDRAULIC_CLASS_MAP,
+)
 from machinasense.features.preprocess import ChannelScaler
 from machinasense.features.quality import ChannelQualityBounds, QualityMonitor
-from machinasense.hashing import sha256_canonical, sha256_file
+from machinasense.hashing import sha256_bytes, sha256_canonical, sha256_file
 from machinasense.models.cnn1d import CompactCNN1D
 from machinasense.models.tensor_adapter import antialias_resample_1d
-from machinasense.schemas import PredictionRecord
+from machinasense.schemas import KNOWN_DATASET_IDS, PredictionRecord
 from machinasense.storage.model_registry import CorruptBundleError, LocalModelRegistry
 
 logger = logging.getLogger("machinasense.diagnostic_service")
@@ -160,6 +164,65 @@ def load_fallback_checkpoint_state() -> LoadedModelState | None:
             supported_asset_types=("hydraulic_test_rig",),
         )
     return None
+
+
+def verify_prediction_record_integrity(record_dict: dict[str, Any]) -> tuple[bool, str]:
+    """Validate PredictionRecord schema and cryptographic record_digest against tampering."""
+    if not record_dict.get("record_digest"):
+        return False, "Missing record_digest"
+    try:
+        PredictionRecord.model_validate(record_dict)
+    except Exception as exc:
+        return False, f"Integrity check failed: {exc}"
+    return True, "ok"
+
+
+def _compute_input_manifest_hash(
+    *,
+    sample_id: str,
+    dataset_id: str,
+    observed_until: float,
+    tenant_id: str | None,
+    asset_id: str | None,
+    channels: dict[str, list[float | None]],
+    masks: dict[str, list[bool]] | None,
+    x_t: torch.Tensor,
+    m_t: torch.Tensor,
+) -> str:
+    """Content-sensitive SHA-256 over raw channel values/masks, rates, and model-input tensors.
+
+    Prevents hash collisions between distinct waveforms of equal length and valid_fraction.
+    """
+    raw_channel_digests: dict[str, str] = {}
+    for ch in HYDRAULIC_CHANNEL_ORDER:
+        vals = channels.get(ch, [])
+        req_mask = masks.get(ch) if masks else None
+        norm_vals: list[float | None] = []
+        norm_mask: list[bool] = []
+        for idx, v in enumerate(vals):
+            finite = v is not None and math.isfinite(float(v))
+            explicit_ok = bool(req_mask[idx]) if req_mask is not None else True
+            is_valid = finite and explicit_ok
+            norm_vals.append(round(float(v), 6) if (is_valid and v is not None) else None)
+            norm_mask.append(is_valid)
+        raw_channel_digests[ch] = sha256_canonical({"v": norm_vals, "m": norm_mask})
+
+    x_bytes = np.ascontiguousarray(x_t.detach().cpu().numpy(), dtype="<f4").tobytes()
+    m_bytes = np.packbits(np.ascontiguousarray(m_t.detach().cpu().numpy(), dtype=np.uint8)).tobytes()
+    return sha256_canonical(
+        {
+            "sample_id": sample_id,
+            "dataset_id": dataset_id,
+            "observed_until": round(float(observed_until), 6),
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "sampling_rates_hz": {ch: float(HYDRAULIC_CHANNELS[ch].sampling_rate_hz) for ch in HYDRAULIC_CHANNEL_ORDER},
+            "channel_lengths": {ch: len(channels.get(ch, [])) for ch in HYDRAULIC_CHANNEL_ORDER},
+            "raw_channel_sha256": raw_channel_digests,
+            "resampled_tensor_sha256": sha256_bytes(x_bytes),
+            "resampled_mask_sha256": sha256_bytes(m_bytes),
+        }
+    )
 
 
 class DiagnosticService:
@@ -298,7 +361,10 @@ class DiagnosticService:
         asset_id: str | None = None,
         acquisition_type_override: str | None = None,
         compute_attribution: bool = False,
+        window_metadata: dict[str, Any] | None = None,
     ) -> tuple[PredictionRecord, dict[str, Any]]:
+        if dataset_id not in KNOWN_DATASET_IDS:
+            raise DiagnosticInputError(f"Unsupported dataset_id '{dataset_id}'; refusing provenance coercion.")
         st = self.select_model(model_id)
         t0 = time.perf_counter()
         x_t, m_t, q_summary = self._prepare_tensors(st, channels, masks)
@@ -328,16 +394,16 @@ class DiagnosticService:
         if compute_attribution:
             attr_payload = self._occlusion_from_tensors(st, x_t, m_t, comp_probs)
 
-        input_digest = sha256_canonical(
-            {
-                "sample_id": sample_id,
-                "dataset_id": dataset_id,
-                "observed_until": observed_until,
-                "tenant_id": tenant_id,
-                "asset_id": asset_id,
-                "channel_counts": {k: len(v) for k, v in channels.items()},
-                "valid_frac": round(float(q_summary["mean_valid_fraction"]), 6),
-            }
+        input_digest = _compute_input_manifest_hash(
+            sample_id=sample_id,
+            dataset_id=dataset_id,
+            observed_until=observed_until,
+            tenant_id=tenant_id,
+            asset_id=asset_id,
+            channels=channels,
+            masks=masks,
+            x_t=x_t,
+            m_t=m_t,
         )
         lat_ms = (time.perf_counter() - t0) * 1000.0
         acq_type = acquisition_type_override or st.acquisition_type
@@ -347,11 +413,20 @@ class DiagnosticService:
         if asset_id is not None:
             prov["asset_id"] = asset_id
 
-        ds_norm = dataset_id if dataset_id in {"uci_hydraulic_447", "fixture_hydraulic"} else "uci_hydraulic_447"
+        evidence_dict: dict[str, Any] = {
+            "advisory_only": True,
+            "not_early_warning": True,
+            "synthetic_or_demo": synthetic_or_demo,
+            "raw_max_conf": {c: float(np.max(raw_probs_np[c][0])) for c in HYDRAULIC_CLASS_MAP},
+            "occlusion_computed": compute_attribution,
+        }
+        if window_metadata is not None:
+            evidence_dict["window_assembly"] = window_metadata
+
         rec = PredictionRecord(
             sample_id=sample_id,
             work_unit_id=work_unit_id,
-            dataset_id=ds_norm,
+            dataset_id=dataset_id,
             group_id=group_id,
             observed_until=observed_until,
             model_id=st.model_id,
@@ -373,13 +448,7 @@ class DiagnosticService:
             },
             abstain=abstain,
             reason_codes=reasons,
-            evidence={
-                "advisory_only": True,
-                "not_early_warning": True,
-                "synthetic_or_demo": synthetic_or_demo,
-                "raw_max_conf": {c: float(np.max(raw_probs_np[c][0])) for c in HYDRAULIC_CLASS_MAP},
-                "occlusion_computed": compute_attribution,
-            },
+            evidence=evidence_dict,
             latency_ms=lat_ms,
             provenance=prov,
         ).sealed()

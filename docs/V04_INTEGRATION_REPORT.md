@@ -1,7 +1,8 @@
 # MachinaSense-X v0.4 Integration Report (Phase XVI, `C151–C160`)
 
-**Local Branch:** `feat/machinasense-x-v1` (base `718c774`) · **Register Totals (`C01–C160`):** **`146 DONE / 13 PARTIAL / 1 BLOCKED` (`10/10` Phase XVI `DONE`)**  
-**Historical Baseline (`C01–C150`):** Preserved intact (`136 DONE / 13 PARTIAL / 1 BLOCKED`).
+**Local Branch:** `feat/machinasense-x-v1` · **Register Totals (`C01–C170`):** **`156 DONE / 13 PARTIAL / 1 BLOCKED` (`C151–C160`: `10/10 DONE`, `C161–C170`: `10/10 DONE`)**  
+**Historical Baseline (`C01–C150`):** Preserved intact (`136 DONE / 13 PARTIAL / 1 BLOCKED`).  
+**Prompt 01B Hardening & Phase XVII:** Verified `cnn1d_uci447@1.1.0/best.pt` clean-clone distribution + Dockerfile bundling, content-sensitive `input_manifest_hash`, causal `TelemetryInferencePipeline` hardening, `C156` pre/post comparison fix (`FD003` lead `39.0 → 35.5`), **`17/17` live headless Chromium Playwright E2E** (`qual_20261222_p01b/browser_e2e_report.json`), persistent JWT revocation & governance (`004_reliability_lab.sql`), and Reliability Lab (`qual_20261222_p17/reliability_lab_report.json`). See [RELIABILITY_LAB_GUIDE.md](RELIABILITY_LAB_GUIDE.md) and [G17.md](../artifacts/gates/G17.md).
 
 ## 1. Real Bugs Caught & Fixed During Phase XVI
 1. **`ProspectiveEarlyWarningMonitor` logic defect (`src/machinasense/prognostics/early_warning.py:85`, `C156`):**

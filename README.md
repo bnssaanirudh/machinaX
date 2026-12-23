@@ -1,14 +1,14 @@
-# MachinaSense-X (`v0.3.0-rc1`)
+# MachinaSense-X (`v0.4.0-rc1`)
 
-Reproducible, production-oriented, uncertainty-aware industrial condition monitoring, multi-asset fleet intelligence, read-only industrial connectivity, and longitudinal prognostics platform.
+Reproducible, production-oriented, uncertainty-aware industrial condition monitoring, multi-asset fleet intelligence, read-only industrial connectivity, longitudinal prognostics, and **Reliability Lab** platform.
 
 > **Safety, Advisory & Qualification Notice**
 >
-> - **Cycle-end diagnosis is NOT early warning.** Hydraulic predictions reflect completed 60-second cycles. Genuine prospective early warning (`ProspectiveEarlyWarningMonitor`) is evaluated strictly on longitudinal failure trajectories (NASA C-MAPSS).
+> - **Cycle-end diagnosis is NOT early warning.** Hydraulic predictions reflect completed 60-second cycles. Genuine prospective early warning (`ProspectiveEarlyWarningMonitor`, post-`C156` bug fix) is evaluated strictly on longitudinal failure trajectories (NASA C-MAPSS).
 > - **Read-only & operator advisory only.** `actuation_enabled=false` across API, MQTT (`paho-mqtt`), OPC-UA (`asyncua`), DB constraints (`CHECK(read_only=1)`), and CMMS exports (`auto_work_order_created=false`).
-> - **Never pool cross-dataset metrics.** Real lab test-rig corpora (UCI Hydraulic 447, CWRU 12 kHz, sparse FEMTO-ST/PRONOSTIA), synthetic tabular (AI4I 2020), and simulated trajectories (official SHA-256 verified NASA C-MAPSS) are reported separately.
+> - **Never pool cross-dataset metrics.** Real lab test-rig corpora (UCI Hydraulic 447, CWRU 12 kHz, full IEEE PHM 2012/PRONOSTIA, all 31/31 Paderborn `CC BY 4.0`, official NASA IMS `9,464` snapshots), synthetic tabular (AI4I 2020), and simulated trajectories (official SHA-256 verified NASA C-MAPSS) are reported separately.
 > - **License & confidentiality:** Provisional private research repository (`All Rights Reserved`). Confidential IP dossiers (`docs/IP_EVIDENCE_DOSSIER*.md`) remain strictly local and are excluded from public `origin/main`.
-> - **Qualification status (`136 DONE / 13 PARTIAL / 1 BLOCKED`):** Local software, laboratory experiments (**UCI 447**, **CWRU 12 kHz**, **NASA C-MAPSS `13/13` SHA-256**, **full IEEE PHM 2012/PRONOSTIA**, **all `31/31` Paderborn `CC BY 4.0`**, **official NASA IMS `9,464` snapshots**, and separate synthetic **AI4I 2020**), headless Chrome frontend E2E, `900.406s` / `60.0s` / `15.0s` soak preflights, remote GitHub Actions standard CI ([`50803014697`](https://github.com/bnssaanirudh/machinaX/actions/runs/50803014697)), and live TimescaleDB + `pg_dump`/`pg_restore` + Mosquitto + **full 5-service prod Docker Compose boot & restart persistence** ([`50803014419`](https://github.com/bnssaanirudh/machinaX/actions/runs/50803014419)) are verified on `origin/main` (`66a3065`). Kubernetes live runtime, physical PLC/ARM64/Jetson hardware, 24-hour soak, `XJTU-SY` (interactive cloud folders), external foundation weights, live cloud staging, and industrial field validation remain explicitly `PARTIAL` / `BLOCKED`.
+> - **Qualification status (`156 DONE / 13 PARTIAL / 1 BLOCKED` across `C01–C170`):** Local software, clean-clone verified `cnn1d_uci447@1.1.0` bundle, `17/17` live headless Chromium Playwright E2E (`09 Reliability Lab` included), `G16` & `G17` PASS (local & browser E2E), remote Live Services CI on `4bd5b01` ([`51116985765`](https://github.com/bnssaanirudh/machinaX/actions/runs/51116985765), 9/9 PASS), and historical soak preflights (`60s`, `900.4s`, `180s Z13`) are verified. Standard CI (`51116985958`) flagged unpatched transitive `pillow 13.0.0` `CVE-2026-137940` (`fix_versions=[]`); `ci.yml` tracks an explicit single-CVE warning exception (`review-by 2027-01-31`). Kubernetes live runtime, physical PLC/ARM64/Jetson hardware, 24-hour soak, `XJTU-SY`, live cloud staging, and industrial field validation remain explicitly `PARTIAL` / `BLOCKED`.
 
 ## Repository Layout
 

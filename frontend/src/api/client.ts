@@ -121,6 +121,73 @@ export interface ApiResult<T> {
   error: string | null;
 }
 
+export interface OperatorFeedbackItem {
+  feedback_id: string;
+  diagnostic_id: string;
+  actor_id: string;
+  actor_role: string;
+  verdict: "CONFIRMED" | "FALSE_POSITIVE" | "INCONCLUSIVE" | "SENSOR_FAULT";
+  note: string;
+  created_at: number;
+}
+
+export interface DriftChannelRow {
+  channel: string;
+  n_samples: number;
+  ref_mean: number;
+  ref_std: number;
+  obs_mean: number;
+  z_shift: number;
+  std_ratio: number;
+  out_of_3sigma_frac: number;
+  status: string;
+}
+
+export interface DriftReport {
+  status: string;
+  reference_hash: string;
+  max_abs_z_shift: number;
+  n_shifted_channels: number;
+  channels: DriftChannelRow[];
+  note: string;
+  model_id?: string;
+}
+
+export interface ReliabilityModeResult {
+  mode: string;
+  severity: number;
+  seed: number;
+  synthetic_perturbation: boolean;
+  all_unknown: boolean;
+  latency_p50_ms: number;
+  latency_p95_ms: number;
+  metrics: {
+    n_samples: number;
+    coverage: number;
+    abstention_rate: number;
+    mean_joint_confidence: number;
+    mean_valid_fraction: number;
+    aurc: number | null;
+  };
+}
+
+export interface ReliabilityExperimentEnvelope {
+  run_id: string;
+  tenant_id: string;
+  asset_id: string | null;
+  fault_mode: string;
+  seed: number;
+  n_samples: number;
+  record_digest: string;
+  summary: {
+    model_id: string;
+    n_cycles: number;
+    runtime_ms: number;
+    modes: ReliabilityModeResult[];
+  };
+  created_at: number;
+}
+
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
   try {
     const resp = await fetch(url, init);

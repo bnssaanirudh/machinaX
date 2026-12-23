@@ -1,0 +1,113 @@
+{
+  "suite": "p01b_live_browser_e2e",
+  "api_health": {
+    "status": "ok",
+    "version": "0.4.0-rc1",
+    "backend_kind": "sqlite",
+    "models_loaded": 1,
+    "advisory_only": true,
+    "actuation_enabled": false
+  },
+  "checks_passed": 17,
+  "checks_total": 17,
+  "checks": [
+    {
+      "check": "api_health_verified_model",
+      "ok": true,
+      "detail": "{'status': 'ok', 'version': '0.4.0-rc1', 'backend_kind': 'sqlite', 'models_loaded': 1, 'advisory_only': True, 'actuation_enabled': False}"
+    },
+    {
+      "check": "landing_to_console",
+      "ok": true,
+      "detail": "Navigated into console"
+    },
+    {
+      "check": "jwt_login_connected_live",
+      "ok": true,
+      "detail": "LIVE /v2 (admin) shown"
+    },
+    {
+      "check": "fleet_search_filters_rows",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "check": "replay_real_cycle_persisted",
+      "ok": true,
+      "detail": "Executed uci_hydraulic_447_c0000_1797959962 \u2192 asset=NORMAL, abstain=false, persisted=180 pts"
+    },
+    {
+      "check": "all_missing_unknown_abstention",
+      "ok": true,
+      "detail": "Executed uci_hydraulic_447_c0000_1797959963 \u2192 asset=UNKNOWN, abstain=true, persisted=180 pts, alert=alt_b44156aa2a9c"
+    },
+    {
+      "check": "sensor_export_json",
+      "ok": true,
+      "detail": "rows=40"
+    },
+    {
+      "check": "sensor_export_csv",
+      "ok": true,
+      "detail": "lines=41"
+    },
+    {
+      "check": "investigation_occlusion_and_digest",
+      "ok": true,
+      "detail": "Bar chart + sealed digest verified"
+    },
+    {
+      "check": "operator_feedback_saved",
+      "ok": true,
+      "detail": "Label-separated feedback persisted"
+    },
+    {
+      "check": "alert_ack_and_audit_trail",
+      "ok": true,
+      "detail": "ACK persisted with note"
+    },
+    {
+      "check": "reload_persistence_jwt_and_ack",
+      "ok": true,
+      "detail": "JWT and ACKNOWLEDGED alert survived reload"
+    },
+    {
+      "check": "rul_retro_gt_toggle",
+      "ok": true,
+      "detail": "Toggled Retrospective GT on real FD001 trajectory"
+    },
+    {
+      "check": "reliability_lab_sweep_and_shadow",
+      "ok": true,
+      "detail": "6-mode sweep + shadow parity verified"
+    },
+    {
+      "check": "sign_out_revokes_and_disconnects",
+      "ok": true,
+      "detail": "Returned to OFFLINE_EXAMPLE / disconnected"
+    },
+    {
+      "check": "no_desktop_horizontal_overflow",
+      "ok": true,
+      "detail": "overflow_px=0"
+    },
+    {
+      "check": "zero_uncaught_page_errors",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "p01b_01_fleet_live.png",
+    "p01b_02_asset_replay.png",
+    "p01b_03_sensor_explorer.png",
+    "p01b_04_investigation.png",
+    "p01b_05_alerts_ack.png",
+    "p01b_06_rul_trajectory.png",
+    "p01b_07_reliability_lab.png"
+  ],
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "page_errors": []
+}

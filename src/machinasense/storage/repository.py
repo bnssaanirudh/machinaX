@@ -46,6 +46,13 @@ class PlatformRepository:
             "CREATE INDEX IF NOT EXISTS idx_diag_lookup ON diagnostics(tenant_id, asset_id, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS outbox_events (event_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, event_type TEXT NOT NULL, payload_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING', attempts INTEGER NOT NULL DEFAULT 0, next_retry_at REAL NOT NULL, last_error TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)",
             "CREATE TABLE IF NOT EXISTS maintenance_records (record_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, note TEXT NOT NULL, author TEXT NOT NULL, created_at REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS revoked_tokens (jti TEXT PRIMARY KEY, expires_at_s REAL NOT NULL, revoked_at REAL NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_revoked_exp ON revoked_tokens(expires_at_s)",
+            "CREATE TABLE IF NOT EXISTS governance_models (model_id TEXT PRIMARY KEY, split_hash TEXT NOT NULL, state TEXT NOT NULL, metrics_json TEXT NOT NULL, approvals_json TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS operator_feedback (feedback_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, diagnostic_id TEXT NOT NULL, actor_id TEXT NOT NULL, actor_role TEXT NOT NULL, verdict TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, FOREIGN KEY(diagnostic_id) REFERENCES diagnostics(diagnostic_id))",
+            "CREATE INDEX IF NOT EXISTS idx_fb_diag ON operator_feedback(tenant_id, diagnostic_id, created_at DESC)",
+            "CREATE TABLE IF NOT EXISTS reliability_experiments (run_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT, actor_id TEXT NOT NULL, fault_mode TEXT NOT NULL, seed INTEGER NOT NULL, n_samples INTEGER NOT NULL, summary_json TEXT NOT NULL, record_digest TEXT NOT NULL, created_at REAL NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_rel_exp ON reliability_experiments(tenant_id, created_at DESC)",
         ]
         with self._lock:
             self.conn.execute("BEGIN IMMEDIATE")
@@ -426,3 +433,171 @@ class PlatformRepository:
         with self._lock:
             self.conn.backup(dst)
         dst.close()
+
+    # --- Phase XVII (C161, C166, C167): Persistent JWT revocation, governance, feedback & lab runs ---
+
+    def revoke_jti(self, jti: str, expires_at_s: float) -> None:
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO revoked_tokens(jti, expires_at_s, revoked_at) VALUES(?,?,?)",
+                (jti, float(expires_at_s), now),
+            )
+            self.conn.execute("DELETE FROM revoked_tokens WHERE expires_at_s < ?", (now - 60.0,))
+
+    def is_jti_revoked(self, jti: str) -> bool:
+        with self._lock:
+            row = self.conn.execute("SELECT 1 FROM revoked_tokens WHERE jti=?", (jti,)).fetchone()
+        return row is not None
+
+    def upsert_governance_model(
+        self,
+        *,
+        model_id: str,
+        split_hash: str,
+        state: str,
+        metrics: dict[str, Any],
+        approvals: list[dict[str, Any]],
+        notes: str = "",
+    ) -> None:
+        with self._lock:
+            self.conn.execute(
+                """INSERT INTO governance_models(model_id, split_hash, state, metrics_json, approvals_json, notes, updated_at)
+                   VALUES(?,?,?,?,?,?,?)
+                   ON CONFLICT(model_id) DO UPDATE SET
+                     split_hash=excluded.split_hash, state=excluded.state,
+                     metrics_json=excluded.metrics_json, approvals_json=excluded.approvals_json,
+                     notes=excluded.notes, updated_at=excluded.updated_at""",
+                (model_id, split_hash, state, json.dumps(metrics, sort_keys=True), json.dumps(approvals, sort_keys=True), notes, time.time()),
+            )
+
+    def list_governance_models(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT model_id, split_hash, state, metrics_json, approvals_json, notes, updated_at FROM governance_models ORDER BY model_id"
+            ).fetchall()
+        return [
+            {
+                "model_id": str(r["model_id"]),
+                "dataset_version_hash": str(r["split_hash"]),
+                "state": str(r["state"]),
+                "metrics_summary": json.loads(r["metrics_json"]),
+                "approvals": json.loads(r["approvals_json"]),
+                "notes": str(r["notes"]),
+                "updated_at": float(r["updated_at"]),
+            }
+            for r in rows
+        ]
+
+    def save_operator_feedback(
+        self,
+        *,
+        tenant_id: str,
+        diagnostic_id: str,
+        actor_id: str,
+        actor_role: str,
+        verdict: str,
+        note: str = "",
+    ) -> dict[str, Any]:
+        fid = f"fb_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO operator_feedback(feedback_id, tenant_id, diagnostic_id, actor_id, actor_role, verdict, note, created_at) VALUES(?,?,?,?,?,?,?,?)",
+                (fid, tenant_id, diagnostic_id, actor_id, actor_role, verdict, note, now),
+            )
+        return {
+            "feedback_id": fid,
+            "tenant_id": tenant_id,
+            "diagnostic_id": diagnostic_id,
+            "actor_id": actor_id,
+            "actor_role": actor_role,
+            "verdict": verdict,
+            "note": note,
+            "created_at": now,
+            "mutates_frozen_evidence": False,
+            "triggers_auto_retrain": False,
+        }
+
+    def list_operator_feedback(self, tenant_id: str, diagnostic_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM operator_feedback WHERE tenant_id=? AND diagnostic_id=? ORDER BY created_at DESC",
+                (tenant_id, diagnostic_id),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_reliability_experiment(
+        self,
+        *,
+        tenant_id: str,
+        asset_id: str | None,
+        actor_id: str,
+        fault_mode: str,
+        seed: int,
+        n_samples: int,
+        summary: dict[str, Any],
+        record_digest: str,
+    ) -> dict[str, Any]:
+        rid = f"rel_{uuid.uuid4().hex[:12]}"
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO reliability_experiments(run_id, tenant_id, asset_id, actor_id, fault_mode, seed, n_samples, summary_json, record_digest, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (rid, tenant_id, asset_id, actor_id, fault_mode, int(seed), int(n_samples), json.dumps(summary, sort_keys=True), record_digest, now),
+            )
+        return {
+            "run_id": rid,
+            "tenant_id": tenant_id,
+            "asset_id": asset_id,
+            "actor_id": actor_id,
+            "fault_mode": fault_mode,
+            "seed": int(seed),
+            "n_samples": int(n_samples),
+            "record_digest": record_digest,
+            "summary": summary,
+            "created_at": now,
+        }
+
+    def list_reliability_experiments(self, tenant_id: str, *, limit: int = 30) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM reliability_experiments WHERE tenant_id=? ORDER BY created_at DESC LIMIT ?",
+                (tenant_id, limit),
+            ).fetchall()
+        return [
+            {
+                "run_id": str(r["run_id"]),
+                "tenant_id": str(r["tenant_id"]),
+                "asset_id": r["asset_id"],
+                "actor_id": str(r["actor_id"]),
+                "fault_mode": str(r["fault_mode"]),
+                "seed": int(r["seed"]),
+                "n_samples": int(r["n_samples"]),
+                "record_digest": str(r["record_digest"]),
+                "summary": json.loads(r["summary_json"]),
+                "created_at": float(r["created_at"]),
+            }
+            for r in rows
+        ]
+
+    def get_reliability_experiment(self, tenant_id: str, run_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            r = self.conn.execute(
+                "SELECT * FROM reliability_experiments WHERE tenant_id=? AND run_id=?",
+                (tenant_id, run_id),
+            ).fetchone()
+        if not r:
+            return None
+        return {
+            "run_id": str(r["run_id"]),
+            "tenant_id": str(r["tenant_id"]),
+            "asset_id": r["asset_id"],
+            "actor_id": str(r["actor_id"]),
+            "fault_mode": str(r["fault_mode"]),
+            "seed": int(r["seed"]),
+            "n_samples": int(r["n_samples"]),
+            "record_digest": str(r["record_digest"]),
+            "summary": json.loads(r["summary_json"]),
+            "created_at": float(r["created_at"]),
+        }

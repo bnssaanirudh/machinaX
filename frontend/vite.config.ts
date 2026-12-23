@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const apiTarget = process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8000';
+
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -17,10 +19,10 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/v2': 'http://127.0.0.1:8000',
-      '/v1': 'http://127.0.0.1:8000',
-      '/health': 'http://127.0.0.1:8000',
-      '/metrics': 'http://127.0.0.1:8000'
+      '/v2': apiTarget,
+      '/v1': apiTarget,
+      '/health': apiTarget,
+      '/metrics': apiTarget
     }
   }
 });

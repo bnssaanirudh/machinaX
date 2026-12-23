@@ -38,6 +38,8 @@ artifacts/models/
 *.db-shm
 *.pt
 *.pth
+# Track only the compact SHA-256-verified active release bundle (CC BY 4.0 UCI 447, ~543 KB)
+!artifacts/registry/bundles/cnn1d_uci447__1.1.0/best.pt
 *.onnx
 *.pkl
 *.joblib

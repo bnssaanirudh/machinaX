@@ -3,7 +3,7 @@
   "schema_version": "2.0.0",
   "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
   "baseline_audit_file": "docs/BASELINE_AUDIT.md",
-  "total_tickets": 150,
+  "total_tickets": 170,
   "tasks": [
     {
       "id": "C01",
@@ -3599,7 +3599,8 @@
         "v1 (/v1/diagnose, /v1/models) and v2 (/v2/diagnose, /v2/models, /v2/diagnostics) share identical DiagnosticService loading cnn1d_uci447@1.1.0"
       ],
       "evidence": [
-        "test_c160_golden_path.py::test_c151_missing_model_fails_explicitly PASS; real bundle SHA-256 verified"
+        "test_c160_golden_path.py::test_c151_missing_model_fails_explicitly PASS; real bundle SHA-256 verified",
+        "Prompt 01B: best.pt tracked via narrow .gitignore negation, copied into Dockerfile, verified by scripts/verify_registry_bundle.py & clean-clone tamper test"
       ],
       "limitations": [
         "ModelGovernanceWorkflow remains in-memory across restarts (documented in V04_KNOWN_LIMITATIONS.md)"
@@ -3626,7 +3627,8 @@
         "TelemetryInferencePipeline enforces per-(tenant,asset) causal buffering, refuses unsupported asset types & incomplete windows, persists diagnostics, updates asset status, creates advisory alerts"
       ],
       "evidence": [
-        "test_c160_golden_path.py PASS (recorded replay, unsupported turbofan 400, insufficient window INSUFFICIENT_WINDOW, all_missing UNKNOWN)"
+        "test_c160_golden_path.py PASS (recorded replay, unsupported turbofan 400, insufficient window INSUFFICIENT_WINDOW, all_missing UNKNOWN)",
+        "Prompt 01B: fixed input_manifest_hash collision (hashes tensors/masks/raw digests/rates), causal future-skew guard, max_window_span_s trim, quality_flags masking, snapshot-before-clear, monotonic replay sequence allocator (test_p01b_hardening.py 5/5 PASS)"
       ],
       "limitations": [
         "PostgreSQL 003_diagnostics.sql migration awaiting next authorized live PG CI push"
@@ -3726,7 +3728,8 @@
         "Fixed line-85 bug counting any early false alarm (RUL>0) as detection + added monotonic RUL check; recomputed FD001-FD004; exposed /v2/prognostics/trajectories"
       ],
       "evidence": [
-        "test_c160_golden_path.py::test_c156_early_warning_ignores_early_false_alarms_and_checks_monotonicity PASS; c156_early_warning_recompute.json (FD001-4 det=1.0, lead 34.0-45.0, FA 0.0028-0.0118)"
+        "test_c160_golden_path.py::test_c156_early_warning_ignores_early_false_alarms_and_checks_monotonicity PASS; c156_early_warning_recompute.json (FD001-4 det=1.0, lead 34.0-45.0, FA 0.0028-0.0118)",
+        "Prompt 01B: fixed C119_cmapss_early_warning key lookup in scripts/recompute_c156_early_warning.py (FD003 median lead 39.0 -> 35.5 post-fix)"
       ],
       "limitations": [
         "C-MAPSS remains simulated trajectory data; PHM2012 remains real lab-rig data (never pooled)"
@@ -3804,10 +3807,11 @@
         "JWT stored in sessionStorage for refresh survival, POST /v2/auth/logout revocation, expiry watcher, explicit CONNECTED_LIVE/RECORDED_REPLAY/SIMULATED_DEMO/OFFLINE_EXAMPLE modes, zero silent fallback"
       ],
       "evidence": [
-        "test_c160_golden_path.py PASS (revoked JWT returns HTTP 401); tsc/build PASS"
+        "test_c160_golden_path.py PASS (revoked JWT returns HTTP 401); tsc/build PASS",
+        "C161: JWT jti revocation list moved from in-memory set to persistent revoked_tokens table (SQLite + PostgreSQL 004_reliability_lab.sql)"
       ],
       "limitations": [
-        "In-memory JWT revocation list resets on process restart (use Redis/DB table for multi-replica prod)"
+        "OIDC JWKS external IdP verification not yet wired to a live IdP tenant"
       ],
       "commit": ""
     },
@@ -3838,10 +3842,268 @@
         "15-step golden path verified end-to-end incl. real inference, restart persistence, alert audit history, all_missing UNKNOWN, cross-tenant 403/404, logout 401, actuation_enabled=false"
       ],
       "evidence": [
-        "test_c160_golden_path.py 3/3 PASS; Ruff 0 errors; mypy 87/87 clean; frontend build PASS"
+        "test_c160_golden_path.py 3/3 PASS; Ruff 0 errors; mypy 87/87 clean; frontend build PASS",
+        "Prompt 01B: 17/17 live headless Chromium Playwright E2E checks PASS against live /v2 API & real cnn1d_uci447@1.1.0 (browser_e2e_report.json, 7 screenshots, overflow_px=0, page_errors=[])"
       ],
       "limitations": [
-        "Full browser click-through with live backend & live Postgres 003 migration CI await running stack / push authorization"
+        "Live PG execution of 003/004 diagnostics/feedback/outbox checks runs on next authorized push; single 404 favicon console message observed"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C161",
+      "title": "Persistent JWT revocation & governance registry (SQLite + PG 004)",
+      "stage": "XVII",
+      "dependencies": [
+        "C135",
+        "C147"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "migrations/postgres/004_reliability_lab.sql",
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "src/machinasense/serving/auth.py",
+        "src/machinasense/governance/lifecycle.py"
+      ],
+      "checks": [
+        "Revoked jti and model governance approvals persist across full app restart"
+      ],
+      "evidence": [
+        "test_c161_jwt_revocation_and_governance_survive_full_restart PASS"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C162",
+      "title": "Controlled fault-injection Reliability Lab engine (9 deterministic modes)",
+      "stage": "XVII",
+      "dependencies": [
+        "C151",
+        "C27"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/fault_lab.py",
+        "src/machinasense/reliability/__init__.py"
+      ],
+      "checks": [
+        "9 deterministic labeled modes tagged synthetic_perturbation=true"
+      ],
+      "evidence": [
+        "qual_20261222_p17/reliability_lab_report.json; drop_channels(0.70), clip_saturation(0.60), all_missing -> 100% UNKNOWN"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C163",
+      "title": "Selective risk-coverage, AURC & calibration stress evaluator",
+      "stage": "XVII",
+      "dependencies": [
+        "C162",
+        "C25"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/fault_lab.py"
+      ],
+      "checks": [
+        "Abstentions never counted as correct; honest OOD overconfidence recorded"
+      ],
+      "evidence": [
+        "gaussian_noise(0.80) & bias_drift(0.50) cov=0.917 (negative safety finding preserved)"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C164",
+      "title": "Train-reference covariate drift & OOD monitor wired to /v2",
+      "stage": "XVII",
+      "dependencies": [
+        "C162",
+        "C73"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/drift.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "Per-channel z-shift, spread ratio & >3sigma tail fraction vs active scaler.json"
+      ],
+      "evidence": [
+        "DRIFT clean=NORMAL max_z=1.3853 vs +4sigma shifted=SHIFT_DETECTED max_z=5.3853"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C165",
+      "title": "Shadow-mode model comparison & parity checker",
+      "stage": "XVII",
+      "dependencies": [
+        "C151",
+        "C85"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/reliability/shadow.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "Label agreement, abstention agreement, max prob delta, latency p50 without mutating primary advisory"
+      ],
+      "evidence": [
+        "SHADOW parity=PARITY_OK max_delta=0.0"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C166",
+      "title": "Operator feedback loop & label-separated review store",
+      "stage": "XVII",
+      "dependencies": [
+        "C158",
+        "C78"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "migrations/postgres/004_reliability_lab.sql",
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "RBAC + tenant-isolated feedback with mutates_frozen_evidence=false & triggers_auto_retrain=false"
+      ],
+      "evidence": [
+        "test_c166_c167_reliability_api_feedback_isolation_and_rbac PASS; browser E2E PASS"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C167",
+      "title": "Reliability Lab REST API (/v2/reliability/* & feedback endpoints)",
+      "stage": "XVII",
+      "dependencies": [
+        "C162",
+        "C164",
+        "C165",
+        "C166"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py"
+      ],
+      "checks": [
+        "Authenticated endpoints persisting signed reliability_experiments"
+      ],
+      "evidence": [
+        "test_c166_c167_reliability_api_feedback_isolation_and_rbac PASS"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C168",
+      "title": "Interactive Reliability Lab UI workspace (09 Reliability Lab + feedback)",
+      "stage": "XVII",
+      "dependencies": [
+        "C167",
+        "C153"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx",
+        "frontend/src/api/client.ts"
+      ],
+      "checks": [
+        "6-mode sweep chart, drift table, shadow parity badge, JSON export, operator feedback panel"
+      ],
+      "evidence": [
+        "tsc/vite build clean; live Playwright E2E 17/17 PASS (p01b_07_reliability_lab.png)"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C169",
+      "title": "Automated Reliability Lab chaos, restart & isolation regression tests",
+      "stage": "XVII",
+      "dependencies": [
+        "C161",
+        "C167",
+        "C168"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "tests/integration/test_c161_c170_reliability_lab.py",
+        "tests/integration/test_p01b_hardening.py"
+      ],
+      "checks": [
+        "Restart revocation, determinism, risk-coverage, drift, shadow parity, RBAC & tenant isolation"
+      ],
+      "evidence": [
+        "4/4 PASS + 5/5 P01B hardening PASS; Ruff 0 errors; mypy 92/92 clean"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C170",
+      "title": "Gate G17 Reliability Lab qualification & documentation",
+      "stage": "XVII",
+      "dependencies": [
+        "C169"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G17.json",
+        "artifacts/gates/G17.md",
+        "docs/RELIABILITY_LAB_GUIDE.md",
+        "scripts/run_c170_reliability_lab.py"
+      ],
+      "checks": [
+        "Gate G17 JSON/MD, real UCI 447 sweep artifact, honest negative findings documented"
+      ],
+      "evidence": [
+        "G17 PASS (Local & Live Browser E2E); 156/170 DONE, 13 PARTIAL, 1 BLOCKED"
+      ],
+      "limitations": [
+        "Live PG 004_reliability_lab.sql CI runs on next authorized push; injected faults are synthetic_perturbation=true"
       ],
       "commit": ""
     }

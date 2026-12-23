@@ -4,7 +4,19 @@
   "acquisition_type": "simulated_trajectory",
   "subsets": {
     "FD001": {
-      "historical_pre_fix": null,
+      "historical_pre_fix": {
+        "detection_rate": 1.0,
+        "early_cycles_total": 2884,
+        "false_alert_engine_rate": 0.15,
+        "false_alert_rate_per_healthy_cycle": 0.0035,
+        "lead_time_median_cycles": 31.0,
+        "lead_time_p25_cycles": 29.75,
+        "lead_time_p75_cycles": 41.5,
+        "n_test_engines": 20,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis).",
+        "threshold": 0.6,
+        "warning_horizon_cycles": 30
+      },
       "corrected_post_fix": {
         "warning_horizon_cycles": 30,
         "threshold": 0.6,
@@ -1323,7 +1335,19 @@
       }
     },
     "FD002": {
-      "historical_pre_fix": null,
+      "historical_pre_fix": {
+        "detection_rate": 1.0,
+        "early_cycles_total": 7286,
+        "false_alert_engine_rate": 0.1923,
+        "false_alert_rate_per_healthy_cycle": 0.0041,
+        "lead_time_median_cycles": 34.5,
+        "lead_time_p25_cycles": 30.5,
+        "lead_time_p75_cycles": 44.0,
+        "n_test_engines": 52,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis).",
+        "threshold": 0.6,
+        "warning_horizon_cycles": 30
+      },
       "corrected_post_fix": {
         "warning_horizon_cycles": 30,
         "threshold": 0.6,
@@ -1340,7 +1364,19 @@
       "sample_engine_trajectory": null
     },
     "FD003": {
-      "historical_pre_fix": null,
+      "historical_pre_fix": {
+        "detection_rate": 1.0,
+        "early_cycles_total": 3658,
+        "false_alert_engine_rate": 0.2,
+        "false_alert_rate_per_healthy_cycle": 0.0033,
+        "lead_time_median_cycles": 39.0,
+        "lead_time_p25_cycles": 29.75,
+        "lead_time_p75_cycles": 51.5,
+        "n_test_engines": 20,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis).",
+        "threshold": 0.6,
+        "warning_horizon_cycles": 30
+      },
       "corrected_post_fix": {
         "warning_horizon_cycles": 30,
         "threshold": 0.6,
@@ -1357,7 +1393,19 @@
       "sample_engine_trajectory": null
     },
     "FD004": {
-      "historical_pre_fix": null,
+      "historical_pre_fix": {
+        "detection_rate": 1.0,
+        "early_cycles_total": 8678,
+        "false_alert_engine_rate": 0.34,
+        "false_alert_rate_per_healthy_cycle": 0.0073,
+        "lead_time_median_cycles": 39.0,
+        "lead_time_p25_cycles": 33.0,
+        "lead_time_p75_cycles": 50.0,
+        "n_test_engines": 50,
+        "note": "Evaluated strictly on longitudinal run-to-failure trajectories with causal baseline window (NOT hydraulic cycle-end diagnosis).",
+        "threshold": 0.6,
+        "warning_horizon_cycles": 30
+      },
       "corrected_post_fix": {
         "warning_horizon_cycles": 30,
         "threshold": 0.6,

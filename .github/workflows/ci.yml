@@ -30,8 +30,11 @@ jobs:
       - name: Type check (mypy)
         run: .venv/bin/python -m mypy src/machinasense
 
-      - name: Validate 150-ticket register
+      - name: Validate 170-ticket register
         run: .venv/bin/python scripts/register_tool.py validate
+
+      - name: Verify active release model bundle (clean-clone SHA-256)
+        run: .venv/bin/python scripts/verify_registry_bundle.py
 
       - name: Unit & integration tests (offline fixture profile)
         run: .venv/bin/python -m pytest -m "not real_data and not network" -q
@@ -52,11 +55,15 @@ jobs:
               raise SystemExit(rc)
           "
 
-      - name: Dependency audit (local installed packages; skips editable & non-PyPI torch+cpu)
-        run: .venv/bin/python -m pip_audit --local --skip-editable
+      - name: Dependency audit (explicit documented unpatched transitive exception only)
+        run: |
+          echo "::warning title=Unpatched transitive advisory::pillow 13.0.0 CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) has fix_versions=[] on PyPI as of 2026-12-22; PIL.ImageMath is never imported in src/, app/, or scripts/. Re-review by 2027-01-31."
+          .venv/bin/python -m pip_audit --local --skip-editable --ignore-vuln CVE-2026-137940 --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
-      - name: Container image build check (non-root runtime Dockerfile)
-        run: docker build -t machina-api:ci .
+      - name: Container image build & bundled weight check (non-root runtime Dockerfile)
+        run: |
+          docker build -t machina-api:ci .
+          docker run --rm --entrypoint python machina-api:ci -c "from pathlib import Path; from machinasense.storage.model_registry import LocalModelRegistry; b = LocalModelRegistry(Path('artifacts/registry')).active_bundle(); assert b is not None; print('DOCKER_BUNDLE_OK:', b.model_id, b.model_version)"
 
       - name: Set up Node.js 22 & verify React/TS/Vite frontend build
         uses: actions/setup-node@v4

@@ -1,0 +1,25 @@
+{
+  "gate": "G17",
+  "phase": "XVII_advanced_reliability_lab_c161_c170",
+  "tickets": ["C161", "C162", "C163", "C164", "C165", "C166", "C167", "C168", "C169", "C170"],
+  "status": "PASS_LOCAL_AND_BROWSER_E2E",
+  "register_counts_c161_c170": { "DONE": 10, "PARTIAL": 0, "BLOCKED": 0, "TOTAL": 10 },
+  "register_counts_c01_c170": { "DONE": 156, "PARTIAL": 13, "BLOCKED": 1, "TOTAL": 170 },
+  "verified_artifacts": {
+    "reliability_lab_report": "artifacts/qualification/qual_20261222_p17/reliability_lab_report.json",
+    "browser_e2e_report": "artifacts/qualification/qual_20261222_p01b/browser_e2e_report.json",
+    "pg_migration": "migrations/postgres/004_reliability_lab.sql"
+  },
+  "key_scientific_findings": [
+    "Active cnn1d_uci447@1.1.0 on 24 held-out UCI 447 cycles: clean coverage=0.667 (abst=0.333, valid=1.000, p50=14.73ms).",
+    "Safety gate caught drop_channels(0.70), clip_saturation(0.60), and all_missing(1.00) with 100% UNKNOWN abstention.",
+    "Honest negative safety finding: under high gaussian_noise(0.80) and bias_drift(0.50), confidence-only coverage rose to 0.917 (abst=0.083) because OOD perturbations pushed logits toward overconfidence while valid_fraction remained 1.000.",
+    "Train-reference drift monitor (C164) cleanly closed that blind spot: clean max_z=1.3853 (NORMAL) vs +4 sigma bias shift max_z=5.3853 (SHIFT_DETECTED).",
+    "Shadow self-parity check (C165) verified PARITY_OK (max_abs_prob_delta=0.0)."
+  ],
+  "caveats": [
+    "All fault-injection rows are labeled synthetic perturbations (synthetic_perturbation=true), NOT field failures or early warnings.",
+    "External hardware/PLC/24h soak/XJTU-SY/K8s/cloud staging items (C01-C150) remain explicitly PARTIAL/BLOCKED.",
+    "Live PostgreSQL execution of 004_reliability_lab.sql runs on the next authorized GitHub push."
+  ]
+}

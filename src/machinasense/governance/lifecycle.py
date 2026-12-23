@@ -23,14 +23,38 @@ class ModelGovernanceRecord:
 class ModelGovernanceWorkflow:
     """Strict state machine prohibiting promotion without explicit human approval."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, store: Any | None = None) -> None:
         self._records: dict[str, ModelGovernanceRecord] = {}
         self._feedback: list[dict[str, Any]] = []
+        self._store = store
+        if self._store is not None and hasattr(self._store, "list_governance_models"):
+            for row in self._store.list_governance_models():
+                self._records[str(row["model_id"])] = ModelGovernanceRecord(
+                    model_id=str(row["model_id"]),
+                    dataset_version_hash=str(row["dataset_version_hash"]),
+                    metrics_summary=dict(row["metrics_summary"]),
+                    state=row["state"],
+                    approvals=list(row["approvals"]),
+                )
+
+    def _persist(self, rec: ModelGovernanceRecord, notes: str = "") -> None:
+        if self._store is not None and hasattr(self._store, "upsert_governance_model"):
+            self._store.upsert_governance_model(
+                model_id=rec.model_id,
+                split_hash=rec.dataset_version_hash,
+                state=rec.state,
+                metrics=rec.metrics_summary,
+                approvals=rec.approvals,
+                notes=notes,
+            )
 
     def register_candidate(self, model_id: str, dataset_version_hash: str, metrics_summary: dict[str, float]) -> ModelGovernanceRecord:
+        if model_id in self._records:
+            return self._records[model_id]
         rec = ModelGovernanceRecord(model_id=model_id, dataset_version_hash=dataset_version_hash, metrics_summary=dict(metrics_summary))
         rec.history.append({"to": "CANDIDATE", "at": time.time(), "by": "system"})
         self._records[model_id] = rec
+        self._persist(rec)
         return rec
 
     def mark_validated(self, model_id: str, *, reviewer: str, notes: str = "") -> ModelGovernanceRecord:
@@ -39,6 +63,7 @@ class ModelGovernanceWorkflow:
             raise ValueError(f"Cannot validate model in state {rec.state}")
         rec.state = "VALIDATED"
         rec.history.append({"to": "VALIDATED", "at": time.time(), "by": reviewer, "notes": notes})
+        self._persist(rec, notes=notes)
         return rec
 
     def approve_for_promotion(self, model_id: str, *, approver: str, role: str) -> ModelGovernanceRecord:
@@ -50,6 +75,7 @@ class ModelGovernanceWorkflow:
         rec.state = "APPROVED_FOR_PROMOTION"
         rec.approvals.append({"approver": approver, "role": role, "at": time.time()})
         rec.history.append({"to": "APPROVED_FOR_PROMOTION", "at": time.time(), "by": approver})
+        self._persist(rec)
         return rec
 
     def promote(self, model_id: str, *, actor: str, automated: bool = False) -> ModelGovernanceRecord:
@@ -61,8 +87,10 @@ class ModelGovernanceWorkflow:
         for other in self._records.values():
             if other.state == "ACTIVE" and other.model_id != model_id:
                 other.state = "RETIRED"
+                self._persist(other)
         rec.state = "ACTIVE"
         rec.history.append({"to": "ACTIVE", "at": time.time(), "by": actor})
+        self._persist(rec)
         return rec
 
     def record_operator_feedback(

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, ArrowLeft, Boxes, Cpu, Download, LayoutDashboard,
+  Activity, AlertTriangle, ArrowLeft, Boxes, Cpu, Download, FlaskConical, LayoutDashboard,
   Pause, Play, RefreshCw, Search, SearchCode, Sliders, TrendingDown, Users,
 } from 'lucide-react';
 import { CommandPalette, PaletteCommand } from './CommandPalette';
@@ -15,6 +15,7 @@ import {
   AttributionPayload,
   AuthUser,
   DiagnosticEnvelope,
+  DriftReport,
   FleetAssetItem,
   ModelMeta,
   OFFLINE_CMAPSS,
@@ -22,12 +23,14 @@ import {
   OFFLINE_PHM2012_FULL,
   OFFLINE_VERIFIED_MODELS,
   OperatingMode,
+  OperatorFeedbackItem,
   PrognosticsPayload,
+  ReliabilityExperimentEnvelope,
   TelemetryPoint,
   apiRequest,
 } from '../api/client';
 
-export type ConsoleTab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin';
+export type ConsoleTab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin' | 'reliability';
 
 const SESSION_KEY_TOKEN = 'msx_v04_jwt';
 const SESSION_KEY_USER = 'msx_v04_user';
@@ -110,6 +113,17 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
   const [prognostics, setPrognostics] = useState<PrognosticsPayload | null>(null);
   const [showRetroGT, setShowRetroGT] = useState<boolean>(false);
 
+  // Phase XVII Reliability Lab & Operator Feedback (C166, C168)
+  const [feedbackList, setFeedbackList] = useState<OperatorFeedbackItem[]>([]);
+  const [fbVerdict, setFbVerdict] = useState<'CONFIRMED' | 'FALSE_POSITIVE' | 'INCONCLUSIVE' | 'SENSOR_FAULT'>('CONFIRMED');
+  const [fbNote, setFbNote] = useState<string>('');
+  const [fbMessage, setFbMessage] = useState<string | null>(null);
+  const [driftReport, setDriftReport] = useState<DriftReport | null>(null);
+  const [relExperiments, setRelExperiments] = useState<ReliabilityExperimentEnvelope[]>([]);
+  const [relBusy, setRelBusy] = useState<boolean>(false);
+  const [relMessage, setRelMessage] = useState<string | null>(null);
+  const [shadowResult, setShadowResult] = useState<{ status: string; max_abs_prob_delta: number; abstention_agreement: number; n_compared: number } | null>(null);
+
   // Twin simulated what-if controls (always badged SIMULATED)
   const [twinLoad, setTwinLoad] = useState<number>(1.1);
   const [twinDrop, setTwinDrop] = useState<number>(0.15);
@@ -142,12 +156,13 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     setLoading(true);
     setConnError(null);
     const hdr = { Authorization: `Bearer ${tok}` };
-    const [fl, al, dg, md, pr] = await Promise.all([
+    const [fl, al, dg, md, pr, rx] = await Promise.all([
       apiRequest<{ assets: FleetAssetItem[] }>('/v2/fleet/overview', { headers: hdr }),
       apiRequest<{ alerts: AlertItem[] }>('/v2/alerts', { headers: hdr }),
       apiRequest<{ diagnostics: DiagnosticEnvelope[] }>('/v2/diagnostics?limit=50', { headers: hdr }),
       apiRequest<{ models: ModelMeta[] }>('/v2/models', { headers: hdr }),
       apiRequest<PrognosticsPayload>('/v2/prognostics/trajectories', { headers: hdr }),
+      apiRequest<{ experiments: ReliabilityExperimentEnvelope[] }>('/v2/reliability/experiments?limit=10', { headers: hdr }),
     ]);
     setLoading(false);
     if ([fl, al, dg, md].some((r) => r.status === 401)) {
@@ -169,6 +184,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     }
     if (md.ok) setModels(md.data?.models ?? []);
     if (pr.ok) setPrognostics(pr.data);
+    if (rx.ok) setRelExperiments(rx.data?.experiments ?? []);
   }, [clearSession]);
 
   // Auto-load live backend on refresh if JWT still in sessionStorage (C160 step 11!)
@@ -199,17 +215,36 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     })();
   }, [jwtToken, selectedAsset, mode, clearSession]);
 
-  // Fetch real occlusion attribution when selected diagnostic changes (C157)
+  // Fetch real occlusion attribution + feedback when selected diagnostic changes (C157, C166)
   useEffect(() => {
     if (!jwtToken || !selectedDiagId || mode === 'OFFLINE_EXAMPLE') return;
     void (async () => {
-      const res = await apiRequest<{ attribution: AttributionPayload }>(`/v2/diagnostics/${encodeURIComponent(selectedDiagId)}/attribution`, {
-        headers: { Authorization: `Bearer ${jwtToken}` },
-      });
-      if (res.ok && res.data) setAttribution(res.data.attribution);
+      const [attrRes, fbRes] = await Promise.all([
+        apiRequest<{ attribution: AttributionPayload }>(`/v2/diagnostics/${encodeURIComponent(selectedDiagId)}/attribution`, {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }),
+        apiRequest<{ feedback: OperatorFeedbackItem[] }>(`/v2/diagnostics/${encodeURIComponent(selectedDiagId)}/feedback`, {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }),
+      ]);
+      if (attrRes.ok && attrRes.data) setAttribution(attrRes.data.attribution);
       else setAttribution(null);
+      if (fbRes.ok && fbRes.data) setFeedbackList(fbRes.data.feedback);
+      else setFeedbackList([]);
     })();
   }, [jwtToken, selectedDiagId, mode]);
+
+  // Fetch train-reference drift when selected asset changes (C164)
+  useEffect(() => {
+    if (!jwtToken || !selectedAsset || mode === 'OFFLINE_EXAMPLE') return;
+    void (async () => {
+      const dr = await apiRequest<DriftReport>(`/v2/reliability/drift/${encodeURIComponent(selectedAsset)}`, {
+        headers: { Authorization: `Bearer ${jwtToken}` },
+      });
+      if (dr.ok && dr.data) setDriftReport(dr.data);
+      else setDriftReport(null);
+    })();
+  }, [jwtToken, selectedAsset, mode]);
 
   // Fetch persistent alert history when selected alert changes (C158)
   useEffect(() => {
@@ -343,6 +378,48 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     if (h.ok && h.data) setAlertHistory(h.data.history);
   };
 
+  const submitFeedback = async () => {
+    if (!jwtToken || !isOperator || !selectedDiagId) return;
+    setFbMessage(null);
+    const res = await apiRequest<OperatorFeedbackItem>(`/v2/diagnostics/${encodeURIComponent(selectedDiagId)}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      body: JSON.stringify({ verdict: fbVerdict, note: fbNote }),
+    });
+    if (!res.ok) {
+      setFbMessage(`ERROR: ${res.error}`);
+      return;
+    }
+    setFbNote('');
+    setFbMessage(`Recorded ${fbVerdict} (mutates_frozen_evidence=false).`);
+    const fbRes = await apiRequest<{ feedback: OperatorFeedbackItem[] }>(`/v2/diagnostics/${encodeURIComponent(selectedDiagId)}/feedback`, { headers: authHeaders });
+    if (fbRes.ok && fbRes.data) setFeedbackList(fbRes.data.feedback);
+  };
+
+  const runReliabilitySweep = async () => {
+    if (!jwtToken || !isOperator) return;
+    setRelBusy(true);
+    setRelMessage(null);
+    const res = await apiRequest<ReliabilityExperimentEnvelope>('/v2/reliability/experiments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      body: JSON.stringify({ asset_id: selectedAsset || null, n_cycles: 8, seed: 42 }),
+    });
+    setRelBusy(false);
+    if (!res.ok || !res.data) {
+      setRelMessage(`ERROR: ${res.error}`);
+      return;
+    }
+    setRelExperiments((cur) => [res.data as ReliabilityExperimentEnvelope, ...cur]);
+    setRelMessage(`Completed run ${res.data.run_id} (${res.data.summary.runtime_ms.toFixed(1)} ms, digest=${res.data.record_digest.slice(0, 12)}…)`);
+    const sh = await apiRequest<{ status: string; max_abs_prob_delta: number; abstention_agreement: number; n_compared: number }>('/v2/reliability/shadow-compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
+      body: JSON.stringify({ n_cycles: 4 }),
+    });
+    if (sh.ok && sh.data) setShadowResult(sh.data);
+  };
+
   // Timestamp-aligned sensor rows (preserve null gaps — NEVER synthesize fake waveforms!)
   const chartRows = useMemo(() => {
     const byTs = new Map<number, Record<string, number | string | null>>();
@@ -390,6 +467,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
     { id: 'rul', label: '06 RUL & Prognostics', icon: TrendingDown },
     { id: 'models', label: '07 Model Registry', icon: Boxes },
     { id: 'admin', label: '08 Enterprise Admin', icon: Users },
+    { id: 'reliability', label: '09 Reliability Lab', icon: FlaskConical },
   ];
 
   const commands: PaletteCommand[] = useMemo(() => [
@@ -486,7 +564,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <div className="kpi-cell"><div className="kpi-label">Monitored Assets</div><div className="kpi-val"><CountUp value={String(displayAssets.length)} /></div><div className="kpi-sub">{mode}</div></div>
               <div className="kpi-cell"><div className="kpi-label">Open Advisory Alerts</div><div className="kpi-val"><CountUp value={String(alerts.filter((a) => a.state === 'OPEN').length)} /></div><div className="kpi-sub">Human review required</div></div>
               <div className="kpi-cell"><div className="kpi-label">Loaded Verified Models</div><div className="kpi-val" style={{ fontSize: 16, paddingTop: 6 }}>{models[0]?.model_id ?? (jwtToken ? 'None (503)' : 'Connect /v2')}</div><div className="kpi-sub">{models[0] ? `${models[0].acquisition_type} · ${models[0].calibration_version}` : 'Not connected'}</div></div>
-              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="136/150" /></div><div className="kpi-sub">Phase XVI C151–C160 active</div></div>
+              <div className="kpi-cell"><div className="kpi-label">Register Verified</div><div className="kpi-val"><CountUp value="156/170" /></div><div className="kpi-sub">Phase XVII Reliability Lab</div></div>
             </div>
             <div className="paper-card">
               <div className="controls-row" style={{ justifyContent: 'space-between' }}>
@@ -660,12 +738,18 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               {diagnostics.length > 0 && (
                 <div className="controls-row">
                   <select aria-label="Select diagnostic record" value={selectedDiagId} onChange={(e) => setSelectedDiagId(e.target.value)}>
-                    {diagnostics.map((d) => <option key={d.diagnostic_id} value={d.diagnostic_id}>{d.asset_id} · {d.record.sample_id}</option>)}
+                    {diagnostics.map((d) => (
+                      <option key={d.diagnostic_id} value={d.diagnostic_id}>
+                        {d.asset_id} · {d.record.sample_id} · {d.acquisition_type}{d.record.abstain ? ' [ABSTAIN]' : ''}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
               {!attribution ? (
                 <p className="kpi-sub">Connect to <code>/v2</code> and select a diagnostic record with computed occlusion sensitivity (hardcoded weights removed).</p>
+              ) : attribution.sensors.every((s) => s.normalized_weight === 0) ? (
+                <p className="kpi-sub">All sensors were missing or masked for this record — occlusion sensitivity is <code>0.0</code> across all 17 channels. Select a non-missing replay cycle to inspect active weights.</p>
               ) : (
                 <>
                   <div style={{ height: 250 }}>
@@ -681,6 +765,25 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                   </div>
                   <p className="kpi-sub" style={{ marginBottom: 0 }}>{attribution.note}</p>
                 </>
+              )}
+              {jwtToken && selectedDiagId && (
+                <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #dedede' }}>
+                  <h4 style={{ margin: '0 0 8px', fontSize: 12, fontFamily: 'var(--font-mono)' }}>OPERATOR FEEDBACK (LABEL-SEPARATED · C166)</h4>
+                  <div className="controls-row">
+                    <select aria-label="Feedback verdict" value={fbVerdict} onChange={(e) => setFbVerdict(e.target.value as typeof fbVerdict)} disabled={!isOperator}>
+                      <option value="CONFIRMED">CONFIRMED</option>
+                      <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+                      <option value="INCONCLUSIVE">INCONCLUSIVE</option>
+                      <option value="SENSOR_FAULT">SENSOR_FAULT</option>
+                    </select>
+                    <input aria-label="Feedback note" placeholder="review note" value={fbNote} onChange={(e) => setFbNote(e.target.value)} disabled={!isOperator} style={{ flex: 1 }} />
+                    <button type="button" className="ca-btn sm" disabled={!isOperator} onClick={() => void submitFeedback()}>Save</button>
+                  </div>
+                  {fbMessage && <p className="kpi-sub mono">{fbMessage}</p>}
+                  {feedbackList.length > 0 && (
+                    <p className="kpi-sub mono" style={{ margin: 0 }}>Latest: {feedbackList[0].verdict} by {feedbackList[0].actor_id} ({feedbackList.length} total)</p>
+                  )}
+                </div>
               )}
             </div>
             <div className="dark-panel">
@@ -741,7 +844,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                         <td style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                           {(['ACKNOWLEDGED', 'ASSIGNED', 'RESOLVED', 'DISMISSED'] as const).map((st) => (
                             <button key={st} type="button" className="ca-btn sm" disabled={!isOperator} onClick={(e) => { e.stopPropagation(); void updateAlertState(a.alert_id, st); }}>
-                              {st.slice(0, 3)}
+                              {st === 'ASSIGNED' ? 'ASG' : st.slice(0, 3)}
                             </button>
                           ))}
                         </td>
@@ -912,10 +1015,83 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             </div>
             <div className="paper-card">
               <h3><span>Operating Mode Policy (C159)</span><span className="pill ok">no silent fallback</span></h3>
-              <p className="kpi-sub"><strong>CONNECTED_LIVE:</strong> Authenticated multi-tenant <code>/v2</code> API (JWT in <code>sessionStorage</code>, server-side revocation on sign-out).</p>
+              <p className="kpi-sub"><strong>CONNECTED_LIVE:</strong> Authenticated multi-tenant <code>/v2</code> API (JWT in <code>sessionStorage</code>, persistent DB revocation on sign-out).</p>
               <p className="kpi-sub"><strong>RECORDED_REPLAY:</strong> Held-out UCI 447 lab-rig cycles run through the real inference pipeline (zero labels leaked).</p>
               <p className="kpi-sub"><strong>SIMULATED_DEMO:</strong> Artificial corruptions, Digital-Twin what-if, and C-MAPSS simulated trajectories.</p>
               <p className="kpi-sub" style={{ marginBottom: 0 }}><strong>OFFLINE_EXAMPLE:</strong> Explicitly chosen archived summary view when disconnected; never substituted silently on error.</p>
+            </div>
+          </div>
+        )}
+
+        {tab === 'reliability' && (
+          <div key="reliability" className="tab-panel-enter">
+            <div className="grid-2">
+              <div className="paper-card">
+                <div className="controls-row" style={{ justifyContent: 'space-between' }}>
+                  <h3 style={{ margin: 0 }}>Fault-Injection Stress Sweep <span className="pill sim">synthetic_perturbation</span></h3>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {jwtToken && isOperator && (
+                      <button type="button" className="ca-btn accent sm" disabled={relBusy} onClick={() => void runReliabilitySweep()}>
+                        {relBusy ? 'Running…' : 'Run 6-Mode Sweep'}
+                      </button>
+                    )}
+                    {relExperiments[0] && (
+                      <button type="button" className="ca-btn sm" onClick={() => downloadFile(`reliability_${relExperiments[0].run_id}.json`, JSON.stringify(relExperiments[0], null, 2), 'application/json')}>
+                        <Download size={12} /> JSON
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {relMessage && <p className="kpi-sub mono" role="status">{relMessage}</p>}
+                {!relExperiments[0] ? (
+                  <p className="kpi-sub">Connect to <code>/v2</code> as an operator and run a deterministic 6-mode fault sweep against the active verified model bundle.</p>
+                ) : (
+                  <>
+                    <div style={{ height: 240 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={relExperiments[0].summary.modes.map((m) => ({ mode: m.mode, coverage: m.metrics.coverage, abstention: m.metrics.abstention_rate }))}>
+                          <CartesianGrid stroke="#dedede" strokeDasharray="3 3" vertical={false} />
+                          <XAxis dataKey="mode" stroke="#5b5a56" fontSize={10} />
+                          <YAxis domain={[0, 1]} stroke="#5b5a56" fontSize={11} />
+                          <Tooltip />
+                          <Bar dataKey="coverage" fill="#15803d" isAnimationActive={false} />
+                          <Bar dataKey="abstention" fill="#ff9100" isAnimationActive={false} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                    <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
+                      run={relExperiments[0].run_id} · model={relExperiments[0].summary.model_id} · n={relExperiments[0].n_samples} · digest={relExperiments[0].record_digest.slice(0, 16)}…
+                    </p>
+                  </>
+                )}
+                {shadowResult && (
+                  <p className="kpi-sub mono" style={{ marginTop: 8, marginBottom: 0 }}>
+                    Shadow parity: <strong>{shadowResult.status}</strong> (n={shadowResult.n_compared}, max_delta={shadowResult.max_abs_prob_delta}, abstain_agree={shadowResult.abstention_agreement})
+                  </p>
+                )}
+              </div>
+              <div className="paper-card">
+                <h3><span>Train-Reference Covariate Drift</span><span className={`pill ${driftReport?.status === 'SHIFT_DETECTED' ? 'bad' : driftReport?.status === 'WATCH' ? 'warn' : 'ok'}`}>{driftReport?.status ?? 'no data'}</span></h3>
+                {!driftReport || driftReport.channels.length === 0 ? (
+                  <p className="kpi-sub">Select an asset with persisted telemetry to compare observed means/spreads against the active bundle&apos;s train-only scaler reference.</p>
+                ) : (
+                  <table>
+                    <thead><tr><th>Ch</th><th>Obs μ</th><th>Ref μ</th><th>z-shift</th><th>Status</th></tr></thead>
+                    <tbody>
+                      {driftReport.channels.slice(0, 8).map((ch) => (
+                        <tr key={ch.channel}>
+                          <td className="mono">{ch.channel}</td>
+                          <td className="mono">{ch.obs_mean.toFixed(2)}</td>
+                          <td className="mono">{ch.ref_mean.toFixed(2)}</td>
+                          <td className="mono">{ch.z_shift.toFixed(2)}</td>
+                          <td><span className={`pill ${ch.status === 'SHIFT_DETECTED' ? 'bad' : ch.status === 'WATCH' ? 'warn' : 'ok'}`}>{ch.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {driftReport && <p className="kpi-sub" style={{ marginBottom: 0 }}>{driftReport.note}</p>}
+              </div>
             </div>
           </div>
         )}

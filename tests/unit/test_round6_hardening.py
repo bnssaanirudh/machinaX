@@ -50,15 +50,15 @@ class _FakeConn:
 
 def test_postgres_repository_migrations_and_tenant_scoping() -> None:
     migs = load_postgres_migrations()
-    assert len(migs) == 3
-    assert [m[1] for m in migs] == ["001_core.sql", "002_timeseries.sql", "003_diagnostics.sql"]
+    assert len(migs) == 4
+    assert [m[1] for m in migs] == ["001_core.sql", "002_timeseries.sql", "003_diagnostics.sql", "004_reliability_lab.sql"]
     assert "tenant_id" in migs[0][2] and "timescaledb" in migs[1][2] and "telemetry_1m_summary" in migs[1][2]
     assert "diagnostics" in migs[2][2] and "alert_audit_log" in migs[2][2]
 
     conn = _FakeConn()
     repo = PostgresPlatformRepository(conn=conn)
     applied = repo.apply_migrations()
-    assert applied == ["001_core.sql", "002_timeseries.sql", "003_diagnostics.sql"]
+    assert applied == ["001_core.sql", "002_timeseries.sql", "003_diagnostics.sql", "004_reliability_lab.sql"]
     assert conn.commits == 1
 
     assets = repo.list_assets("org_a")
