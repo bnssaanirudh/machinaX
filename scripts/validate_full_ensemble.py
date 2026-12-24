@@ -130,6 +130,28 @@ def run(root, out):
             max(0.8, t),
         )
         res["exploratory_floor_080"] = conservative
+        # Exploratory comparison on previously inspected folds. Never promote from here.
+        held = {c: a[len(cal) :] for c, a in mix.items()}
+        quality = np.min([v.max(1) for v in held.values()], axis=0)
+        correct = np.all([held[c].argmax(1) == y[c][ev] for c in held], axis=0)
+        agree = np.all(
+            [lr[c][len(cal) :].argmax(1) == xgb[c][len(cal) :].argmax(1) for c in held], axis=0
+        )
+        policies = {
+            "floor_070": quality >= max(t, 0.70),
+            "lr_xgb_agreement": (quality >= t) & agree,
+            "floor_070_agreement": (quality >= max(t, 0.70)) & agree,
+        }
+        res["exploratory"] = {}
+        for label, accepted_mask in policies.items():
+            count = int(accepted_mask.sum())
+            wrong_count = int((accepted_mask & ~correct).sum())
+            res["exploratory"][label] = dict(
+                accepted=count,
+                errors=wrong_count,
+                coverage=count / len(ev),
+                risk=wrong_count / count if count else None,
+            )
         folds.append(
             dict(
                 fold=k, train=len(tr), calibration=len(cal), evaluation=len(ev), threshold=t, **res
@@ -141,7 +163,21 @@ def run(root, out):
     candidates = [f["exploratory_floor_080"] for f in folds]
     kept = sum(v["acc_n"] for v in candidates)
     wrong = sum(round(v["acc_n"] * (v["err_at_cal5"] or 0)) for v in candidates)
+    comparison = {}
+    for label in folds[0]["exploratory"]:
+        stats = [f["exploratory"][label] for f in folds]
+        total = sum(f["accepted"] for f in stats)
+        misses = sum(f["errors"] for f in stats)
+        comparison[label] = dict(
+            accepted=total,
+            errors=misses,
+            coverage=total / n,
+            risk=misses / total if total else None,
+            minimum_fold_coverage=min(f["coverage"] for f in stats),
+            worst_fold_risk=max((f["risk"] for f in stats if f["risk"] is not None), default=None),
+        )
     report = dict(
+        exploratory=comparison,
         exploratory_floor_080=dict(
             accepted=kept, errors=wrong, coverage=kept / n, risk=wrong / kept if kept else None
         ),

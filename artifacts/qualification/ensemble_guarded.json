@@ -1,4 +1,30 @@
 {
+  "exploratory": {
+    "floor_070": {
+      "accepted": 408,
+      "errors": 2,
+      "coverage": 0.18503401360544217,
+      "risk": 0.004901960784313725,
+      "minimum_fold_coverage": 0.06818181818181818,
+      "worst_fold_risk": 0.016129032258064516
+    },
+    "lr_xgb_agreement": {
+      "accepted": 699,
+      "errors": 65,
+      "coverage": 0.31700680272108844,
+      "risk": 0.09298998569384835,
+      "minimum_fold_coverage": 0.17272727272727273,
+      "worst_fold_risk": 0.2621951219512195
+    },
+    "floor_070_agreement": {
+      "accepted": 401,
+      "errors": 2,
+      "coverage": 0.181859410430839,
+      "risk": 0.004987531172069825,
+      "minimum_fold_coverage": 0.06818181818181818,
+      "worst_fold_risk": 0.016129032258064516
+    }
+  },
   "exploratory_floor_080": {
     "accepted": 198,
     "errors": 0,
@@ -39,6 +65,26 @@
         "acc_n": 0,
         "rej_n": 440,
         "err_at_cal5": null
+      },
+      "exploratory": {
+        "floor_070": {
+          "accepted": 30,
+          "errors": 0,
+          "coverage": 0.06818181818181818,
+          "risk": 0.0
+        },
+        "lr_xgb_agreement": {
+          "accepted": 76,
+          "errors": 3,
+          "coverage": 0.17272727272727273,
+          "risk": 0.039473684210526314
+        },
+        "floor_070_agreement": {
+          "accepted": 30,
+          "errors": 0,
+          "coverage": 0.06818181818181818,
+          "risk": 0.0
+        }
       }
     },
     {
@@ -72,6 +118,26 @@
         "acc_n": 19,
         "rej_n": 381,
         "err_at_cal5": 0.0
+      },
+      "exploratory": {
+        "floor_070": {
+          "accepted": 73,
+          "errors": 0,
+          "coverage": 0.1825,
+          "risk": 0.0
+        },
+        "lr_xgb_agreement": {
+          "accepted": 98,
+          "errors": 1,
+          "coverage": 0.245,
+          "risk": 0.01020408163265306
+        },
+        "floor_070_agreement": {
+          "accepted": 71,
+          "errors": 0,
+          "coverage": 0.1775,
+          "risk": 0.0
+        }
       }
     },
     {
@@ -105,6 +171,26 @@
         "acc_n": 42,
         "rej_n": 403,
         "err_at_cal5": 0.0
+      },
+      "exploratory": {
+        "floor_070": {
+          "accepted": 62,
+          "errors": 1,
+          "coverage": 0.1393258426966292,
+          "risk": 0.016129032258064516
+        },
+        "lr_xgb_agreement": {
+          "accepted": 164,
+          "errors": 43,
+          "coverage": 0.3685393258426966,
+          "risk": 0.2621951219512195
+        },
+        "floor_070_agreement": {
+          "accepted": 62,
+          "errors": 1,
+          "coverage": 0.1393258426966292,
+          "risk": 0.016129032258064516
+        }
       }
     },
     {
@@ -138,6 +224,26 @@
         "acc_n": 65,
         "rej_n": 335,
         "err_at_cal5": 0.0
+      },
+      "exploratory": {
+        "floor_070": {
+          "accepted": 102,
+          "errors": 1,
+          "coverage": 0.255,
+          "risk": 0.00980392156862745
+        },
+        "lr_xgb_agreement": {
+          "accepted": 145,
+          "errors": 3,
+          "coverage": 0.3625,
+          "risk": 0.020689655172413793
+        },
+        "floor_070_agreement": {
+          "accepted": 101,
+          "errors": 1,
+          "coverage": 0.2525,
+          "risk": 0.009900990099009901
+        }
       }
     },
     {
@@ -171,6 +277,26 @@
         "acc_n": 72,
         "rej_n": 448,
         "err_at_cal5": 0.0
+      },
+      "exploratory": {
+        "floor_070": {
+          "accepted": 141,
+          "errors": 0,
+          "coverage": 0.27115384615384613,
+          "risk": 0.0
+        },
+        "lr_xgb_agreement": {
+          "accepted": 216,
+          "errors": 15,
+          "coverage": 0.4153846153846154,
+          "risk": 0.06944444444444445
+        },
+        "floor_070_agreement": {
+          "accepted": 137,
+          "errors": 0,
+          "coverage": 0.26346153846153847,
+          "risk": 0.0
+        }
       }
     }
   ],

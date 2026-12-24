@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
 import secrets
 import time
 from datetime import UTC, datetime
@@ -25,6 +27,12 @@ def utc_now() -> str:
 
 
 def run(duration_s: float, interval_s: float, out: Path) -> None:
+    if not all(math.isfinite(x) and x > 0 for x in (duration_s,interval_s)):
+        raise ValueError("Duration and interval must be finite and positive")
+    if os.environ.get("MACHINASENSE_DATABASE_URL"):
+        raise RuntimeError("Remove MACHINASENSE_DATABASE_URL for the local SQLite soak")
+    if not __debug__:
+        raise RuntimeError("Soak checks require Python assertions enabled")
     out.mkdir(parents=True, exist_ok=False)
     db = out / "soak.db"
     password = secrets.token_urlsafe(24)
@@ -40,7 +48,8 @@ def run(duration_s: float, interval_s: float, out: Path) -> None:
     proc = psutil.Process()
     error: str | None = None
     last_tick = start
-    max_gap = max(interval_s * 3, interval_s + 30)
+    max_gap = min(180.0, max(interval_s * 3, interval_s + 30))
+    (out / "run.json").write_text(json.dumps(dict(started_at=start_utc, duration_s=duration_s, interval_s=interval_s, max_gap_s=max_gap)),encoding="utf-8")
 
     def boot() -> tuple[Any, TestClient, dict[str, str]]:
         instance = create_platform_app(
@@ -146,7 +155,7 @@ def run(duration_s: float, interval_s: float, out: Path) -> None:
         ordered = sorted(timings)
         (out / "summary.json").write_text(json.dumps({
             "started_at": start_utc, "ended_at": utc_now(), "duration_requested_s": duration_s,
-            "elapsed_s": round(elapsed, 3), "is_24h_application_soak": elapsed >= 86400 and failures == 0 and db_ok and completed >= 2,
+            "elapsed_s": round(elapsed, 3), "is_24h_application_soak": duration_s >= 86400 and elapsed >= duration_s and interval_s <= 60 and failures == 0 and db_ok and completed >= 1440,
             "completed_cycles": completed, "telemetry_count": telemetry_count, "failures": failures,
             "db_integrity_ok": db_ok, "peak_rss_mb": peak_rss, "error": error,
             "p50_cycle_latency_ms": ordered[len(ordered)//2] if ordered else None,

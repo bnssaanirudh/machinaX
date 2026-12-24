@@ -7,6 +7,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+# Apply available Debian fixes in the build layer. No package manager is needed by the API.
+RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --gid 10001 machina && \
     useradd --uid 10001 --gid machina --shell /usr/sbin/nologin --create-home machina
 
@@ -26,6 +29,8 @@ COPY migrations ./migrations
 COPY artifacts/registry ./artifacts/registry
 
 RUN pip install --no-deps -e . && \
+    python -m pip uninstall -y pip && \
+    python -c "import ensurepip, pathlib, shutil; shutil.rmtree(pathlib.Path(ensurepip.__file__).parent)" && \
     chown -R machina:machina /app
 
 USER machina

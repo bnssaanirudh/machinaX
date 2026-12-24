@@ -2,7 +2,7 @@ name: Disposable cluster recovery and image audit
 on:
   workflow_dispatch:
   push:
-    branches: ["feat/rc4-release-validation"]
+    branches: ["feat/rc4-release-validation", "feat/rc4-evidence-checks"]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,8 @@ jobs:
         run: |
           docker save machina-api:validation -o /tmp/api.tar
           docker run --rm -v /tmp/api.tar:/scan.tar:ro aquasec/trivy:0.61.1 image --input /scan.tar --severity HIGH,CRITICAL --format json > /tmp/scan.json
-          jq '[.Results[]?.Vulnerabilities[]? | {PkgName,VulnerabilityID,Severity,FixedVersion}]' /tmp/scan.json
+          jq '[.Results[]? as $r | $r.Vulnerabilities[]? | {target:$r.Target,PkgPath,PkgName,InstalledVersion,VulnerabilityID,Severity,FixedVersion}]' /tmp/scan.json
+          jq -e '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length == 0' /tmp/scan.json
       - name: Upload scan evidence
         if: always()
         uses: actions/upload-artifact@v4
