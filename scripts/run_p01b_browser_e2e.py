@@ -338,7 +338,10 @@ def main() -> int:
             record("no_desktop_horizontal_overflow", overflow_px <= 2, f"overflow_px={overflow_px}")
 
             page.set_viewport_size({"width": 390, "height": 844})
+            picker = page.get_by_label("Console view", exact=True)
+            picker.select_option("fleet")
             page.wait_for_timeout(400)
+            record("mobile_view_switch", picker.input_value() == "fleet", "390px viewport")
             page.screenshot(path=str(OUT_DIR / "mobile_console.png"), full_page=False)
             context.close()
             browser.close()

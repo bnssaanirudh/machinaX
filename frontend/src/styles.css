@@ -2646,3 +2646,18 @@ tr:last-child td {
   .console-main input, .console-main select { max-width: 100%; }
   .console-sidebar .console-nav-btn { min-height: 44px; }
 }
+
+.mobile-view-picker { display: none; }
+@media (max-width: 720px) {
+  .console-sidebar > button.console-nav-btn:not(:first-of-type) { display: none; }
+  .mobile-view-picker {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px;
+    color: #fff;
+    background: #292929;
+    border: 1px solid #686868;
+    font: inherit;
+  }
+}

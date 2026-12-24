@@ -496,6 +496,10 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
           Overview / Landing
         </button>
 
+        <select className="mobile-view-picker" aria-label="Console view" value={tab}
+          onChange={event => setTab(event.target.value as ConsoleTab)}>
+          {nav.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
         {nav.map((item) => {
           const Icon = item.icon;
           return (
