@@ -4,7 +4,7 @@ name: MachinaSense-X Live Service Integration CI
 # Preserves offline .github/workflows/ci.yml as the fast required CI path.
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feat/*"]
   workflow_dispatch:
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
         env:
           POSTGRES_DB: machinasense
           POSTGRES_USER: machina_ci
-          POSTGRES_PASSWORD: ci-ephemeral-password-only
+          POSTGRES_PASSWORD: ${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}
         ports:
           - 5432:5432
         options: >-
@@ -26,14 +26,24 @@ jobs:
           --health-timeout=5s
           --health-retries=5
     env:
-      MACHINASENSE_DATABASE_URL: postgresql://machina_ci:ci-ephemeral-password-only@127.0.0.1:5432/machinasense
-      MACHINASENSE_JWT_SECRET: ci-ephemeral-jwt-secret-32bytes-minimum-key!
+      MACHINASENSE_DATABASE_URL: postgresql://machina_ci:${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}@127.0.0.1:5432/machinasense
       MACHINASENSE_ENV: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Generate per-run isolated test credentials
+        run: |
+          python - <<'PY'
+          import os, secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              for name in ('MACHINASENSE_JWT_SECRET', 'MACHINASENSE_DEMO_PASSWORD', 'POSTGRES_PASSWORD',
+                           'GRAFANA_ADMIN_PASSWORD', 'MSX_READ_PW', 'MSX_PUB_PW'):
+                  value = secrets.token_hex(24)
+                  print(f'::add-mask::{value}')
+                  env.write(f'{name}={value}\n')
+          PY
       - name: Install runtime & platform extras
         run: |
           pip install uv
@@ -42,7 +52,7 @@ jobs:
       - name: Run live PostgreSQL / TimescaleDB migrations, tenant isolation & API v2 test
         run: |
           .venv/bin/python -c "
-          import json, time
+          import json, os, secrets, time
           from fastapi.testclient import TestClient
           from machinasense.storage.pg_repository import PostgresPlatformRepository
           from machinasense.serving.platform_api import create_platform_app
@@ -50,9 +60,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
@@ -154,18 +164,43 @@ jobs:
           counts = worker.counts()
           assert 1 in seen and 2 in seen, seen
           assert counts['DELIVERED'] >= 2 and counts['DEAD_LETTER'] == 1, counts
+          # Exercise actual durable ingestion, cross-repository reconstruction and fenced diagnostic write.
+          repo.create_org('org_stream_ci', 'Stream CI')
+          repo.upsert_asset('org_stream_ci', 'stream_rig', 'hydraulic_test_rig', 'Stream Rig')
+          peer = PostgresPlatformRepository()
+          peer_pipe = TelemetryInferencePipeline(diagnostic_service=svc, repo=peer)
+          assert repo.allow_shared_request('ci-test-client', 2, 60)
+          assert peer.allow_shared_request('ci-test-client', 2, 60)
+          assert not repo.allow_shared_request('ci-test-client', 2, 60)
+          for i in range(8):
+              evt = TelemetryEnvelopeV2(tenant_id='org_stream_ci', asset_id='stream_rig', sensor_id='PS1', source_protocol='mqtt', acquisition_type='simulated_mqtt', sequence=8000+i, device_time_s=now_s+i, ingest_time_s=now_s+i, unit='bar', value=None, quality_flags=('MISSING',))
+              assert (pipe if i < 4 else peer_pipe).ingest_envelope(evt)['accepted']
+              if i == 0:
+                  dup = evt.model_copy(update={'ingest_time_s': now_s+1})
+                  assert peer_pipe.ingest_envelope(dup)['duplicate']
+          assert peer.pending_stream_events('org_stream_ci', 'stream_rig', 2000)[1] == 8
+          stream_result = peer_pipe.run_buffered_cycle(tenant_id='org_stream_ci', asset_id='stream_rig', sample_id='pg_stream_ci', compute_attribution=False)
+          assert stream_result['status'] == 'DIAGNOSED', stream_result
+          stream_record = PredictionRecord.model_validate(stream_result['diagnostic']['record'])
+          assert stream_record.evidence['window_assembly']['channel_counts']['PS1'] == 8
+          assert stream_record.evidence['synthetic_or_demo'] is True
+          assert len(repo.list_diagnostics('org_stream_ci')) == len(repo.list_alerts('org_stream_ci')) == 1
+          assert peer.pending_stream_events('org_stream_ci', 'stream_rig', 2000)[1] == 0
+          assert pipe.run_buffered_cycle(tenant_id='org_stream_ci', asset_id='stream_rig', sample_id='retry')['status'] == 'INSUFFICIENT_WINDOW'
+          peer.close()
           repo.close()
 
-          app = create_platform_app(environment='production', jwt_secret='ci-ephemeral-jwt-secret-32bytes-minimum-key!', seed_demo_tenant=False)
+          app = create_platform_app(environment='production', jwt_secret=os.environ['MACHINASENSE_JWT_SECRET'], seed_demo_tenant=False)
           assert app.state.backend_kind == 'postgres'
           assert len(app.state.diagnostic_service.registry) >= 1
           c = TestClient(app)
           assert c.get('/health').status_code == 200
           assert c.get('/metrics').status_code == 200
-          app.state.repo.create_user('org_a', 'ci_alice', 'StrongCIPass!1', 'org_admin')
-          app.state.repo.create_user('org_b', 'ci_bob', 'StrongCIPass!2', 'org_admin')
-          tok = c.post('/v2/auth/login', json={'tenant_id':'org_a','username':'ci_alice','password':'StrongCIPass!1'}).json()['access_token']
-          tok_b = c.post('/v2/auth/login', json={'tenant_id':'org_b','username':'ci_bob','password':'StrongCIPass!2'}).json()['access_token']
+          alice_pw, bob_pw = secrets.token_hex(24), secrets.token_hex(24)
+          app.state.repo.create_user('org_a', 'ci_alice', alice_pw, 'org_admin')
+          app.state.repo.create_user('org_b', 'ci_bob', bob_pw, 'org_admin')
+          tok = c.post('/v2/auth/login', json={'tenant_id':'org_a','username':'ci_alice','password':alice_pw}).json()['access_token']
+          tok_b = c.post('/v2/auth/login', json={'tenant_id':'org_b','username':'ci_bob','password':bob_pw}).json()['access_token']
           assert c.get('/v2/assets?tenant_id=org_b', headers={'Authorization': f'Bearer {tok}'}).status_code == 403
           assert c.get(f'/v2/diagnostics/{diag_id}', headers={'Authorization': f'Bearer {tok}'}).status_code == 200
           assert c.get(f'/v2/diagnostics/{diag_id}', headers={'Authorization': f'Bearer {tok_b}'}).status_code == 404
@@ -179,7 +214,7 @@ jobs:
           mkdir -p /tmp/pg_bak
           trap 'rm -rf /tmp/pg_bak' EXIT
           DUMP_CMD=$(.venv/bin/python -c "import shlex; from machinasense.storage.pg_repository import PostgresPlatformRepository; print(shlex.join(PostgresPlatformRepository.pg_dump_command('/bak/msx.dump')))")
-          RESTORE_DSN="postgresql://machina_ci:ci-ephemeral-password-only@127.0.0.1:5432/machinasense_restore"
+          RESTORE_DSN="${MACHINASENSE_DATABASE_URL%/*}/machinasense_restore"
           RESTORE_CMD=$(.venv/bin/python -c "import shlex; from machinasense.storage.pg_repository import PostgresPlatformRepository; print(shlex.join(PostgresPlatformRepository.pg_restore_command('/bak/msx.dump', dsn='$RESTORE_DSN', clean=False)))")
           echo "Running pg_dump via PostgresPlatformRepository.pg_dump_command()"
           docker run --rm --network host -u "$(id -u):$(id -g)" -v /tmp/pg_bak:/bak timescale/timescaledb:2.17.2-pg16 sh -c "$DUMP_CMD"
@@ -215,7 +250,7 @@ jobs:
       - name: Start isolated Mosquitto broker container & verify live TCP auth + ACL
         run: |
           mkdir -p /tmp/mosq_ci
-          docker run --rm -v /tmp/mosq_ci:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader ci-read-pw && mosquitto_passwd -b /out/passwords.txt machina_sim_pub ci-pub-pw && chmod 644 /out/passwords.txt"
+          docker run --rm -v /tmp/mosq_ci:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader $MSX_READ_PW && mosquitto_passwd -b /out/passwords.txt machina_sim_pub $MSX_PUB_PW && chmod 644 /out/passwords.txt"
           docker run -d --name mosq-ci -p 127.0.0.1:1883:1883 \
             -v "$PWD/infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro" \
             -v "$PWD/infra/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro" \
@@ -234,8 +269,8 @@ jobs:
           else:
               raise RuntimeError('Mosquitto port 127.0.0.1:1883 did not become reachable')
           "
-          MSX_READ_PW=ci-read-pw .venv/bin/python -c "
-          import json, time
+          .venv/bin/python -c "
+          import json, os, time
           import paho.mqtt.client as mqtt
           import paho.mqtt.publish as pub
           from machinasense.replay.industrial_gateway import IndustrialGateway
@@ -265,12 +300,12 @@ jobs:
 
           # Negative test 2: ACL forbids machina_reader from publishing (seq=99 must NOT arrive)
           bad_payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':99,'device_time_s':time.time(),'unit':'bar','value':999.0})
-          pub.single('machinasense/readonly/rig1', payload=bad_payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_reader','password':'ci-read-pw'})
+          pub.single('machinasense/readonly/rig1', payload=bad_payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_reader','password':os.environ['MSX_READ_PW']})
           time.sleep(0.4)
           assert gw.health()['accepted_total'] == 0, f'ACL breach! machina_reader publish arrived: {gw.health()}'
 
           payload = json.dumps({'asset_id':'rig1','channel':'PS1','sequence':1,'device_time_s':time.time(),'unit':'bar','value':158.2})
-          pub.single('machinasense/readonly/rig1', payload=payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_sim_pub','password':'ci-pub-pw'})
+          pub.single('machinasense/readonly/rig1', payload=payload, hostname='127.0.0.1', port=1883, auth={'username':'machina_sim_pub','password':os.environ['MSX_PUB_PW']})
           deadline = time.monotonic() + 5.0
           while gw.health()['accepted_total'] < 1 and time.monotonic() < deadline:
               time.sleep(0.1)
@@ -282,15 +317,11 @@ jobs:
       - name: Validate & boot full 5-service production Docker Compose stack (F02/F03/C138)
         env:
           POSTGRES_USER: machina
-          POSTGRES_PASSWORD: ci-ephemeral-pg-password
-          MACHINASENSE_JWT_SECRET: ci-ephemeral-jwt-secret-32bytes-minimum-key!
           MACHINASENSE_SEED_DEMO: "1"
-          MACHINASENSE_DEMO_PASSWORD: ci-ephemeral-admin-password-1!
-          GRAFANA_ADMIN_PASSWORD: ci-ephemeral-grafana-password
           MOSQUITTO_PASSWORDS_FILE: /tmp/mosq_prod/passwords.txt
         run: |
           mkdir -p /tmp/mosq_prod
-          docker run --rm -v /tmp/mosq_prod:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader ci-read-pw && mosquitto_passwd -b /out/passwords.txt machina_sim_pub ci-pub-pw && chmod 644 /out/passwords.txt"
+          docker run --rm -v /tmp/mosq_prod:/out eclipse-mosquitto:2.0.20 sh -c "mosquitto_passwd -b -c /out/passwords.txt machina_reader $MSX_READ_PW && mosquitto_passwd -b /out/passwords.txt machina_sim_pub $MSX_PUB_PW && chmod 644 /out/passwords.txt"
           docker compose -f infra/docker-compose.prod.yml config --quiet
           echo "PROD_COMPOSE_CONFIG_VALID"
           cleanup() {
@@ -306,7 +337,7 @@ jobs:
           docker compose -f infra/docker-compose.prod.yml up -d --build --wait --wait-timeout 180
           docker compose -f infra/docker-compose.prod.yml ps
           .venv/bin/python -c "
-          import json, time, urllib.request
+          import json, os, time, urllib.request
           def get_json(url, hdrs=None):
               req = urllib.request.Request(url, headers=hdrs or {})
               with urllib.request.urlopen(req, timeout=10) as r:
@@ -322,7 +353,7 @@ jobs:
           assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
           health = get_json('http://127.0.0.1:8000/health')
           assert health['version'] == '1.0.0-rc4' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
-          tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
+          tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': os.environ['MACHINASENSE_DEMO_PASSWORD']})['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           models = get_json('http://127.0.0.1:8000/v2/models', hdr)['models']
           assert models and models[0]['verified'] is True, models
@@ -370,9 +401,9 @@ jobs:
           docker compose -f infra/docker-compose.prod.yml restart api
           docker compose -f infra/docker-compose.prod.yml up -d --wait --wait-timeout 90 api
           .venv/bin/python -c "
-          import json, urllib.request
+          import json, os, urllib.request
           from machinasense.schemas import PredictionRecord
-          req = urllib.request.Request('http://127.0.0.1:8000/v2/auth/login', data=json.dumps({'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'}).encode(), headers={'Content-Type': 'application/json'}, method='POST')
+          req = urllib.request.Request('http://127.0.0.1:8000/v2/auth/login', data=json.dumps({'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': os.environ['MACHINASENSE_DEMO_PASSWORD']}).encode(), headers={'Content-Type': 'application/json'}, method='POST')
           tok = json.loads(urllib.request.urlopen(req, timeout=10).read().decode())['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           req2 = urllib.request.Request('http://127.0.0.1:8000/v2/telemetry/hyd_rig_01?sensor_id=PS1&limit=100', headers=hdr)

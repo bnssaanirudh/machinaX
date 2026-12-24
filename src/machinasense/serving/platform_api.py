@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI, Header, HTTPException, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -390,8 +392,9 @@ def build_platform_router(
     def ingest_telemetry(env: TelemetryEnvelopeV2, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
         _assert_tenant(claims, env.tenant_id)
-        inserted = repo.insert_telemetry_idempotent(env)
-        return {"accepted": True, "duplicate": not inserted, "event_key": env.event_key()}
+        if repo.get_asset(env.tenant_id, env.asset_id) is None:
+            raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        return pipe.ingest_envelope(env)
 
     @router.get("/telemetry/{asset_id}")
     def query_telemetry(
@@ -528,26 +531,35 @@ def build_platform_router(
     @router.post("/telemetry/batch")
     def ingest_telemetry_batch(req: TelemetryBatchRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
-        inserted = dups = 0
+        inserted = dups = rejected = 0
         last_asset = ""
+        if req.run_inference and len({(e.tenant_id, e.asset_id) for e in req.envelopes}) > 1:
+            raise HTTPException(status_code=422, detail="Inference batch must target a single tenant and asset")
+        # Validate the entire batch before doing writes.
         for env in req.envelopes:
             _assert_tenant(claims, env.tenant_id)
+            if repo.get_asset(env.tenant_id, env.asset_id) is None:
+                raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
+        for env in req.envelopes:
             out = pipe.ingest_envelope(env)
-            if out["duplicate"]:
+            if not out["accepted"]:
+                rejected += 1
+            elif out["duplicate"]:
                 dups += 1
+                last_asset = env.asset_id
             else:
                 inserted += 1
-            last_asset = env.asset_id
+                last_asset = env.asset_id
         diag_out = None
         if req.run_inference and last_asset:
             sid = req.sample_id or f"batch_{int(time.time() * 1000)}"
             try:
                 diag_out = pipe.run_buffered_cycle(
-                    tenant_id=claims.tenant_id, asset_id=last_asset, sample_id=sid, auth_mode="jwt_hs256"
+                    tenant_id=req.envelopes[-1].tenant_id, asset_id=last_asset, sample_id=sid, auth_mode="jwt_hs256"
                 )
             except ModelUnavailableError as exc:
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
-        return {"inserted": inserted, "duplicates": dups, "pipeline": diag_out}
+        return {"inserted": inserted, "duplicates": dups, "rejected": rejected, "pipeline": diag_out}
 
     def _ensure_twin(tenant_id: str, asset_id: str) -> DigitalTwinAsset | None:
         tw = twins.get((tenant_id, asset_id))
@@ -1216,7 +1228,20 @@ def create_platform_app(
                 content={"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body exceeds limit", "request_id": rid}, "detail": "Payload too large"},
             )
         client_ip = request.client.host if request.client else "unknown"
-        if not limiter.allow(client_ip):
+        if request.url.path.startswith("/v2/"):
+            try:
+                client_key = hashlib.sha256(client_ip.encode("utf-8")).hexdigest()
+                allowed = await run_in_threadpool(repo.allow_shared_request, client_key, rate_limit_per_min, 60.0)
+            except Exception:
+                ops_stats["errors"] += 1
+                return JSONResponse(
+                    status_code=503, headers={"X-Request-ID": rid},
+                    content={"error": {"code": "RATE_LIMIT_STORE_UNAVAILABLE", "message": "Request admission unavailable", "request_id": rid}},
+                )
+        else:
+            # Keep operational probe endpoints available if the shared database is down.
+            allowed = limiter.allow(client_ip)
+        if not allowed:
             RATE_LIMIT_COUNTER.inc()
             ops_stats["rate_limited"] += 1
             return JSONResponse(

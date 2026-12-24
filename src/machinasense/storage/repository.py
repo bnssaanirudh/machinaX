@@ -75,6 +75,10 @@ class PlatformRepository:
             "CREATE INDEX IF NOT EXISTS idx_model_gov_audit_time ON model_governance_audit(scope, created_at DESC)",
             "CREATE TABLE IF NOT EXISTS asset_leases (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, owner_id TEXT NOT NULL, lease_expires_at REAL NOT NULL, watermark_time_s REAL NOT NULL DEFAULT 0.0, fencing_token INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
             "CREATE TABLE IF NOT EXISTS lease_fenced_events (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, window_id TEXT NOT NULL, fencing_token INTEGER NOT NULL, owner_id TEXT NOT NULL, recorded_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id, window_id))",
+            "CREATE TABLE IF NOT EXISTS api_rate_limits (client_key TEXT PRIMARY KEY, hits_json TEXT NOT NULL, expires_at REAL NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_api_rate_limits_expiry ON api_rate_limits(expires_at)",
+            "CREATE TABLE IF NOT EXISTS pending_stream_events (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, sensor_id TEXT NOT NULL, sequence INTEGER NOT NULL, device_time_s REAL NOT NULL, payload_json TEXT NOT NULL, PRIMARY KEY(tenant_id, asset_id, sensor_id, sequence))",
+            "CREATE INDEX IF NOT EXISTS idx_pending_stream_window ON pending_stream_events(tenant_id, asset_id, sensor_id, device_time_s DESC, sequence DESC)",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_diagnostics_unique_sample ON diagnostics(tenant_id, asset_id, sample_id)",
         ]
         with self._lock:
@@ -188,7 +192,7 @@ class PlatformRepository:
             rows = self.conn.execute("SELECT * FROM devices WHERE tenant_id=? ORDER BY device_id", (tenant_id,)).fetchall()
         return [dict(r) for r in rows]
 
-    def insert_telemetry_idempotent(self, env: TelemetryEnvelopeV2) -> bool:
+    def insert_telemetry_idempotent(self, env: TelemetryEnvelopeV2, *, stream_pending: bool = False) -> bool:
         """Transactional idempotent write into telemetry_points + outbox_events (same tenant only)."""
         ev_id = env.event_key()
         with self._lock:
@@ -209,6 +213,18 @@ class PlatformRepository:
                     self.conn.execute(
                         "INSERT OR IGNORE INTO outbox_events(event_id, tenant_id, event_type, payload_json, status, attempts, next_retry_at, last_error, created_at) VALUES(?,?,?,?, 'PENDING', 0, ?, '', ?)",
                         (ev_id, env.tenant_id, "telemetry.ingested", env.model_dump_json(), time.time(), time.time()),
+                    )
+                if inserted and stream_pending:
+                    lease = self.conn.execute(
+                        "SELECT watermark_time_s FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                        (env.tenant_id, env.asset_id),
+                    ).fetchone()
+                    if lease and float(lease[0]) > 0 and env.device_time_s <= float(lease[0]):
+                        stream_pending = False
+                if inserted and stream_pending:
+                    self.conn.execute(
+                        "INSERT INTO pending_stream_events VALUES(?,?,?,?,?,?)",
+                        (env.tenant_id, env.asset_id, env.sensor_id, env.sequence, env.device_time_s, env.model_dump_json()),
                     )
                 self.conn.execute("COMMIT")
                 return inserted
@@ -247,6 +263,27 @@ class PlatformRepository:
             except Exception:
                 self.conn.execute("ROLLBACK")
                 raise
+
+    def pending_stream_events(self, tenant_id: str, asset_id: str, limit_per_channel: int) -> tuple[list[TelemetryEnvelopeV2], int]:
+        """Bounded per-channel snapshot of durable, unacknowledged stream events."""
+        with self._lock:
+            rows = self.conn.execute(
+                """SELECT payload_json, total FROM (
+                       SELECT payload_json, COUNT(*) OVER () AS total, ROW_NUMBER() OVER (
+                           PARTITION BY sensor_id ORDER BY device_time_s DESC, sequence DESC
+                       ) AS rn FROM pending_stream_events WHERE tenant_id=? AND asset_id=?
+                   ) WHERE rn<=?""",
+                (tenant_id, asset_id, limit_per_channel),
+            ).fetchall()
+        return [TelemetryEnvelopeV2.model_validate_json(r[0]) for r in rows], int(rows[0][1]) if rows else 0
+
+    def get_asset_watermark(self, tenant_id: str, asset_id: str) -> float | None:
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT watermark_time_s FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                (tenant_id, asset_id),
+            ).fetchone()
+        return float(row[0]) if row else None
 
     def query_telemetry(self, tenant_id: str, asset_id: str, *, sensor_id: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
         with self._lock:
@@ -884,11 +921,11 @@ class PlatformRepository:
         ttl_s: float = 30.0,
     ) -> tuple[bool, dict[str, Any]]:
         """Atomic durable per-asset lease with automatic expiry reclaim across processes (C213)."""
-        now = time.time()
-        exp = now + max(1.0, ttl_s)
         with self._lock:
             self.conn.execute("BEGIN IMMEDIATE")
             try:
+                now = time.time()
+                exp = now + max(1.0, ttl_s)
                 cur_row = self.conn.execute(
                     "SELECT * FROM asset_leases WHERE tenant_id=? AND asset_id=?",
                     (tenant_id, asset_id),
@@ -899,7 +936,7 @@ class PlatformRepository:
                         (tenant_id, asset_id, owner_id, exp, now),
                     )
                     ok = True
-                elif str(cur_row["owner_id"]) == owner_id:
+                elif str(cur_row["owner_id"]) == owner_id and float(cur_row["lease_expires_at"]) > now:
                     self.conn.execute(
                         "UPDATE asset_leases SET lease_expires_at=?, updated_at=? WHERE tenant_id=? AND asset_id=? AND owner_id=?",
                         (exp, now, tenant_id, asset_id, owner_id),
@@ -952,10 +989,10 @@ class PlatformRepository:
         watermark_time_s: float,
     ) -> bool:
         """Atomically verify lease owner + fencing_token + expiry before committing a window (C222)."""
-        now = time.time()
         with self._lock:
             self.conn.execute("BEGIN IMMEDIATE")
             try:
+                now = time.time()
                 lr = self.conn.execute(
                     "SELECT owner_id, fencing_token, lease_expires_at FROM asset_leases WHERE tenant_id=? AND asset_id=?",
                     (tenant_id, asset_id),
@@ -981,6 +1018,85 @@ class PlatformRepository:
                 )
                 self.conn.execute("COMMIT")
                 return True
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def persist_fenced_diagnostic(
+        self, *, tenant_id: str, asset_id: str, window_id: str, owner_id: str,
+        fencing_token: int, watermark_time_s: float, expected_pending_count: int, record: dict[str, Any],
+        attribution: dict[str, Any] | None, asset_status: str, alert_severity: str,
+        alert_reason: str, alert_message: str, actor_id: str,
+    ) -> tuple[dict[str, Any], dict[str, Any] | None] | None:
+        """Apply fence, diagnostic, status, alert/audit and stream acknowledgement atomically."""
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                now = time.time()
+                lr = self.conn.execute(
+                    "SELECT owner_id, fencing_token, lease_expires_at FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                    (tenant_id, asset_id),
+                ).fetchone()
+                if not lr or lr[0] != owner_id or int(lr[1]) != fencing_token or float(lr[2]) <= now:
+                    self.conn.execute("ROLLBACK")
+                    return None
+                count = self.conn.execute(
+                    "SELECT COUNT(*) FROM pending_stream_events WHERE tenant_id=? AND asset_id=? AND device_time_s<=?",
+                    (tenant_id, asset_id, watermark_time_s),
+                ).fetchone()[0]
+                if int(count) != expected_pending_count:
+                    self.conn.execute("ROLLBACK")
+                    return None
+                inserted = self.conn.execute(
+                    "INSERT OR IGNORE INTO lease_fenced_events VALUES(?,?,?,?,?,?)",
+                    (tenant_id, asset_id, window_id, fencing_token, owner_id, now),
+                ).rowcount
+                if not inserted:
+                    self.conn.execute("ROLLBACK")
+                    return None
+                saved = self.save_diagnostic(tenant_id=tenant_id, asset_id=asset_id, record=record, attribution=attribution)
+                self.update_asset_status(tenant_id, asset_id, asset_status)
+                alert = None
+                if alert_severity:
+                    alert = self.create_alert(tenant_id, asset_id, alert_severity, alert_reason, alert_message)
+                    self.append_alert_audit(
+                        tenant_id=tenant_id, alert_id=alert["alert_id"], actor_id=actor_id,
+                        actor_role="system_advisory", prev_state=None, new_state="OPEN", assignee=None,
+                        review_note=f"Auto-created from diagnostic {saved['diagnostic_id']} ({record['record_digest'][:12]})",
+                    )
+                self.conn.execute(
+                    "UPDATE asset_leases SET watermark_time_s=MAX(watermark_time_s, ?), updated_at=? WHERE tenant_id=? AND asset_id=?",
+                    (watermark_time_s, now, tenant_id, asset_id),
+                )
+                # Once a causal cut is committed, older arrivals remain in raw telemetry but cannot reopen it.
+                self.conn.execute(
+                    "DELETE FROM pending_stream_events WHERE tenant_id=? AND asset_id=? AND device_time_s<=?",
+                    (tenant_id, asset_id, watermark_time_s),
+                )
+                self.conn.execute("COMMIT")
+                return saved, alert
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise
+
+    def allow_shared_request(self, client_key: str, max_requests: int, window_s: float) -> bool:
+        """Exact sliding window, serialized across SQLite WAL connections."""
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                now = time.time()
+                self.conn.execute("DELETE FROM api_rate_limits WHERE expires_at<=?", (now,))
+                row = self.conn.execute("SELECT hits_json FROM api_rate_limits WHERE client_key=?", (client_key,)).fetchone()
+                hits = [float(t) for t in json.loads(row[0]) if float(t) > now - window_s] if row else []
+                allowed = len(hits) < max_requests
+                if allowed:
+                    hits.append(now)
+                    self.conn.execute(
+                        "INSERT INTO api_rate_limits VALUES(?,?,?) ON CONFLICT(client_key) DO UPDATE SET hits_json=excluded.hits_json,expires_at=excluded.expires_at",
+                        (client_key, json.dumps(hits), now + window_s),
+                    )
+                self.conn.execute("COMMIT")
+                return allowed
             except Exception:
                 self.conn.execute("ROLLBACK")
                 raise

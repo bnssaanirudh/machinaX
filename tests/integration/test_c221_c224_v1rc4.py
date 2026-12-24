@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import shutil
 import socket
 import subprocess
@@ -40,8 +41,8 @@ def test_c221_two_replica_inference_syncs_without_registry_endpoint() -> None:
     """Promote on replica A -> infer DIRECTLY on replica B (no /registry/models call!) -> verify model + generation."""
     td = Path(tempfile.mkdtemp(prefix="msx_c221_"))
     db_file = td / "c221.db"
-    jwt_sec = "c221-inf-sync-jwt-secret-32-bytes-min!!"
-    pw = "C221AdminPass!2026"
+    jwt_sec = secrets.token_hex(32)
+    pw = secrets.token_hex(24)
     p1, p2 = _free_port(), _free_port()
 
     def _spawn(port: int) -> subprocess.Popen[bytes]:
@@ -85,9 +86,37 @@ def test_c221_two_replica_inference_syncs_without_registry_endpoint() -> None:
         r2_rb = httpx.post(f"{b2}/v2/assets/hyd_rig_01/replay-recorded", json={"cycle_index": 3, "persist_telemetry": False}, headers=hdr, timeout=30.0).json()
         assert r2_rb["diagnostic"]["record"]["model_id"] == orig_model
         assert r2_rb["diagnostic"]["record"]["evidence"]["registry_generation"] == 3
+        # The first half arrives through the ordinary endpoint on replica A, then A dies.
+        # Replica B must complete the same durable stream window, not its local half only.
+        now = time.time()
+        envelopes = [
+            {"tenant_id": "demo_org", "asset_id": "hyd_rig_01", "sensor_id": "PS1",
+             "source_protocol": "mqtt", "acquisition_type": "simulated_mqtt",
+             "sequence": 990000 + i, "device_time_s": now + i, "ingest_time_s": now + i,
+             "unit": "bar", "value": None, "quality_flags": ["MISSING"]}
+            for i in range(8)
+        ]
+        for env in envelopes[:4]:
+            reply = httpx.post(f"{b1}/v2/telemetry", json=env, headers=hdr, timeout=10.0)
+            assert reply.status_code == 200 and reply.json()["accepted"]
+        s1.terminate()
+        s1.wait(timeout=10)
+        batch = {"envelopes": envelopes[4:], "run_inference": True, "sample_id": "cross_replica_stream"}
+        result = httpx.post(f"{b2}/v2/telemetry/batch", json=batch, headers=hdr, timeout=30.0)
+        assert result.status_code == 200, result.text
+        diagnosis = result.json()["pipeline"]
+        assert diagnosis["status"] == "DIAGNOSED", diagnosis
+        record = diagnosis["diagnostic"]["record"]
+        assert record["evidence"]["window_assembly"]["channel_counts"]["PS1"] == 8
+        assert record["evidence"]["synthetic_or_demo"] is True
+        again = httpx.post(f"{b2}/v2/telemetry/batch", json=batch, headers=hdr, timeout=30.0)
+        assert again.json()["duplicates"] == 4
+        assert again.json()["pipeline"]["status"] == "INSUFFICIENT_WINDOW"
+
     finally:
         for s in (s1, s2):
-            s.terminate()
+            if s.poll() is None:
+                s.terminate()
             try:
                 s.wait(timeout=5)
             except subprocess.TimeoutExpired:
@@ -131,15 +160,16 @@ def test_c222_fencing_token_blocks_expired_worker(tmp_path: Path) -> None:
 
 
 def test_c224_legacy_gov_audit_and_lease_security(tmp_path: Path) -> None:
-    pw = "C224SecPass!2026"
-    app = create_platform_app(db_path=tmp_path / "sec.db", jwt_secret="c224-sec-jwt-secret-32-bytes-minimum!!", seed_demo_tenant=True, demo_admin_password=pw)
+    pw = secrets.token_hex(24)
+    app = create_platform_app(db_path=tmp_path / "sec.db", jwt_secret=secrets.token_hex(32), seed_demo_tenant=True, demo_admin_password=pw)
     try:
         c = TestClient(app)
         assert c.get("/health").json()["version"] == "1.0.0-rc4"
         tok_a = c.post("/v2/auth/login", json={"tenant_id": "demo_org", "username": "demo_admin", "password": pw}).json()["access_token"]
         hdr_a = {"Authorization": f"Bearer {tok_a}"}
-        assert c.post("/v2/users", json={"username": "rel_sec", "password": "RelSecPassword!1", "role": "reliability_engineer"}, headers=hdr_a).status_code == 200
-        tok_r = c.post("/v2/auth/login", json={"tenant_id": "demo_org", "username": "rel_sec", "password": "RelSecPassword!1"}).json()["access_token"]
+        rel_pw = secrets.token_hex(24)
+        assert c.post("/v2/users", json={"username": "rel_sec", "password": rel_pw, "role": "reliability_engineer"}, headers=hdr_a).status_code == 200
+        tok_r = c.post("/v2/auth/login", json={"tenant_id": "demo_org", "username": "rel_sec", "password": rel_pw}).json()["access_token"]
         hdr_r = {"Authorization": f"Bearer {tok_r}"}
 
         # Legacy governance promote & global registry audit require global admin

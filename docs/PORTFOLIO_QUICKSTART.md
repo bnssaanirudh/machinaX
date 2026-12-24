@@ -1,21 +1,21 @@
-# Portfolio Quickstart — MachinaSense-X `v1.0.0-rc4` (`C227`)
+# Portfolio Quickstart â€” MachinaSense-X `v1.0.0-rc4` (`C227`)
 
 Run the full FastAPI + React 18 control room locally in under 3 minutes with zero paid cloud accounts, zero Kubernetes setup, and zero multi-GB downloads.
 
 ## 1. One-Command Local Demo
 ### Windows (PowerShell)
 ```powershell
-$env:MACHINASENSE_DEMO_PASSWORD = "ChangeMe!LocalDemo2026"
+$env:MACHINASENSE_DEMO_PASSWORD = Read-Host "Choose a unique local demo password"
 .\scripts\demo_start.ps1
 ```
 
 ### Linux / macOS
 ```bash
-export MACHINASENSE_DEMO_PASSWORD="ChangeMe!LocalDemo2026"
+read -rs -p "Choose a unique local demo password: " MACHINASENSE_DEMO_PASSWORD; export MACHINASENSE_DEMO_PASSWORD; echo
 bash scripts/demo_start.sh
 ```
 
-Open `http://127.0.0.1:5173` → **Open Console** → **Connect /v2 API**:
+Open `http://127.0.0.1:5173` â†’ **Open Console** â†’ **Connect /v2 API**:
 - **Tenant ID:** `demo_org`
 - **Username:** `demo_admin`
 - **Password:** value of `MACHINASENSE_DEMO_PASSWORD`
@@ -33,7 +33,7 @@ Open `http://127.0.0.1:5173` → **Open Console** → **Connect /v2 API**:
 docker compose -f infra/docker-compose.prod.yml config --quiet
 docker compose -f infra/docker-compose.prod.yml up -d --build --wait
 ```
-Runs TimescaleDB (`2.17.2-pg16`, migrations `001`–`008`), hardened slim **`Dockerfile.api`** (zero `pillow`, `read_only: true`, `cap_drop: [ALL]`), Mosquitto (`2.0.20`), Prometheus, and Grafana.
+Runs TimescaleDB (`2.17.2-pg16`, migrations `001`â€“`008`), hardened slim **`Dockerfile.api`** (zero `pillow`, `read_only: true`, `cap_drop: [ALL]`), Mosquitto (`2.0.20`), Prometheus, and Grafana.
 
 ## 4. Verification Commands
 ```bash
