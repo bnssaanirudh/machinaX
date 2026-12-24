@@ -1,0 +1,22 @@
+{
+  "scope": "synthetic local TestClient application, actual model inference, SQLite; checkpoint only",
+  "status": "VERIFIED_PARTIAL_CHECKPOINT",
+  "start_utc": "2026-12-24T10:59:25.622369+00:00",
+  "last_heartbeat_utc": "2026-12-24T16:11:28.624709+00:00",
+  "elapsed_s": 18723,
+  "cycles": 313,
+  "events": 42568,
+  "verified_prediction_digests": 313,
+  "successful_restart_boundaries": 5,
+  "db_integrity": "ok",
+  "heartbeat_gaps_over_180": 0,
+  "max_gap_s": 74.406,
+  "mean_cycle_ms": 356.62,
+  "median_cycle_ms": 297,
+  "p95_cycle_ms": 672,
+  "peak_rss_mb": 337.61,
+  "median_rss_mb": 106.03,
+  "heartbeat_prefix_sha256": "0b62d27fb8904e4b0f6903fe1d39a44490cbecea9d8df464712fde9ac6896387",
+  "full_24h_qualified": false,
+  "runner_summary_present": false
+}

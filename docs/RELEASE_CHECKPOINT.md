@@ -67,3 +67,5 @@ time, gaps, counts, per-prediction digests and SQLite integrity. A short smoke r
 reports SHORT_RUN and exits nonzero even when all its checks pass. Run output
 includes a local test database and should stay private. This is a synthetic
 application qualification, with no network, plant or hardware claims.
+
+Verified partial endurance evidence: [24 December 2026 checkpoint](ENDURANCE_CHECKPOINT_20261224.md). This does not close the 24-hour qualification gate.
