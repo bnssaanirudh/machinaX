@@ -179,6 +179,10 @@ jobs:
                   dup = evt.model_copy(update={'ingest_time_s': now_s+1})
                   assert peer_pipe.ingest_envelope(dup)['duplicate']
           assert peer.pending_stream_events('org_stream_ci', 'stream_rig', 2000)[1] == 8
+          from types import SimpleNamespace
+          from machinasense.serving.stream_worker import drain
+          worker = SimpleNamespace(state=SimpleNamespace(repo=peer, pipeline=peer_pipe))
+          assert drain(worker).get('INCOMPLETE_CYCLE_DURATION') == 1
           stream_result = peer_pipe.run_buffered_cycle(tenant_id='org_stream_ci', asset_id='stream_rig', sample_id='pg_stream_ci', compute_attribution=False)
           assert stream_result['status'] == 'DIAGNOSED', stream_result
           stream_record = PredictionRecord.model_validate(stream_result['diagnostic']['record'])

@@ -1,0 +1,63 @@
+name: Disposable cluster recovery and image audit
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/rc4-release-validation"]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build API locally
+        run: docker build -f Dockerfile.api -t machina-api:validation .
+      - name: Scan API image for critical and high findings
+        run: |
+          docker save machina-api:validation -o /tmp/api.tar
+          docker run --rm -v /tmp/api.tar:/scan.tar:ro aquasec/trivy:0.61.1 image --input /scan.tar --severity HIGH,CRITICAL --format json > /tmp/scan.json
+          jq '[.Results[]?.Vulnerabilities[]? | {PkgName,VulnerabilityID,Severity,FixedVersion}]' /tmp/scan.json
+      - name: Upload scan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-image-audit
+          path: /tmp/scan.json
+      - name: Create disposable Kubernetes cluster
+        if: "!cancelled()"
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: validation
+      - name: Boot TimescaleDB and verify replica replacement
+        if: "!cancelled()"
+        run: |
+          set -euo pipefail
+          kind load docker-image machina-api:validation --name validation
+          dbpw=$(openssl rand -hex 24)
+          signing=$(openssl rand -hex 32)
+          echo "::add-mask::$dbpw"
+          echo "::add-mask::$signing"
+          kubectl create secret generic machinasense-secrets --from-literal=database-url="postgresql://postgres:$dbpw@db:5432/postgres" --from-literal=jwt-secret="$signing" --from-literal=POSTGRES_PASSWORD="$dbpw"
+          kubectl create deployment db --image=timescale/timescaledb:2.17.2-pg16 --replicas=0
+          kubectl set env deployment/db --from=secret/machinasense-secrets --keys=POSTGRES_PASSWORD
+          kubectl scale deployment/db --replicas=1
+          kubectl expose deployment db --port=5432
+          kubectl rollout status deployment/db --timeout=180s
+          for i in {1..60}; do kubectl exec deployment/db -- pg_isready -h 127.0.0.1 -U postgres && break; sleep 2; done
+          for f in migrations/postgres/*.sql; do kubectl exec -i deployment/db -- psql -v ON_ERROR_STOP=1 -U postgres < "$f"; done
+          sed 's|image: ghcr.io/bnssaanirudh/machinax:.*|image: machina-api:validation|' infra/k8s/api-deployment.yaml | kubectl apply -f -
+          kubectl apply -f infra/k8s/pdb.yaml
+          kubectl rollout status deployment/machinasense-api --timeout=240s
+          pod=$(kubectl get pods -l app=machinasense-api -o jsonpath='{.items[0].metadata.name}')
+          kubectl delete pod "$pod" --wait=true
+          kubectl rollout status deployment/machinasense-api --timeout=180s
+          kubectl wait --for=condition=Ready pod -l app=machinasense-api --timeout=180s
+          test "$(kubectl get deployment machinasense-api -o jsonpath='{.status.readyReplicas}')" = 2
+          kubectl exec deployment/machinasense-api -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=5).status)"
+          kubectl exec deployment/machinasense-api -- python -m machinasense.serving.stream_worker --once
+      - name: Show pod state
+        if: failure()
+        run: kubectl get pods -o wide

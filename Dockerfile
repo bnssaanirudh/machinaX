@@ -13,7 +13,7 @@ WORKDIR /app
 
 COPY pyproject.toml README.md requirements.lock ./
 # Install core runtime dependencies BEFORE copying app source so code edits hit Docker cache
-RUN pip install --upgrade pip && \
+RUN pip install --upgrade pip "setuptools>=78.1.1" && \
     pip install --extra-index-url https://download.pytorch.org/whl/cpu \
         numpy pandas scipy scikit-learn pydantic pyyaml httpx fastapi uvicorn streamlit \
         "torch>=2.4,<3.0" "xgboost>=2.1,<4.0" \

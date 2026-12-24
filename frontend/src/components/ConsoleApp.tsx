@@ -496,6 +496,10 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
           Overview / Landing
         </button>
 
+        <select className="mobile-view-picker" aria-label="Console view" value={tab}
+          onChange={event => setTab(event.target.value as ConsoleTab)}>
+          {nav.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
         {nav.map((item) => {
           const Icon = item.icon;
           return (
@@ -532,15 +536,16 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             <button type="button" className="ca-btn sm" onClick={() => setCmdOpen(true)} aria-label="Open command palette">
               <Search size={12} aria-hidden="true" /> Quick Jump <span className="cmdk-kbd" style={{ marginLeft: 4 }}>Ctrl+K</span>
             </button>
-            <span className={`pill ${jwtToken ? 'ok' : mode === 'OFFLINE_EXAMPLE' ? 'sim' : 'bad'}`}>
-              {jwtToken ? `LIVE /v2 (${authUser?.role})` : mode}
+            <span className={`pill ${connError ? 'bad' : jwtToken ? 'ok' : mode === 'OFFLINE_EXAMPLE' ? 'sim' : 'bad'}`}>
+              {connError ? 'CONNECTION ERROR' : jwtToken ? `LIVE /v2 (${authUser?.role})` : mode}
             </span>
           </div>
         </div>
 
         {connError && (
           <div className="paper-card" role="alert" style={{ marginBottom: 14, borderColor: '#dc2626' }}>
-            <strong style={{ color: '#dc2626' }}>Backend / Session Error (No Silent Fallback):</strong> {connError}
+            <strong style={{ color: '#dc2626' }}>Connection failed. Displayed readings may be stale.</strong> {connError}
+            {jwtToken && <button type="button" className="ca-btn sm" onClick={() => void fetchLiveAll(jwtToken)}>Retry connection</button>}
           </div>
         )}
 

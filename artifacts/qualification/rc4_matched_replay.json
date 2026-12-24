@@ -1,0 +1,69 @@
+{
+  "active_model": "ensemble_uci447@1.0.0",
+  "cache_state": "LRU(16) decimated <=240pt + C221 per-inference registry sync",
+  "cpu_pct_sample": 0.0,
+  "live_server_rss_mb": 393.38,
+  "results": [
+    {
+      "concurrency": 1,
+      "errors": 0,
+      "mean_ms": 102.132,
+      "p50_ms": 98.504,
+      "p95_ms": 116.578,
+      "p99_ms": 123.111,
+      "persist_telemetry": false,
+      "rps": 9.78
+    },
+    {
+      "concurrency": 4,
+      "errors": 0,
+      "mean_ms": 271.652,
+      "p50_ms": 262.249,
+      "p95_ms": 318.749,
+      "p99_ms": 319.76,
+      "persist_telemetry": false,
+      "rps": 14.58
+    },
+    {
+      "concurrency": 8,
+      "errors": 0,
+      "mean_ms": 586.095,
+      "p50_ms": 589.873,
+      "p95_ms": 616.2,
+      "p99_ms": 616.661,
+      "persist_telemetry": false,
+      "rps": 13.28
+    },
+    {
+      "concurrency": 1,
+      "errors": 0,
+      "mean_ms": 112.227,
+      "p50_ms": 108.349,
+      "p95_ms": 125.328,
+      "p99_ms": 129.497,
+      "persist_telemetry": true,
+      "rps": 8.91
+    },
+    {
+      "concurrency": 4,
+      "errors": 0,
+      "mean_ms": 326.377,
+      "p50_ms": 303.326,
+      "p95_ms": 473.558,
+      "p99_ms": 474.765,
+      "persist_telemetry": true,
+      "rps": 11.66
+    },
+    {
+      "concurrency": 8,
+      "errors": 0,
+      "mean_ms": 676.955,
+      "p50_ms": 679.589,
+      "p95_ms": 975.602,
+      "p99_ms": 1001.319,
+      "persist_telemetry": true,
+      "rps": 11.24
+    }
+  ],
+  "suite": "c224_matched_benchmark_v1_0_0_rc4"
+}

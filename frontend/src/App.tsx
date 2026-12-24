@@ -51,7 +51,7 @@ export default function App() {
   }, []);
 
   const openConsole = (tab?: string) => {
-    const allowed: ConsoleTab[] = ['fleet', 'asset', 'sensors', 'investigate', 'alerts', 'rul', 'models', 'admin'];
+    const allowed: ConsoleTab[] = ['fleet', 'asset', 'sensors', 'investigate', 'alerts', 'rul', 'models', 'admin', 'reliability', 'twin', 'incidents'];
     const next = (tab && allowed.includes(tab as ConsoleTab) ? tab : 'fleet') as ConsoleTab;
     transitionTo('console', 'OPENING FLEET CONSOLE', next);
   };

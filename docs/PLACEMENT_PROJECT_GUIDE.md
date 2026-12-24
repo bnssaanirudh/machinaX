@@ -1,4 +1,12 @@
-# MachinaSense-X — Placement Project Guide (`v1.0.0-rc3`)
+# MachinaSense-X — Placement Project Guide (RC4)
+
+## Current interview evidence
+
+See [release checkpoint](RELEASE_CHECKPOINT.md) for the three-minute walkthrough. In the guarded three-model experiment, 83 of 812 accepted cycles were wrong across 2,205 cycles. A post-hoc stricter cutoff accepted only 198 and missed a full fold. Do not cite that result as verified reliability.
+
+Explain how pending rows and a fencing token keep stale workers from committing. The optional background worker drains complete windows. SQL admission is shared across API replicas. In the local matched replay benchmark 96 requests across six configurations completed without errors, with 303 ms median latency at concurrency four with persistence. See [replay results](../artifacts/qualification/rc4_matched_replay.json). These measurements cover a single development host.
+
+## Archived RC3 baseline and interview questions
 
 > **Repository:** https://github.com/bnssaanirudh/machinaX (`origin/main` @ `0bc50aa`)
 > **Verified Baseline:** `204 DONE / 15 PARTIAL / 1 BLOCKED` (`220` tickets) · Triple-green CI (`verify` + `browser-e2e` [`51337714070`](https://github.com/bnssaanirudh/machinaX/actions/runs/51337714070), `live-services` [`51337714056`](https://github.com/bnssaanirudh/machinaX/actions/runs/51337714056)) · `94` offline pytest · `mypy` `98/98` · `Bandit` `0 HIGH / 0 MEDIUM / 11 LOW`.
