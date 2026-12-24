@@ -27,6 +27,7 @@ def test_multitenant_isolation_jwt_rbac_alerts_and_prometheus(tmp_path: Path) ->
     repo.create_user("org_a", "alice", "StrongPassA!1", "org_admin")
     repo.create_user("org_b", "bob", "StrongPassB!2", "operator")
     repo.create_user("org_a", "eng_a", "StrongPassE!3", "reliability_engineer")
+    repo.create_user("org_a", "root_a", "StrongPassR!4", "admin")
     repo.upsert_asset("org_a", "pump_a", "hydraulic_test_rig", "Pump A")
     repo.upsert_asset("org_b", "pump_b", "hydraulic_test_rig", "Pump B")
     app.state.twins[("org_a", "pump_a")] = build_hydraulic_rig_twin("org_a", "pump_a")
@@ -38,9 +39,11 @@ def test_multitenant_isolation_jwt_rbac_alerts_and_prometheus(tmp_path: Path) ->
     tok_a = client.post("/v2/auth/login", json={"tenant_id": "org_a", "username": "alice", "password": "StrongPassA!1"}).json()["access_token"]
     tok_b = client.post("/v2/auth/login", json={"tenant_id": "org_b", "username": "bob", "password": "StrongPassB!2"}).json()["access_token"]
     tok_e = client.post("/v2/auth/login", json={"tenant_id": "org_a", "username": "eng_a", "password": "StrongPassE!3"}).json()["access_token"]
+    tok_r = client.post("/v2/auth/login", json={"tenant_id": "org_a", "username": "root_a", "password": "StrongPassR!4"}).json()["access_token"]
     ha = {"Authorization": f"Bearer {tok_a}"}
     hb = {"Authorization": f"Bearer {tok_b}"}
     he = {"Authorization": f"Bearer {tok_e}"}
+    hr = {"Authorization": f"Bearer {tok_r}"}
 
     # Cross-tenant isolation strictly enforced!
     assert client.get("/v2/assets?tenant_id=org_b", headers=ha).status_code == 403
@@ -64,11 +67,12 @@ def test_multitenant_isolation_jwt_rbac_alerts_and_prometheus(tmp_path: Path) ->
     cmms_schema = json.loads(Path("schemas/cmms_advisory_export.v1.schema.json").read_text(encoding="utf-8"))
     jsonschema.validate(instance=exp, schema=cmms_schema)
 
-    # Governance blocks automated promotion
-    assert client.post("/v2/governance/models/transition", headers=he, json={"model_id": "m_cand", "action": "promote", "automated": True}).status_code == 403
+    # Governance blocks automated promotion AND restricts promote to global admin (C221/C224)
+    assert client.post("/v2/governance/models/transition", headers=hr, json={"model_id": "m_cand", "action": "promote", "automated": True}).status_code == 403
     assert client.post("/v2/governance/models/transition", headers=he, json={"model_id": "m_cand", "action": "validate"}).status_code == 200
     assert client.post("/v2/governance/models/transition", headers=he, json={"model_id": "m_cand", "action": "approve"}).status_code == 200
-    assert client.post("/v2/governance/models/transition", headers=he, json={"model_id": "m_cand", "action": "promote"}).json()["state"] == "ACTIVE"
+    assert client.post("/v2/governance/models/transition", headers=he, json={"model_id": "m_cand", "action": "promote"}).status_code == 403
+    assert client.post("/v2/governance/models/transition", headers=hr, json={"model_id": "m_cand", "action": "promote"}).json()["state"] == "ACTIVE"
 
     # Logout revokes JWT
     client.post("/v2/auth/logout", headers=hb)

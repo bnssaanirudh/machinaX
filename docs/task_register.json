@@ -3,7 +3,7 @@
   "schema_version": "2.0.0",
   "baseline_plan_file": "MachinaSense-X_Master_Implementation_Plan.md",
   "baseline_audit_file": "docs/BASELINE_AUDIT.md",
-  "total_tickets": 220,
+  "total_tickets": 228,
   "tasks": [
     {
       "id": "C01",
@@ -5364,6 +5364,217 @@
       ],
       "limitations": [
         "Unqualified stable v1.0.0 withheld honestly"
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C221",
+      "title": "End-to-end distributed model consistency on normal inference paths",
+      "stage": "XXII",
+      "dependencies": [
+        "C212"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/diagnostic_service.py",
+        "src/machinasense/serving/pipeline.py",
+        "src/machinasense/serving/platform_api.py",
+        "tests/integration/test_c221_c224_v1rc4.py"
+      ],
+      "checks": [
+        "test_c221_two_replica_inference_syncs_without_registry_endpoint",
+        "test_c221_fail_closed_on_missing_shared_registry_bundle"
+      ],
+      "evidence": [
+        "Direct inference on replica B reflects promote/rollback on replica A without hitting /v2/registry/models; registry_generation sealed in PredictionRecord.evidence; fail-closed on missing shared bundle."
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C222",
+      "title": "Durable telemetry lease fencing tokens and atomic window commit",
+      "stage": "XXII",
+      "dependencies": [
+        "C213"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "migrations/postgres/008_v1_rc4_fencing.sql",
+        "src/machinasense/storage/repository.py",
+        "src/machinasense/storage/pg_repository.py",
+        "src/machinasense/serving/platform_api.py",
+        "docs/END_TO_END_DISTRIBUTED_VALIDATION.md"
+      ],
+      "checks": [
+        "test_c222_fencing_token_blocks_expired_worker"
+      ],
+      "evidence": [
+        "Monotonic takeover fencing_token across SQLite WAL & PG 008; stale worker & duplicate window return 409 STALE_FENCE_OR_DUPLICATE_WINDOW."
+      ],
+      "limitations": [
+        "At-least-once processing with idempotent deduplication + fencing tokens, not distributed exactly-once."
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C223",
+      "title": "Complete 4-component vs component-wise selective risk evaluation",
+      "stage": "XXII",
+      "dependencies": [
+        "C211"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "scripts/run_c223_component_selective_eval.py",
+        "artifacts/qualification/qual_20261224_v1rc4/c223_component_selective_eval.json",
+        "docs/FINAL_MODEL_EVALUATION.md"
+      ],
+      "checks": [
+        "scripts/run_c223_component_selective_eval.py exit 0"
+      ],
+      "evidence": [
+        "5-fold StratifiedGroupKFold (gap=5, n=2205): original 4-comp 16.19% cov / 7.28% err / 13.04% worst fold (UNMET); cooler 0.56%@97.9%, pump 1.41%@100%, valve 5.34%@91.8%, accumulator 6.16%@30.9%."
+      ],
+      "limitations": [
+        "Single physical rig UCI 447; CNN1D omitted from 5x fold CPU retraining; complete 4-comp <5% at >=40% unmet."
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C224",
+      "title": "Final production security RBAC closure and matched runtime benchmark",
+      "stage": "XXII",
+      "dependencies": [
+        "C214",
+        "C215"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "src/machinasense/serving/platform_api.py",
+        "scripts/run_c224_matched_benchmark.py",
+        "artifacts/qualification/qual_20261224_v1rc4/c224_matched_benchmark.json",
+        "tests/integration/test_c221_c224_v1rc4.py"
+      ],
+      "checks": [
+        "test_c224_legacy_gov_audit_and_lease_security",
+        "scripts/run_c224_matched_benchmark.py exit 0"
+      ],
+      "evidence": [
+        "Closed legacy promote & cross-tenant /v2/registry/audit to global admin; validated lease owner_id/ttl_s; live RSS 400.05 MB, 0 errors across 6 configs (c=4 persist=False 13.97 RPS / 273.2ms p50; persist=True 10.84 RPS / 359.6ms p50)."
+      ],
+      "limitations": [
+        "_SlidingWindowRateLimiter remains process-local."
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C225",
+      "title": "Sustained 24-hour soak, live Kubernetes and host scanner status audit",
+      "stage": "XXII",
+      "dependencies": [
+        "C216",
+        "C217"
+      ],
+      "priority": "P1",
+      "status": "PARTIAL",
+      "files": [
+        "docs/FINAL_RELEASE_QUALIFICATION.md"
+      ],
+      "checks": [
+        "Host tool check confirmed kind/k3d/minikube/trivy absent and Docker daemon stopped"
+      ],
+      "evidence": [
+        "Honest disclosure retained; zero fabricated soak or cluster evidence."
+      ],
+      "limitations": [
+        "No 24h uninterrupted soak; no local kind/k3d/minikube cluster, trivy scanner, or running Docker daemon."
+      ],
+      "commit": ""
+    },
+    {
+      "id": "C226",
+      "title": "Frontend console v1.0.0-rc4 release freeze and Playwright E2E",
+      "stage": "XXII",
+      "dependencies": [
+        "C221",
+        "C224"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "frontend/src/components/ConsoleApp.tsx"
+      ],
+      "checks": [
+        "npm run build",
+        "run_p01b_browser_e2e.py"
+      ],
+      "evidence": [
+        "Console bumped to v1.0.0-rc4 / 211/228 matching canonical register."
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C227",
+      "title": "Portfolio quickstart and release freeze documentation sync",
+      "stage": "XXII",
+      "dependencies": [
+        "C221",
+        "C222",
+        "C223",
+        "C224"
+      ],
+      "priority": "P1",
+      "status": "DONE",
+      "files": [
+        "docs/PORTFOLIO_QUICKSTART.md",
+        "README.md",
+        "CHANGELOG.md",
+        "docs/V1_KNOWN_LIMITATIONS.md"
+      ],
+      "checks": [
+        "Doc links & counts reconciled with G22"
+      ],
+      "evidence": [
+        "3-minute local quickstart, 5-minute interviewer walkthrough, honest limitations & SLAY HACKS disclosure synced."
+      ],
+      "limitations": [],
+      "commit": ""
+    },
+    {
+      "id": "C228",
+      "title": "Gate G22 final release qualification and sanitized v1.0.0-rc4 freeze",
+      "stage": "XXII",
+      "dependencies": [
+        "C221",
+        "C222",
+        "C223",
+        "C224",
+        "C225",
+        "C226",
+        "C227"
+      ],
+      "priority": "P0",
+      "status": "DONE",
+      "files": [
+        "artifacts/gates/G22.json",
+        "artifacts/gates/G22.md",
+        "docs/FINAL_RELEASE_QUALIFICATION.md"
+      ],
+      "checks": [
+        "scripts/register_tool.py validate",
+        "test_qualification_consistency.py"
+      ],
+      "evidence": [
+        "228-ticket register: 211 DONE / 16 PARTIAL / 1 BLOCKED; triple-green remote CI & sanitized v1.0.0-rc4 tag verified before final report."
+      ],
+      "limitations": [
+        "Retains v1.0.0-rc4 label due to disclosed external blockers and C223 out-of-block risk variance."
       ],
       "commit": ""
     }

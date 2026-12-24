@@ -73,7 +73,8 @@ class PlatformRepository:
             "CREATE TABLE IF NOT EXISTS model_registry_state (scope TEXT PRIMARY KEY, active_model_id TEXT NOT NULL, previous_model_id TEXT, generation INTEGER NOT NULL DEFAULT 1, updated_by TEXT NOT NULL DEFAULT 'system', updated_at REAL NOT NULL)",
             "CREATE TABLE IF NOT EXISTS model_governance_audit (audit_id TEXT PRIMARY KEY, scope TEXT NOT NULL, action TEXT NOT NULL, actor_id TEXT NOT NULL, from_model_id TEXT, to_model_id TEXT NOT NULL, expected_generation INTEGER, resulting_generation INTEGER, outcome TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_model_gov_audit_time ON model_governance_audit(scope, created_at DESC)",
-            "CREATE TABLE IF NOT EXISTS asset_leases (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, owner_id TEXT NOT NULL, lease_expires_at REAL NOT NULL, watermark_time_s REAL NOT NULL DEFAULT 0.0, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE TABLE IF NOT EXISTS asset_leases (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, owner_id TEXT NOT NULL, lease_expires_at REAL NOT NULL, watermark_time_s REAL NOT NULL DEFAULT 0.0, fencing_token INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id), FOREIGN KEY(tenant_id, asset_id) REFERENCES assets(tenant_id, asset_id))",
+            "CREATE TABLE IF NOT EXISTS lease_fenced_events (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, window_id TEXT NOT NULL, fencing_token INTEGER NOT NULL, owner_id TEXT NOT NULL, recorded_at REAL NOT NULL, PRIMARY KEY(tenant_id, asset_id, window_id))",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_diagnostics_unique_sample ON diagnostics(tenant_id, asset_id, sample_id)",
         ]
         with self._lock:
@@ -81,6 +82,9 @@ class PlatformRepository:
             try:
                 for s in stmts:
                     self.conn.execute(s)
+                cols = {str(r[1]) for r in self.conn.execute("PRAGMA table_info(asset_leases)").fetchall()}
+                if "fencing_token" not in cols:
+                    self.conn.execute("ALTER TABLE asset_leases ADD COLUMN fencing_token INTEGER NOT NULL DEFAULT 0")
                 self.conn.execute("COMMIT")
             except Exception:
                 self.conn.execute("ROLLBACK")
@@ -891,13 +895,19 @@ class PlatformRepository:
                 ).fetchone()
                 if cur_row is None:
                     self.conn.execute(
-                        "INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s, updated_at) VALUES(?,?,?,?,0.0,?)",
+                        "INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s, fencing_token, updated_at) VALUES(?,?,?,?,0.0,1,?)",
                         (tenant_id, asset_id, owner_id, exp, now),
                     )
                     ok = True
-                elif str(cur_row["owner_id"]) == owner_id or float(cur_row["lease_expires_at"]) <= now:
+                elif str(cur_row["owner_id"]) == owner_id:
                     self.conn.execute(
-                        "UPDATE asset_leases SET owner_id=?, lease_expires_at=?, updated_at=? WHERE tenant_id=? AND asset_id=?",
+                        "UPDATE asset_leases SET lease_expires_at=?, updated_at=? WHERE tenant_id=? AND asset_id=? AND owner_id=?",
+                        (exp, now, tenant_id, asset_id, owner_id),
+                    )
+                    ok = True
+                elif float(cur_row["lease_expires_at"]) <= now:
+                    self.conn.execute(
+                        "UPDATE asset_leases SET owner_id=?, lease_expires_at=?, fencing_token=fencing_token+1, updated_at=? WHERE tenant_id=? AND asset_id=?",
                         (owner_id, exp, now, tenant_id, asset_id),
                     )
                     ok = True
@@ -929,3 +939,46 @@ class PlatformRepository:
                 (tenant_id, asset_id, owner_id),
             )
             return cur.rowcount > 0
+
+    def commit_fenced_window(
+        self,
+        tenant_id: str,
+        asset_id: str,
+        window_id: str,
+        owner_id: str,
+        fencing_token: int,
+        watermark_time_s: float,
+    ) -> bool:
+        """Atomically verify lease owner + fencing_token + expiry before committing a window (C222)."""
+        now = time.time()
+        with self._lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                lr = self.conn.execute(
+                    "SELECT owner_id, fencing_token, lease_expires_at FROM asset_leases WHERE tenant_id=? AND asset_id=?",
+                    (tenant_id, asset_id),
+                ).fetchone()
+                if (
+                    lr is None
+                    or str(lr["owner_id"]) != owner_id
+                    or int(lr["fencing_token"]) != int(fencing_token)
+                    or float(lr["lease_expires_at"]) <= now
+                ):
+                    self.conn.execute("ROLLBACK")
+                    return False
+                cur = self.conn.execute(
+                    "INSERT OR IGNORE INTO lease_fenced_events(tenant_id, asset_id, window_id, fencing_token, owner_id, recorded_at) VALUES(?,?,?,?,?,?)",
+                    (tenant_id, asset_id, window_id, int(fencing_token), owner_id, now),
+                )
+                if cur.rowcount == 0:
+                    self.conn.execute("ROLLBACK")
+                    return False
+                self.conn.execute(
+                    "UPDATE asset_leases SET watermark_time_s=MAX(watermark_time_s, ?), updated_at=? WHERE tenant_id=? AND asset_id=? AND owner_id=? AND fencing_token=?",
+                    (float(watermark_time_s), now, tenant_id, asset_id, owner_id, int(fencing_token)),
+                )
+                self.conn.execute("COMMIT")
+                return True
+            except Exception:
+                self.conn.execute("ROLLBACK")
+                raise

@@ -50,9 +50,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')
@@ -130,8 +130,12 @@ jobs:
           assert ok_l1 is True and ok_l2 is False
           assert repo.advance_asset_watermark('org_a', 'shared_id', 'worker_1', 120.5) is True
           assert repo.release_asset_lease('org_a', 'shared_id', 'worker_1') is True
-          ok_l3, _ = repo.acquire_asset_lease('org_a', 'shared_id', 'worker_2', ttl_s=30.0)
-          assert ok_l3 is True
+          ok_l3, l3 = repo.acquire_asset_lease('org_a', 'shared_id', 'worker_2', ttl_s=30.0)
+          assert ok_l3 is True and int(l3['fencing_token']) == 2
+          # Exercise 008_v1_rc4_fencing.sql (stale fencing token rejected, active accepted once, dup rejected)
+          assert repo.commit_fenced_window('org_a', 'shared_id', 'pg_win_1', 'worker_1', 1, 200.0) is False
+          assert repo.commit_fenced_window('org_a', 'shared_id', 'pg_win_1', 'worker_2', 2, 200.0) is True
+          assert repo.commit_fenced_window('org_a', 'shared_id', 'pg_win_1', 'worker_2', 2, 250.0) is False
 
           # OutboxEventWorker against REAL Postgres (FOR UPDATE SKIP LOCKED, retry, DEAD_LETTER, DELIVERED)
           env_ok = TelemetryEnvelopeV2(tenant_id='org_a', asset_id='shared_id', sensor_id='PS1', source_protocol='mqtt', acquisition_type='simulated_mqtt', sequence=2, device_time_s=now_s, ingest_time_s=now_s, unit='bar', value=156.0)
@@ -317,7 +321,7 @@ jobs:
           ready = get_json('http://127.0.0.1:8000/ready')
           assert ready['status'] == 'ready' and ready['backend_kind'] == 'postgres', ready
           health = get_json('http://127.0.0.1:8000/health')
-          assert health['version'] == '1.0.0-rc3' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
+          assert health['version'] == '1.0.0-rc4' and health['actuation_enabled'] is False and health['models_loaded'] >= 1, health
           tok = post_json('http://127.0.0.1:8000/v2/auth/login', {'tenant_id': 'demo_org', 'username': 'demo_admin', 'password': 'ci-ephemeral-admin-password-1!'})['access_token']
           hdr = {'Authorization': f'Bearer {tok}'}
           models = get_json('http://127.0.0.1:8000/v2/models', hdr)['models']

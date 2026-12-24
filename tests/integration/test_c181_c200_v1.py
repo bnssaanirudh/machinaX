@@ -115,7 +115,7 @@ def test_c184_c187_c189_security_headers_correlation_observability_and_openapi(t
         # Correlation ID echoed & security headers present on /health
         r_h = client.get("/health", headers={"X-Request-ID": "req-abc-123"})
         assert r_h.status_code == 200
-        assert r_h.json()["version"] == "1.0.0-rc3"
+        assert r_h.json()["version"] == "1.0.0-rc4"
         assert r_h.headers["x-request-id"] == "req-abc-123"
         assert r_h.headers["x-content-type-options"] == "nosniff"
         assert r_h.headers["x-frame-options"] == "DENY"
@@ -162,7 +162,7 @@ def test_c184_c187_c189_security_headers_correlation_observability_and_openapi(t
 
         # OpenAPI contract check (C189)
         schema = client.get("/openapi.json").json()
-        assert schema["info"]["version"] == "1.0.0-rc3"
+        assert schema["info"]["version"] == "1.0.0-rc4"
         assert "/v2/observability/summary" in schema["paths"]
         assert "/v2/incidents" in schema["paths"]
     finally:

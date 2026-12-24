@@ -1007,7 +1007,9 @@ def build_platform_router(
 
     @router.post("/governance/models/transition")
     def gov_transition(req: GovernancePromoteRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        claims = _require(authorization, "reliability_engineer")
+        # Global promotion requires global admin (closing legacy governance bypass! C221/C224).
+        min_role = "admin" if req.action == "promote" else "reliability_engineer"
+        claims = _require(authorization, min_role)
         try:
             if req.action == "validate":
                 rec = governance.mark_validated(req.model_id, reviewer=claims.user_id, notes=req.notes)
@@ -1038,7 +1040,8 @@ def build_platform_router(
 
     @router.get("/registry/audit")
     def list_registry_audit(authorization: str | None = Header(default=None)) -> dict[str, Any]:
-        _require(authorization, "viewer")
+        # Global model governance audit contains cross-tenant actor history -> global admin only (C224).
+        _require(authorization, "admin")
         aud = repo.list_model_governance_audit() if hasattr(repo, "list_model_governance_audit") else []
         return {"audit": aud}
 
@@ -1100,12 +1103,35 @@ def build_platform_router(
         claims = _require(authorization, "operator")
         if repo.get_asset(claims.tenant_id, asset_id) is None:
             raise HTTPException(status_code=404, detail="Asset not found in tenant scope")
-        owner_id = str(req.get("owner_id", "")).strip() or claims.user_id
-        ttl_s = float(req.get("ttl_s", 30.0))
+        raw_owner = str(req.get("owner_id", "")).strip()
+        if raw_owner and (len(raw_owner) > 64 or not all(ch.isalnum() or ch in "_-:" for ch in raw_owner)):
+            raise HTTPException(status_code=422, detail="Invalid owner_id format")
+        # Bind lease identity to authenticated principal to prevent spoofing (C222/C224).
+        owner_id = f"{claims.user_id}:{raw_owner}" if raw_owner else claims.user_id
+        try:
+            ttl_s = float(req.get("ttl_s", 30.0))
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail="ttl_s must be numeric") from exc
+        if ttl_s < 1.0 or ttl_s > 300.0:
+            raise HTTPException(status_code=422, detail="ttl_s must be within [1, 300]")
         ok, lease = repo.acquire_asset_lease(claims.tenant_id, asset_id, owner_id, ttl_s=ttl_s)
         if not ok:
             raise HTTPException(status_code=409, detail={"error": "LEASE_HELD", "lease": lease})
         return {"acquired": True, "lease": lease}
+
+    @router.post("/assets/{asset_id}/lease/commit")
+    def commit_fenced_window_route(asset_id: str, req: dict[str, Any], authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        claims = _require(authorization, "operator")
+        raw_owner = str(req.get("owner_id", "")).strip()
+        owner_id = f"{claims.user_id}:{raw_owner}" if raw_owner else claims.user_id
+        window_id = str(req.get("window_id", "")).strip()
+        if not window_id:
+            raise HTTPException(status_code=422, detail="window_id is required")
+        token = int(req.get("fencing_token", -1))
+        wm = float(req.get("watermark_time_s", 0.0))
+        if hasattr(repo, "commit_fenced_window") and not repo.commit_fenced_window(claims.tenant_id, asset_id, window_id, owner_id, token, wm):
+            raise HTTPException(status_code=409, detail={"error": "STALE_FENCE_OR_DUPLICATE_WINDOW"})
+        return {"committed": True, "window_id": window_id, "fencing_token": token}
 
     @router.post("/demo/reset")
     def demo_reset(authorization: str | None = Header(default=None)) -> dict[str, Any]:
@@ -1159,7 +1185,7 @@ def create_platform_app(
 
     app = FastAPI(
         title="MachinaSense-X Industrial Intelligence Platform",
-        version="1.0.0-rc3",
+        version="1.0.0-rc4",
         description=(
             "Uncertainty-aware industrial condition monitoring, read-only connectivity, digital twin, "
             "and human-reviewed advisory platform. actuation_enabled=false; auto_work_order_created=false."
@@ -1287,7 +1313,7 @@ def create_platform_app(
     def health() -> dict[str, Any]:
         return {
             "status": "ok",
-            "version": "1.0.0-rc3",
+            "version": "1.0.0-rc4",
             "backend_kind": backend_kind,
             "models_loaded": len(diag_svc.registry),
             "advisory_only": True,

@@ -960,19 +960,22 @@ class PostgresPlatformRepository:
         eff_ttl = max(1.0, float(ttl_s))
         with conn.cursor() as cur:
             cur.execute(
-                """INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s)
-                   VALUES (%s, %s, %s, NOW() + (%s * INTERVAL '1 second'), 0.0)
+                """INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s, fencing_token)
+                   VALUES (%s, %s, %s, NOW() + (%s * INTERVAL '1 second'), 0.0, 1)
                    ON CONFLICT (tenant_id, asset_id) DO UPDATE
-                   SET owner_id = EXCLUDED.owner_id, lease_expires_at = EXCLUDED.lease_expires_at, updated_at = NOW()
+                   SET owner_id = EXCLUDED.owner_id,
+                       lease_expires_at = EXCLUDED.lease_expires_at,
+                       fencing_token = CASE WHEN asset_leases.owner_id = EXCLUDED.owner_id THEN asset_leases.fencing_token ELSE asset_leases.fencing_token + 1 END,
+                       updated_at = NOW()
                    WHERE asset_leases.owner_id = EXCLUDED.owner_id OR asset_leases.lease_expires_at <= NOW()
-                   RETURNING tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s""",
+                   RETURNING tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s, fencing_token""",
                 (tenant_id, asset_id, owner_id, eff_ttl),
             )
             row = cur.fetchone()
             ok = row is not None
             if not ok:
                 cur.execute(
-                    "SELECT tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s FROM asset_leases WHERE tenant_id = %s AND asset_id = %s",
+                    "SELECT tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s, fencing_token FROM asset_leases WHERE tenant_id = %s AND asset_id = %s",
                     (tenant_id, asset_id),
                 )
                 row = cur.fetchone()
@@ -981,8 +984,43 @@ class PostgresPlatformRepository:
             return False, {}
         return ok, {
             "tenant_id": str(row[0]), "asset_id": str(row[1]), "owner_id": str(row[2]),
-            "lease_expires_at": float(row[3]), "watermark_time_s": float(row[4]),
+            "lease_expires_at": float(row[3]), "watermark_time_s": float(row[4]), "fencing_token": int(row[5]),
         }
+
+    def commit_fenced_window(
+        self,
+        tenant_id: str,
+        asset_id: str,
+        window_id: str,
+        owner_id: str,
+        fencing_token: int,
+        watermark_time_s: float,
+    ) -> bool:
+        """PostgreSQL atomic fencing check + idempotent window record + watermark advance (C222)."""
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT owner_id, fencing_token, lease_expires_at > NOW() FROM asset_leases WHERE tenant_id = %s AND asset_id = %s FOR UPDATE",
+                (tenant_id, asset_id),
+            )
+            lr = cur.fetchone()
+            if not lr or str(lr[0]) != owner_id or int(lr[1]) != int(fencing_token) or not bool(lr[2]):
+                conn.rollback()
+                return False
+            cur.execute(
+                """INSERT INTO lease_fenced_events(tenant_id, asset_id, window_id, fencing_token, owner_id)
+                   VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+                (tenant_id, asset_id, window_id, int(fencing_token), owner_id),
+            )
+            if cur.rowcount == 0:
+                conn.rollback()
+                return False
+            cur.execute(
+                "UPDATE asset_leases SET watermark_time_s = GREATEST(watermark_time_s, %s), updated_at = NOW() WHERE tenant_id = %s AND asset_id = %s AND owner_id = %s AND fencing_token = %s",
+                (float(watermark_time_s), tenant_id, asset_id, owner_id, int(fencing_token)),
+            )
+        conn.commit()
+        return True
 
     def advance_asset_watermark(self, tenant_id: str, asset_id: str, owner_id: str, watermark_time_s: float) -> bool:
         conn = self._get_conn()

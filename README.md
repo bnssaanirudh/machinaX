@@ -6,12 +6,12 @@
 
 *Industrial AI that knows when to abstain — never guessing on corrupted sensors, never silently falling back to mocks, never actuating physical equipment.*
 
-[![Version](https://img.shields.io/badge/version-v1.0.0--rc3-0f172a?style=flat-square)](docs/V1_RC3_RELEASE_REPORT.md)
+[![Version](https://img.shields.io/badge/version-v1.0.0--rc4-0f172a?style=flat-square)](docs/FINAL_RELEASE_QUALIFICATION.md)
 [![Safety](https://img.shields.io/badge/actuation-DISABLED-b45309?style=flat-square)](docs/V1_SECURITY_REPORT.md)
 [![CI](https://img.shields.io/badge/CI-verify%20%7C%20browser--e2e%20%7C%20live--services-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![Bandit](https://img.shields.io/badge/Bandit-0%20HIGH%20%7C%200%20MED-15803d?style=flat-square)](docs/V1_SECURITY_REPORT.md)
 
-[Architecture](docs/V1_ARCHITECTURE.md) · [Model Serving & CV](docs/MODEL_PROMOTION_REPORT.md) · [Performance (6.2×)](docs/PERFORMANCE_OPTIMIZATION_REPORT.md) · [Distributed](docs/DISTRIBUTED_PROCESSING_REPORT.md) · [Security](docs/V1_SECURITY_REPORT.md) · [Interview Q&A (80)](docs/TECHNICAL_INTERVIEW_GUIDE.md) · [SLAY HACKS](docs/SLAY_HACKS_SUBMISSION.md)
+[Quickstart](docs/PORTFOLIO_QUICKSTART.md) · [Distributed](docs/END_TO_END_DISTRIBUTED_VALIDATION.md) · [Model Eval (C223)](docs/FINAL_MODEL_EVALUATION.md) · [Release Freeze (G22)](docs/FINAL_RELEASE_QUALIFICATION.md) · [Security](docs/V1_SECURITY_REPORT.md) · [Interview Guide](docs/PLACEMENT_PROJECT_GUIDE.md) · [SLAY HACKS](docs/SLAY_HACKS_SUBMISSION.md)
 
 </div>
 
@@ -39,7 +39,7 @@ Most predictive-maintenance demos assume clean sensors, output uncalibrated prob
 
 - **Shared `v1`/`v2` Diagnostic Core (Zero-Pickle Multi-Bundle):** SHA-256-verified registry serving **`ensemble_uci447@1.0.0`** (active), `xgb_uci447@1.0.0` (pure JSON), and `cnn1d_uci447@1.1.0` (`history`, instant atomic rollback) — **zero `.pkl`/`.joblib` files**, `weights_only=True`, batched 17-channel L1 occlusion (`causal_claim=false`), `POST /v2/registry/{promote,rollback}`, and canonical SHA-256-sealed `PredictionRecord`.
 - **Safe Read-Only Ingestion & Concurrency:** `ShardedTelemetryDispatcher` (consistent-hash FIFO per `(tenant, asset)`, bounded queues with explicit backpressure), `60 s` hydraulic window contract with watermarks/duplicate rejection, read-only MQTT (`Mosquitto 2.0.20` verified in CI) and OPC-UA loopback adapters.
-- **Enterprise Multi-Tenant Platform:** FastAPI (`1.0.0-rc1`) with `scrypt` + DB-revoked JWT RBAC, tenant isolation, sliding-window `429` + `413` caps, `X-Request-ID`, Prometheus `/metrics`, live `/v2/observability/summary`, transactional outbox retry/`DEAD_LETTER`, dual SQLite WAL + PostgreSQL/TimescaleDB (`migrations 001–006`).
+- **Enterprise Multi-Tenant Platform:** FastAPI (`1.0.0-rc4`) with `scrypt` + DB-revoked JWT RBAC, global-`admin` model governance & audit logs, per-inference shared registry generation sync (`C221`), tenant isolation, sliding-window `429` + `413` caps, `X-Request-ID`, Prometheus `/metrics`, live `/v2/observability/summary`, transactional outbox retry/`DEAD_LETTER`, dual SQLite WAL + PostgreSQL/TimescaleDB (`migrations 001–008` with monotonic lease fencing tokens `C222`).
 - **11-View React 18 / TypeScript Control Room:** Fleet overview, asset diagnostics, synchronized sensor explorer with CSV/JSON export, fault investigation, persistent alert center, C-MAPSS RUL trajectories, model registry, enterprise admin, Reliability Lab, interactive 2D SVG hydraulic topology twin, and incident/CMMS advisory workflow — **zero silent mock fallback**.
 
 ---
@@ -89,6 +89,6 @@ Open `http://127.0.0.1:5173` → **Open Console** → **Connect /v2 API** (`tena
 ---
 
 ## Verification & Honest Boundaries
-- **Automated CI (`.github/workflows/`):** 3 jobs — `verify` (Ruff, mypy, register check, SHA-256 bundle, offline pytest, evidence tamper check, `pip-audit`, non-root Docker build, Vite build), `browser-e2e` (live Playwright Chromium across all 11 views), and `live-services` (TimescaleDB `001–006`, `pg_dump/pg_restore`, Mosquitto `2.0.20` auth/ACL, 5-service prod Compose boot).
-- **Why `v1.0.0-rc3` (not unqualified `v1.0.0`):** Physical edge hardware (`C87` `BLOCKED` / `C107`), plant PLC (`C104`), uninterrupted 24h soak (`C108` / `C216` `PARTIAL`), `XJTU-SY` (`C112`), live Kubernetes (`C138` / `C217` `PARTIAL`; hardened slim `Dockerfile.api` 5-service Compose IS remotely verified), authorized cloud staging (`C139`), out-of-block selective risk (`C211`: `6.90%` pooled err @ `15.8%` cov, worst fold `12.50%`), and legacy dev/Streamlit `pillow 13.0.0` (`CVE-2026-137940`, **eliminated** from prod Compose `Dockerfile.api`!) remain explicitly tracked. See [V1_RC3_RELEASE_REPORT.md](docs/V1_RC3_RELEASE_REPORT.md).
+- **Automated CI (`.github/workflows/`):** 3 jobs — `verify` (Ruff, mypy, register check, SHA-256 bundle, offline pytest, evidence tamper check, `pip-audit`, non-root Docker builds, Vite build), `browser-e2e` (live Playwright Chromium across all 11 views), and `live-services` (TimescaleDB `001–008` + fencing tokens, `pg_dump/pg_restore`, Mosquitto `2.0.20` auth/ACL, hardened slim `Dockerfile.api` 5-service prod Compose boot).
+- **Why `v1.0.0-rc4` (not unqualified `v1.0.0`):** `211 DONE / 16 PARTIAL / 1 BLOCKED` across `C01–C228`. Physical edge hardware (`C87` `BLOCKED` / `C107`), plant PLC (`C104`), uninterrupted 24h soak (`C108` / `C216` / `C225`), `XJTU-SY` (`C112`), live Kubernetes (`C138` / `C217` / `C225`; hardened slim `Dockerfile.api` 5-service Compose IS remotely verified), authorized cloud staging (`C139`), out-of-block 4-component selective risk (`C223`: `7.28%` err @ `16.19%` cov, worst fold `13.04%`; `cooler 0.56%@97.9%` & `pump 1.41%@100%` pass while `accumulator 6.16%@30.9%` is the bottleneck), and legacy dev/Streamlit `pillow 13.0.0` (`CVE-2026-137940`, **eliminated** from prod Compose `Dockerfile.api`!) remain explicitly tracked. See [FINAL_RELEASE_QUALIFICATION.md](docs/FINAL_RELEASE_QUALIFICATION.md).
 - **Safety Posture:** `actuation_enabled=false` · `auto_work_order_created=false` · `causal_claim=false` · Not safety-certified or field-fleet validated.

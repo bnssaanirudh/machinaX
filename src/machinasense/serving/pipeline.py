@@ -296,6 +296,12 @@ class TelemetryInferencePipeline:
                 "detail": "Hydraulic diagnostic bundle supports only 'hydraulic_test_rig'; refusing fabricated diagnosis.",
             }
 
+        # C221: ALWAYS sync shared active-model generation on normal inference paths
+        # (no dependency on callers hitting GET /v2/registry/models first!).
+        eff_model_id = model_id
+        reg_gen: int | None = None
+        if eff_model_id is None and hasattr(self.diag, "sync_active_from_store"):
+            eff_model_id, reg_gen = self.diag.sync_active_from_store(self.repo)
         try:
             rec, extra = self.diag.diagnose(
                 sample_id=sample_id,
@@ -305,7 +311,7 @@ class TelemetryInferencePipeline:
                 observed_until=observed_until,
                 channels=channels,
                 masks=masks,
-                model_id=model_id,
+                model_id=eff_model_id,
                 synthetic_or_demo=synthetic_or_demo,
                 auth_mode=auth_mode,
                 tenant_id=tenant_id,
@@ -313,6 +319,7 @@ class TelemetryInferencePipeline:
                 acquisition_type_override=acquisition_type,
                 compute_attribution=compute_attribution,
                 window_metadata=window_metadata,
+                registry_generation=reg_gen,
             )
         except ModelUnavailableError:
             raise

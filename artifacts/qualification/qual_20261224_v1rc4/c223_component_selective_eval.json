@@ -1,0 +1,53 @@
+{
+  "cnn1d_note": "CNN1D constituent omitted from 5x fold retraining on CPU budget; frozen stage1 CNN1D blend reported separately as exploratory (1.34% err @ 52.8% cov on single inspected test_ids split).",
+  "component_wise_selective_ucb": {
+    "cooler_condition": {
+      "accepted_error": 0.0056,
+      "accepted_n": 2158,
+      "clopper_pearson_95_upper": 0.009,
+      "macro_f1_mean": 0.9948,
+      "meets_5pct_and_40pct": true,
+      "rejected_n": 47,
+      "selective_coverage": 0.9787
+    },
+    "hydraulic_accumulator": {
+      "accepted_error": 0.0616,
+      "accepted_n": 682,
+      "clopper_pearson_95_upper": 0.0789,
+      "macro_f1_mean": 0.7339,
+      "meets_5pct_and_40pct": false,
+      "rejected_n": 1523,
+      "selective_coverage": 0.3093
+    },
+    "pump_leakage": {
+      "accepted_error": 0.0141,
+      "accepted_n": 2205,
+      "clopper_pearson_95_upper": 0.0189,
+      "macro_f1_mean": 0.979,
+      "meets_5pct_and_40pct": true,
+      "rejected_n": 0,
+      "selective_coverage": 1.0
+    },
+    "valve_condition": {
+      "accepted_error": 0.0534,
+      "accepted_n": 2024,
+      "clopper_pearson_95_upper": 0.0623,
+      "macro_f1_mean": 0.8891,
+      "meets_5pct_and_40pct": false,
+      "rejected_n": 181,
+      "selective_coverage": 0.9179
+    }
+  },
+  "original_complete_4comp_exact_ucb": {
+    "accepted_error": 0.0728,
+    "accepted_n": 357,
+    "clopper_pearson_95_upper": 0.0996,
+    "full_coverage": 0.1619,
+    "meets_5pct_and_40pct": false,
+    "rejected_n": 1848,
+    "worst_fold_error": 0.1304
+  },
+  "partial_at_least_one_component_known_cov": 1.0,
+  "protocol": "5-fold StratifiedGroupKFold (40-cycle blocks, gap=5, n=2,205); LR & XGB retrained & recalibrated inside every fold.",
+  "suite": "c223_complete_vs_component_wise_selective_eval"
+}

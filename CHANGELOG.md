@@ -1,5 +1,13 @@
 # Changelog — MachinaSense-X
 
+## 1.0.0-rc4 (2026-12-24) — Phase XXII Release Freeze: Per-Inference Sync, Fencing Tokens, Component-Wise Risk & RBAC Closure (`C221–C228`, `G22`)
+
+- **Per-Inference Distributed Model Consistency (`C221`):** `TelemetryInferencePipeline.diagnose_and_persist()` now calls `sync_active_from_store()` whenever `model_id is None`, failing closed (`ModelUnavailableError`) on missing/unverified shared bundles and sealing `evidence["registry_generation"]` into the canonical SHA-256 `PredictionRecord`. Verified across **2 separate OS `uvicorn` processes** without calling `GET /v2/registry/models`.
+- **Lease Fencing Tokens (`C222`):** Migration **`008_v1_rc4_fencing.sql`** adds monotonic takeover `fencing_token` + `lease_fenced_events` table; `commit_fenced_window()` atomically verifies `(owner_id, fencing_token, lease_expires_at)` (`SELECT ... FOR UPDATE` on PG) and rejects stale workers or duplicate windows (`409 STALE_FENCE_OR_DUPLICATE_WINDOW`).
+- **Complete vs Component-Wise Selective Risk (`C223`):** 5-fold `StratifiedGroupKFold` (`gap=5`, `n=2,205`, LR & XGB retrained inside every fold). Original 4-comp exact risk **UNMET** (`16.19%` cov, `7.28%` err, `13.04%` worst fold); component-wise isolates **`cooler` (`0.56%@97.9%`)** and **`pump` (`1.41%@100%`)** as meeting `<5%` / `>=40%`, `valve` (`5.34%@91.8%`) borderline, and **`hydraulic_accumulator` (`6.16%@30.9%`)** as the bottleneck.
+- **Security Closure & Matched Benchmark (`C224`):** Closed legacy `POST /v2/governance/models/transition` (`action="promote"`) and cross-tenant `GET /v2/registry/audit` to require global `admin`; validated lease `owner_id` & `ttl_s`. Matched benchmark: **`400.05 MB` live RSS**, `0` errors across all 6 configs (`13.97 RPS` / `273.2 ms` p50 at `c=4, persist=False`; `10.84 RPS` / `359.6 ms` p50 at `c=4, persist=True`).
+- **Operational Honesty & Release Freeze (`C225–C228`):** `C225` stays **`PARTIAL`** (no 24h soak; no local `kind`/`k3d`/`minikube`, `trivy`, or running Docker daemon). Added `PORTFOLIO_QUICKSTART.md`, `END_TO_END_DISTRIBUTED_VALIDATION.md`, `FINAL_MODEL_EVALUATION.md`, `FINAL_RELEASE_QUALIFICATION.md`, `G22.{json,md}`, and `228`-ticket register (**`211 DONE / 16 PARTIAL / 1 BLOCKED`**).
+
 ## 1.0.0-rc3 (2026-12-23) — Phase XXI Distributed Registry, Leases, Slim Prod Compose, Selective-Risk Audit & RSS Fix (`C211–C220`, `G21`)
 
 - **Fold 2 Selective-Risk Validation (`C211`):** Solved Fold 2 collapse (`121` samples of `115` bar accumulator vs `53–90` elsewhere → `0.5888` acc); Clopper-Pearson 95% UCB + agreement cut worst-fold error **`29.17% → 12.50%`** (`6.90%` pooled err @ `15.8%` cov). Honest verdict: no policy hit `<5%` at `>=40%` out-of-block.

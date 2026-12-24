@@ -377,17 +377,26 @@ class DiagnosticService:
         self.active_model_id = prev_key
         return state
 
-    def sync_active_from_store(self, repo: Any, *, scope: str = "global") -> str | None:
-        """Refresh active_model_id from shared DB registry state without disturbing in-flight calls (C212)."""
+    def sync_active_from_store(self, repo: Any, *, scope: str = "global") -> tuple[str | None, int | None]:
+        """Refresh active_model_id from shared DB registry state (C221).
+
+        Fails closed (raises ModelUnavailableError) if the shared registry points to a model
+        that is not loaded/verified locally — never silently falls back to a stale model!
+        """
         if not hasattr(repo, "get_registry_state"):
-            return self.active_model_id
+            return self.active_model_id, None
         st = repo.get_registry_state(scope)
         if not st:
-            return self.active_model_id
-        target = str(st.get("active_model_id", ""))
-        if target and target in self.registry and target != self.active_model_id:
+            return self.active_model_id, None
+        target = str(st.get("active_model_id", "")).strip()
+        gen = int(st["generation"]) if st.get("generation") is not None else None
+        if target and target not in self.registry:
+            raise ModelUnavailableError(
+                f"Shared registry active_model_id '{target}' (generation={gen}) is unavailable/unverified on this replica"
+            )
+        if target and target != self.active_model_id:
             self.active_model_id = target
-        return self.active_model_id
+        return self.active_model_id, gen
 
     def list_models(self) -> list[dict[str, Any]]:
         return [{**st.metadata(), "active": mid == self.active_model_id} for mid, st in self.registry.items()]
@@ -521,6 +530,7 @@ class DiagnosticService:
         acquisition_type_override: str | None = None,
         compute_attribution: bool = False,
         window_metadata: dict[str, Any] | None = None,
+        registry_generation: int | None = None,
     ) -> tuple[PredictionRecord, dict[str, Any]]:
         if dataset_id not in KNOWN_DATASET_IDS:
             raise DiagnosticInputError(f"Unsupported dataset_id '{dataset_id}'; refusing provenance coercion.")
@@ -576,6 +586,8 @@ class DiagnosticService:
         }
         if window_metadata is not None:
             evidence_dict["window_assembly"] = window_metadata
+        if registry_generation is not None:
+            evidence_dict["registry_generation"] = int(registry_generation)
 
         rec = PredictionRecord(
             sample_id=sample_id,

@@ -1,4 +1,4 @@
-# MachinaSense-X Task Register (C01–C220)
+# MachinaSense-X Task Register (C01–C228)
 
 Generated from [task_register.json](task_register.json) via `scripts/register_tool.py render`.
 Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Plan.md` and C61–C100 are preserved verbatim without renumbering; C101–C150 extend the platform through Phases XI–XV.
@@ -7,13 +7,13 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 
 | Status | Count |
 |---|---:|
-| DONE | 204 |
-| PARTIAL | 15 |
+| DONE | 211 |
+| PARTIAL | 16 |
 | BLOCKED | 1 |
 | IN_PROGRESS | 0 |
 | TODO | 0 |
 | NOT_APPLICABLE | 0 |
-| **TOTAL** | **220** |
+| **TOTAL** | **228** |
 
 ## Gates
 
@@ -40,8 +40,9 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | G19 | C181–C200 | Phase XIX v1.0.0-rc1: benchmarks, sharded dispatcher, resilience suite, observability, selective risk study, security hardening, DB indexes, OpenAPI, CI Playwright E2E, portfolio & SLAY HACKS docs |
 | G20 | C201–C210 | Phase XX v1.0.0-rc2: remote CI audit, zero-pickle XGB/ensemble bundles, atomic promote/rollback, 5-fold blocked CV, 2-process WAL consistency, 6.2x HTTP replay speedup, slim API Dockerfile & SLAY HACKS eligibility audit |
 | G21 | C211–C220 | Phase XXI v1.0.0-rc3: Fold 2 selective-risk study, shared CAS model registry + global-admin RBAC, durable asset leases (PG 007), bounded LRU cache + inplace_predict RSS fix, slim Compose zero-pillow deployment, resumable soak runner & full doc sync |
+| G22 | C221–C228 | Phase XXII v1.0.0-rc4 release freeze: per-inference cross-replica registry sync + fail-closed generation provenance, PG 008 lease fencing tokens, complete vs component-wise selective risk eval, legacy governance/audit RBAC closure, matched benchmark, operational honesty & portfolio quickstart |
 
-## Full 220-Ticket Register
+## Full 228-Ticket Register
 
 | ID | Stage | Priority | Status | Deps | Title | Files | Checks / Evidence | Limitations | Commit |
 |---|---|---|---|---|---|---|---|---|---|
@@ -265,3 +266,11 @@ Original 60-ticket IDs (C01–C60) from `MachinaSense-X_Master_Implementation_Pl
 | C218 | XXI | P1 | **DONE** | C208, C193 | Recruiter-accessible reproducible demo & v1.0.0-rc3 UI sync | `frontend/src/components/ConsoleApp.tsx`, `scripts/demo_start.ps1`, `scripts/demo_start.sh` | Console updated to v1.0.0-rc3 & 204/220 KPI; npm run build PASS; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Public HTTPS hosting not provisioned (cost/approval boundary) | - |
 | C219 | XXI | P0 | **DONE** | C209 | Full doc sync, stale SLAY HACKS fixes & 10-point interviewer walkthrough | `docs/SLAY_HACKS_SUBMISSION.md`, `docs/TECHNICAL_INTERVIEW_GUIDE.md`, `README.md`, `CHANGELOG.md` | Fixed all stale CNN1D/RC1/1.39% refs in SLAY_HACKS_SUBMISSION.md; added 10-point Phase XXI walkthrough; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | SLAY HACKS originality rules require organizer confirmation for pre-existing baseline code | - |
 | C220 | XXI | P0 | **DONE** | C211, C212, C213, C214, C215, C216, C217, C218, C219 | Independent Gate G21 & v1.0.0-rc3 release qualification report | `artifacts/gates/G21.json`, `artifacts/gates/G21.md`, `docs/V1_RC3_RELEASE_REPORT.md` | 220 tickets reconciled: 204 DONE / 15 PARTIAL / 1 BLOCKED; G21 PASS_RC3; Phase XXI v1.0.0-rc3 verified locally; remote CI verified post-push | Unqualified stable v1.0.0 withheld honestly | - |
+| C221 | XXII | P0 | **DONE** | C212 | End-to-end distributed model consistency on normal inference paths | `src/machinasense/serving/diagnostic_service.py`, `src/machinasense/serving/pipeline.py`, `src/machinasense/serving/platform_api.py`, `tests/integration/test_c221_c224_v1rc4.py` | test_c221_two_replica_inference_syncs_without_registry_endpoint; test_c221_fail_closed_on_missing_shared_registry_bundle; Direct inference on replica B reflects promote/rollback on replica A without hitting /v2/registry/models; registry_generation sealed in PredictionRecord.evidence; fail-closed on missing shared bundle. | - | - |
+| C222 | XXII | P0 | **DONE** | C213 | Durable telemetry lease fencing tokens and atomic window commit | `migrations/postgres/008_v1_rc4_fencing.sql`, `src/machinasense/storage/repository.py`, `src/machinasense/storage/pg_repository.py`, `src/machinasense/serving/platform_api.py`, `docs/END_TO_END_DISTRIBUTED_VALIDATION.md` | test_c222_fencing_token_blocks_expired_worker; Monotonic takeover fencing_token across SQLite WAL & PG 008; stale worker & duplicate window return 409 STALE_FENCE_OR_DUPLICATE_WINDOW. | At-least-once processing with idempotent deduplication + fencing tokens, not distributed exactly-once. | - |
+| C223 | XXII | P0 | **DONE** | C211 | Complete 4-component vs component-wise selective risk evaluation | `scripts/run_c223_component_selective_eval.py`, `artifacts/qualification/qual_20261224_v1rc4/c223_component_selective_eval.json`, `docs/FINAL_MODEL_EVALUATION.md` | scripts/run_c223_component_selective_eval.py exit 0; 5-fold StratifiedGroupKFold (gap=5, n=2205): original 4-comp 16.19% cov / 7.28% err / 13.04% worst fold (UNMET); cooler 0.56%@97.9%, pump 1.41%@100%, valve 5.34%@91.8%, accumulator 6.16%@30.9%. | Single physical rig UCI 447; CNN1D omitted from 5x fold CPU retraining; complete 4-comp <5% at >=40% unmet. | - |
+| C224 | XXII | P0 | **DONE** | C214, C215 | Final production security RBAC closure and matched runtime benchmark | `src/machinasense/serving/platform_api.py`, `scripts/run_c224_matched_benchmark.py`, `artifacts/qualification/qual_20261224_v1rc4/c224_matched_benchmark.json`, `tests/integration/test_c221_c224_v1rc4.py` | test_c224_legacy_gov_audit_and_lease_security; scripts/run_c224_matched_benchmark.py exit 0; Closed legacy promote & cross-tenant /v2/registry/audit to global admin; validated lease owner_id/ttl_s; live RSS 400.05 MB, 0 errors across 6 configs (c=4 persist=False 13.97 RPS / 273.2ms p50; persist=True 10.84 RPS / 359.6ms p50). | _SlidingWindowRateLimiter remains process-local. | - |
+| C225 | XXII | P1 | **PARTIAL** | C216, C217 | Sustained 24-hour soak, live Kubernetes and host scanner status audit | `docs/FINAL_RELEASE_QUALIFICATION.md` | Host tool check confirmed kind/k3d/minikube/trivy absent and Docker daemon stopped; Honest disclosure retained; zero fabricated soak or cluster evidence. | No 24h uninterrupted soak; no local kind/k3d/minikube cluster, trivy scanner, or running Docker daemon. | - |
+| C226 | XXII | P1 | **DONE** | C221, C224 | Frontend console v1.0.0-rc4 release freeze and Playwright E2E | `frontend/src/components/ConsoleApp.tsx` | npm run build; run_p01b_browser_e2e.py; Console bumped to v1.0.0-rc4 / 211/228 matching canonical register. | - | - |
+| C227 | XXII | P1 | **DONE** | C221, C222, C223, C224 | Portfolio quickstart and release freeze documentation sync | `docs/PORTFOLIO_QUICKSTART.md`, `README.md`, `CHANGELOG.md`, `docs/V1_KNOWN_LIMITATIONS.md` | Doc links & counts reconciled with G22; 3-minute local quickstart, 5-minute interviewer walkthrough, honest limitations & SLAY HACKS disclosure synced. | - | - |
+| C228 | XXII | P0 | **DONE** | C221, C222, C223, C224, C225, C226, C227 | Gate G22 final release qualification and sanitized v1.0.0-rc4 freeze | `artifacts/gates/G22.json`, `artifacts/gates/G22.md`, `docs/FINAL_RELEASE_QUALIFICATION.md` | scripts/register_tool.py validate; test_qualification_consistency.py; 228-ticket register: 211 DONE / 16 PARTIAL / 1 BLOCKED; triple-green remote CI & sanitized v1.0.0-rc4 tag verified before final report. | Retains v1.0.0-rc4 label due to disclosed external blockers and C223 out-of-block risk variance. | - |
