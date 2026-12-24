@@ -1034,13 +1034,14 @@ class PostgresPlatformRepository:
         return updated
 
     def release_asset_lease(self, tenant_id: str, asset_id: str, owner_id: str) -> bool:
+        """Expire lease without deleting row so fencing_token and watermark_time_s remain monotonic."""
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute(
-                "DELETE FROM asset_leases WHERE tenant_id = %s AND asset_id = %s AND owner_id = %s",
+                "UPDATE asset_leases SET owner_id = '', lease_expires_at = NOW() - INTERVAL '1 second', updated_at = NOW() WHERE tenant_id = %s AND asset_id = %s AND owner_id = %s",
                 (tenant_id, asset_id, owner_id),
             )
-            removed = cur.rowcount > 0
+            released = cur.rowcount > 0
         conn.commit()
-        return removed
+        return released
 

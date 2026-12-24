@@ -933,10 +933,12 @@ class PlatformRepository:
             return cur.rowcount > 0
 
     def release_asset_lease(self, tenant_id: str, asset_id: str, owner_id: str) -> bool:
+        """Expire lease without deleting row so fencing_token and watermark_time_s remain monotonic."""
+        now = time.time()
         with self._lock:
             cur = self.conn.execute(
-                "DELETE FROM asset_leases WHERE tenant_id=? AND asset_id=? AND owner_id=?",
-                (tenant_id, asset_id, owner_id),
+                "UPDATE asset_leases SET owner_id='', lease_expires_at=?, updated_at=? WHERE tenant_id=? AND asset_id=? AND owner_id=?",
+                (now - 1.0, now, tenant_id, asset_id, owner_id),
             )
             return cur.rowcount > 0
 

@@ -121,6 +121,11 @@ def test_c222_fencing_token_blocks_expired_worker(tmp_path: Path) -> None:
         # Active worker w2 with token=2 succeeds once, duplicate window rejected!
         assert repo.commit_fenced_window("org_f", "rig_f", "win_1", "w2", 2, 60.0) is True
         assert repo.commit_fenced_window("org_f", "rig_f", "win_1", "w2", 2, 120.0) is False
+        # Release -> re-acquire preserves watermark & increments fencing_token monotonically (never resets to 1!)
+        assert repo.release_asset_lease("org_f", "rig_f", "w2") is True
+        assert repo.commit_fenced_window("org_f", "rig_f", "win_2", "w2", 2, 120.0) is False
+        ok3, l3 = repo.acquire_asset_lease("org_f", "rig_f", "w3", ttl_s=10.0)
+        assert ok3 is True and int(l3["fencing_token"]) == 3 and float(l3["watermark_time_s"]) == 60.0
     finally:
         repo.close()
 
