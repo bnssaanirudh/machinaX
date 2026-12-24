@@ -113,3 +113,25 @@ def test_shared_rate_limit_two_api_instances(tmp_path: Path) -> None:
     finally:
         a.state.repo.close()
         b.state.repo.close()
+
+def test_worker_recovers_without_new_request_and_expires_only_partial(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from machinasense.serving.stream_worker import drain
+
+    repo = PlatformRepository(tmp_path / "worker.db")
+    repo.create_org("t1", "Tenant")
+    repo.upsert_asset("t1", "rig1", "hydraulic_test_rig", "Rig")
+    svc = DiagnosticService.from_default_registry(allow_unverified_empty=False)
+    pipe = TelemetryInferencePipeline(diagnostic_service=svc,repo=repo)
+    app = SimpleNamespace(state=SimpleNamespace(repo=repo,pipeline=pipe))
+    for i in range(8):
+        pipe.ingest_envelope(env(i,1000+i*10))
+    assert drain(app,retention_days=1)["DIAGNOSED"] == 1
+    assert drain(app) == {}
+    pipe.ingest_envelope(env(9,1200))
+    drain(app)
+    assert repo.pending_stream_events("t1","rig1",100)[1] == 1
+    assert drain(app,retention_days=1)["EXPIRED_STAGING_ROWS"] == 1
+    assert len(repo.list_diagnostics("t1")) == 1
+    repo.close()

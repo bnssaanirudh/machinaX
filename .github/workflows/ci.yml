@@ -110,7 +110,7 @@ jobs:
         run: |
           uv pip install --python .venv/bin/python playwright
           .venv/bin/python -m playwright install chromium --with-deps
-          .venv/bin/python scripts/run_p01b_browser_e2e.py
+          MSX_VIDEO_DIR=artifacts/qualification/qual_20261222_p01b/ .venv/bin/python scripts/run_p01b_browser_e2e.py
 
       - name: Upload browser E2E report & screenshots
         if: always()

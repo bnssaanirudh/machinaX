@@ -2633,3 +2633,16 @@ tr:last-child td {
     animation: none !important;
   }
 }
+
+.console-main :focus-visible, .console-sidebar :focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+@media (max-width: 720px) {
+  .console-topbar { flex-wrap: wrap; gap: 12px; }
+  .console-main, .console-main .paper-card { min-width: 0; }
+  .console-main .paper-card { overflow-x: auto; }
+  .console-main [role="alert"] { overflow-wrap: anywhere; }
+  .console-main input, .console-main select { max-width: 100%; }
+  .console-sidebar .console-nav-btn { min-height: 44px; }
+}

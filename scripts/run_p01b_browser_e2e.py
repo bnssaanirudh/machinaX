@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -42,8 +43,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "artifacts" / "qualification" / "qual_20261222_p01b"
 API_PORT = 18011
 UI_PORT = 14183
-DEMO_PW = "P01BE2EBrowser!2026"
-JWT_SECRET = "p01b-browser-e2e-ephemeral-jwt-secret-32b!"
+DEMO_PW = secrets.token_hex(24)
+JWT_SECRET = secrets.token_hex(32)
 
 
 def _wait_tcp(port: int, timeout_s: float = 25.0) -> None:
@@ -73,10 +74,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     td = Path(tempfile.mkdtemp(prefix="msx_p01b_e2e_"))
     db_file = td / "e2e.db"
-    venv_py = str(ROOT / ".venv" / "Scripts" / "python.exe")
-    if not Path(venv_py).is_file():
-        venv_py = str(ROOT / ".venv" / "bin" / "python")
-
+    venv_py = sys.executable
     api_env = os.environ.copy()
     api_env.update(
         {
@@ -144,7 +142,7 @@ def main() -> int:
             ]
             exe = next((str(p) for p in candidates if p.is_file()), None)
             browser = pw.chromium.launch(headless=True, executable_path=exe) if exe else pw.chromium.launch(headless=True)
-            context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True, record_video_dir=os.getenv("MSX_VIDEO_DIR"))
             page = context.new_page()
             page.on("pageerror", lambda err: page_errors.append(str(err)))
             page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
@@ -339,6 +337,10 @@ def main() -> int:
             overflow_px = page.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
             record("no_desktop_horizontal_overflow", overflow_px <= 2, f"overflow_px={overflow_px}")
 
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(OUT_DIR / "mobile_console.png"), full_page=False)
+            context.close()
             browser.close()
 
         # Check zero uncaught page errors

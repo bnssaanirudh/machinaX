@@ -17,6 +17,8 @@
 
 ---
 
+[Release validation, worker setup and three-minute demo](docs/RELEASE_CHECKPOINT.md)
+
 ## Live Console Screenshots (Captured by Headless Chromium E2E)
 
 | Fleet Overview & Live Observability | Asset Diagnostics (Real Cycle Replay) |
