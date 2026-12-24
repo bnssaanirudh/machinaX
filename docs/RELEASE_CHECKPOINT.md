@@ -34,3 +34,36 @@ Resume bullet: Built a hydraulic condition-monitoring platform with React, FastA
 ## Scope
 
 The browser workflow records the automated walkthrough as a WebM together with screenshots. The cluster workflow builds an isolated image, reports high and critical scan findings, then tests pod replacement in a disposable kind cluster. Check the current workflow results before claiming either. A clean job does not mean a clean vulnerability report. No image is pushed. Staging needs an authorized host, domain and budget. No PLC, physical device, unattended 24-hour qualification or multi-machine validation is claimed. Keep the RC4 label and disclose the pre-existing code when checking hackathon eligibility.
+
+## Follow-up validation
+
+All policies below use the same five guarded folds and calibration thresholds.
+The extra floors and agreement rule were evaluated after inspecting earlier results.
+They are exploratory. The deployed policy remains unchanged.
+
+| Additional rule | Accepted / 2205 | Four-component errors | Coverage | Accepted error |
+|---|---:|---:|---:|---:|
+| None | 812 | 83 | 36.83% | 10.22% |
+| Logistic regression and XGBoost agree on all four components | 699 | 65 | 31.70% | 9.30% |
+| Confidence at least 0.70 | 408 | 2 | 18.50% | 0.49% |
+| Both rules | 401 | 2 | 18.19% | 0.50% |
+| Confidence at least 0.80 | 198 | 0 | 8.98% | 0% |
+
+At 0.70 the lowest fold coverage is 6.82% and the highest fold error is 1.61%.
+Report coverage with error. This study alone cannot establish a reliable 5% bound for new machines.
+Use an independent machine dataset with compatible channels and labels before promotion.
+
+## Verify a local soak
+
+Use a clean shell without a production database URL. Keep the machine awake for the full run.
+Run from the project root in an installed environment:
+
+    python scripts/run_rc4_application_soak.py --out artifacts/local-soak
+    python scripts/verify_application_soak.py artifacts/local-soak
+
+Use a new output directory per attempt. Interrupted attempts cannot be combined.
+The verifier returns success only for PASS_24H. It cross-checks wall and monotonic
+time, gaps, counts, per-prediction digests and SQLite integrity. A short smoke run
+reports SHORT_RUN and exits nonzero even when all its checks pass. Run output
+includes a local test database and should stay private. This is a synthetic
+application qualification, with no network, plant or hardware claims.
