@@ -74,7 +74,9 @@ Most predictive-maintenance demos assume clean sensors, output uncalibrated prob
 
 ---
 
-## 3-Minute Quick Start (Zero Paid Cloud / Multi-GB Downloads Required)
+## Local Quick Start (No Paid Cloud Required)
+
+First-time users: follow [environment setup](docs/PORTFOLIO_QUICKSTART.md) before running the launcher. Use a fresh Python 3.11/3.12 environment from this checkout.
 
 ```powershell
 # Windows PowerShell (starts FastAPI + React console with ephemeral SQLite WAL)

@@ -1,8 +1,21 @@
 # Portfolio Quickstart â€” MachinaSense-X `v1.0.0-rc4` (`C227`)
 
-Run the full FastAPI + React 18 control room locally in under 3 minutes with zero paid cloud accounts, zero Kubernetes setup, and zero multi-GB downloads.
+Start the installed FastAPI + React control room locally without paid cloud or Kubernetes. First-time dependency installation requires internet access, disk space (including PyTorch), and may take longer than the demo itself.
 
-## 1. One-Command Local Demo
+## 1. Local Demo
+
+### First-time setup (from this checkout)
+
+Requires Python 3.11 or 3.12 and Node.js/npm. Create a fresh environment to avoid importing another editable checkout. On Windows:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[platform,ml_extra,dev,security]"
+.\.venv\Scripts\python.exe -c "import machinasense; print(machinasense.__file__)"
+```
+
+On Linux/macOS use `python3.12 -m venv .venv` and `.venv/bin/python -m pip install -e '.[platform,ml_extra,dev,security]'`. Verify the import path points inside this checkout. The launcher installs frontend dependencies if absent. Keep the local demo loopback-only; never use the demo credential defaults for deployment. Clean installation was not repeated during the portfolio handoff.
+
 ### Windows (PowerShell)
 ```powershell
 $env:MACHINASENSE_DEMO_PASSWORD = Read-Host "Choose a unique local demo password"
