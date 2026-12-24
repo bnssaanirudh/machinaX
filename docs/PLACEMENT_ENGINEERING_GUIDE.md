@@ -1,5 +1,7 @@
 # MachinaSense-X Placement Engineering Guide (`C196`)
 
+> **Current RC4 handoff (24 December 2026):** use [portfolio handoff](PORTFOLIO_HANDOFF_RC4.md) and [current resume bullets](RESUME_PROJECT_DESCRIPTION.md) for latest claims. Historical versions, metrics and migration counts below describe earlier checkpoints, not the current release.
+
 Every engineering concept below maps directly to real, tested code in this repository — with honest trade-offs you can defend in technical interviews.
 
 | Concept | Actual Implementation in Repo | Key Interview Talking Point |

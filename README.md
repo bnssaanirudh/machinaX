@@ -17,7 +17,9 @@
 
 ---
 
-[Release validation, worker setup and three-minute demo](docs/RELEASE_CHECKPOINT.md)
+[Release validation, worker setup and three-minute demo](docs/RELEASE_CHECKPOINT.md) | [Current portfolio handoff](docs/PORTFOLIO_HANDOFF_RC4.md) | [Verified five-hour checkpoint](docs/ENDURANCE_CHECKPOINT_20261224.md)
+
+**Private demo:** see the portfolio handoff for the local three-minute recording and scope. The captured browser E2E screens use a synthetic fixture with real inference; no field data is implied.
 
 ## Live Console Screenshots (Captured by Headless Chromium E2E)
 
@@ -89,6 +91,12 @@ bash scripts/demo_start.sh
 Open `http://127.0.0.1:5173` â†’ **Open Console** â†’ **Connect /v2 API** (`tenant_id=demo_org`, `username=demo_admin`, password above). Production Compose: `infra/docker-compose.prod.yml` (verified in remote `live-services` CI).
 
 ---
+
+## Latest RC4 evidence
+
+- 5h 12m 3s synthetic application checkpoint: 313 diagnostic cycles, 42,568 persisted readings, 313/313 independently matched prediction digests, five restart boundaries and SQLite integrity OK. [Evidence](docs/ENDURANCE_CHECKPOINT_20261224.md).
+- Guarded full-ensemble evaluation (2,205 cycles): 10.22% accepted four-component error at 36.83% coverage. Exploratory 0.70 confidence floor: 0.49% at 18.50% coverage; not deployed. [Full report](docs/RELEASE_CHECKPOINT.md).
+- Migration 009 adds durable stream staging and lease-fenced commits, stable PostgreSQL event identity and shared SQL rate limiting. [Correctness hotfix](docs/RC4_HOTFIX_VALIDATION.md).
 
 ## Verification & Honest Boundaries
 - **Automated CI (`.github/workflows/`):** 3 jobs â€” `verify` (Ruff, mypy, register check, SHA-256 bundle, offline pytest, evidence tamper check, `pip-audit`, non-root Docker builds, Vite build), `browser-e2e` (live Playwright Chromium across all 11 views), and `live-services` (TimescaleDB `001â€“008` + fencing tokens, `pg_dump/pg_restore`, Mosquitto `2.0.20` auth/ACL, hardened slim `Dockerfile.api` 5-service prod Compose boot).

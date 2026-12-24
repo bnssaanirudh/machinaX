@@ -1,5 +1,7 @@
 # MachinaSense-X — Placement Project Guide (RC4)
 
+> **Current RC4 handoff (24 December 2026):** use [portfolio handoff](PORTFOLIO_HANDOFF_RC4.md) and [current resume bullets](RESUME_PROJECT_DESCRIPTION.md) for latest claims. Historical versions, metrics and migration counts below describe earlier checkpoints, not the current release.
+
 ## Current interview evidence
 
 See [release checkpoint](RELEASE_CHECKPOINT.md) for the three-minute walkthrough. In the guarded three-model experiment, 83 of 812 accepted cycles were wrong across 2,205 cycles. A post-hoc stricter cutoff accepted only 198 and missed a full fold. Do not cite that result as verified reliability.

@@ -1,5 +1,7 @@
 # MachinaSense-X Technical Interview Guide (`C197`)
 
+> **Current RC4 handoff (24 December 2026):** use [portfolio handoff](PORTFOLIO_HANDOFF_RC4.md) and [current resume bullets](RESUME_PROJECT_DESCRIPTION.md) for latest claims. Historical versions, metrics and migration counts below describe earlier checkpoints, not the current release.
+
 > Contains **30s / 90s / 5-min project pitches**, **role-tailored verified resume bullets**, and **80 project-specific technical Q&As** grounded strictly in real code and measured results in this repository.
 
 ## Project Pitches
