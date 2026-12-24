@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-24T05:36:16.890590+00:00",
+  "ended_at": "2026-12-24T05:36:31.909981+00:00",
+  "duration_requested_s": 15.0,
+  "elapsed_s": 15.0,
+  "is_24h_application_soak": false,
+  "completed_cycles": 7,
+  "telemetry_count": 952,
+  "failures": 0,
+  "db_integrity_ok": true,
+  "peak_rss_mb": 335.3984375,
+  "error": null,
+  "p50_cycle_latency_ms": 155.99999999903957,
+  "p95_cycle_latency_ms": 186.99999999989814,
+  "scope": "local TestClient app + real model inference + SQLite, synthetic telemetry only"
+}

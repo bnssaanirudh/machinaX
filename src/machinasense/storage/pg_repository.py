@@ -78,39 +78,90 @@ class PostgresPlatformRepository:
             cols = [d[0] for d in (cur.description or ())]
             return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
-    def insert_telemetry_idempotent(self, env: TelemetryEnvelopeV2) -> bool:
-        """Transactional insert into telemetry_points + outbox_events scoped by tenant_id."""
+    def insert_telemetry_idempotent(self, env: TelemetryEnvelopeV2, *, stream_pending: bool = False) -> bool:
+        """Claim the stable event key and insert telemetry/outbox/pending stream atomically."""
+        if self.dsn:
+            import psycopg
+            with psycopg.connect(self.dsn) as connection:
+                isolated = PostgresPlatformRepository(conn=connection)
+                isolated.dsn = ""
+                return isolated.insert_telemetry_idempotent(env, stream_pending=stream_pending)
         conn = self._get_conn()
-        with conn.cursor() as cur:
-            cur.execute(
-                """INSERT INTO telemetry_points
-                   (tenant_id, asset_id, sensor_id, sequence, device_time_s, ingest_time, unit, value, source_protocol, acquisition_type, quality_flags_json)
-                   VALUES (%s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s::jsonb)
-                   ON CONFLICT DO NOTHING""",
-                (
-                    env.tenant_id,
-                    env.asset_id,
-                    env.sensor_id,
-                    env.sequence,
-                    env.device_time_s,
-                    env.ingest_time_s,
-                    env.unit,
-                    env.value,
-                    env.source_protocol,
-                    env.acquisition_type,
-                    json.dumps(list(env.quality_flags)),
-                ),
-            )
-            inserted = bool(cur.rowcount and cur.rowcount > 0)
-            if inserted:
+        try:
+            with conn.cursor() as cur:
                 cur.execute(
                     """INSERT INTO outbox_events(event_id, tenant_id, event_type, payload_json, status, attempts)
                        VALUES (%s, %s, %s, %s::jsonb, 'PENDING', 0)
                        ON CONFLICT (event_id) DO NOTHING""",
                     (env.event_key(), env.tenant_id, "telemetry.ingested", env.model_dump_json()),
                 )
+                if not cur.rowcount:
+                    conn.commit()
+                    return False
+                cur.execute(
+                    """INSERT INTO telemetry_points
+                       (tenant_id, asset_id, sensor_id, sequence, device_time_s, ingest_time, unit, value, source_protocol, acquisition_type, quality_flags_json)
+                       VALUES (%s, %s, %s, %s, %s, to_timestamp(%s), %s, %s, %s, %s, %s::jsonb)
+                       ON CONFLICT DO NOTHING""",
+                    (env.tenant_id, env.asset_id, env.sensor_id, env.sequence, env.device_time_s,
+                     env.ingest_time_s, env.unit, env.value, env.source_protocol, env.acquisition_type,
+                     json.dumps(list(env.quality_flags))),
+                )
+                if not cur.rowcount:
+                    conn.rollback()
+                    return False
+                if stream_pending:
+                    cur.execute("SELECT asset_id FROM assets WHERE tenant_id=%s AND asset_id=%s FOR UPDATE", (env.tenant_id, env.asset_id))
+                    cur.fetchone()
+                    cur.execute("SELECT watermark_time_s FROM asset_leases WHERE tenant_id=%s AND asset_id=%s", (env.tenant_id, env.asset_id))
+                    lease = cur.fetchone()
+                    if lease and float(lease[0]) > 0 and env.device_time_s <= float(lease[0]):
+                        stream_pending = False
+                if stream_pending:
+                    cur.execute(
+                        "INSERT INTO pending_stream_events VALUES (%s,%s,%s,%s,%s,%s::jsonb)",
+                        (env.tenant_id, env.asset_id, env.sensor_id, env.sequence, env.device_time_s, env.model_dump_json()),
+                    )
+            conn.commit()
+            return True
+        except Exception:
+            conn.rollback()
+            raise
+
+    def pending_stream_events(self, tenant_id: str, asset_id: str, limit_per_channel: int) -> tuple[list[TelemetryEnvelopeV2], int]:
+        if self.dsn:
+            import psycopg
+            with psycopg.connect(self.dsn) as connection:
+                isolated = PostgresPlatformRepository(conn=connection)
+                isolated.dsn = ""
+                return isolated.pending_stream_events(tenant_id, asset_id, limit_per_channel)
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT payload_json, total FROM (
+                       SELECT payload_json, COUNT(*) OVER () AS total, ROW_NUMBER() OVER (
+                           PARTITION BY sensor_id ORDER BY device_time_s DESC, sequence DESC
+                       ) AS rn FROM pending_stream_events WHERE tenant_id=%s AND asset_id=%s
+                   ) AS ranked WHERE rn<=%s""",
+                (tenant_id, asset_id, limit_per_channel),
+            )
+            rows = cur.fetchall()
         conn.commit()
-        return inserted
+        return [TelemetryEnvelopeV2.model_validate(r[0] if isinstance(r[0], dict) else json.loads(r[0])) for r in rows], int(rows[0][1]) if rows else 0
+
+    def get_asset_watermark(self, tenant_id: str, asset_id: str) -> float | None:
+        if self.dsn:
+            import psycopg
+            with psycopg.connect(self.dsn) as connection:
+                isolated = PostgresPlatformRepository(conn=connection)
+                isolated.dsn = ""
+                return isolated.get_asset_watermark(tenant_id, asset_id)
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT watermark_time_s FROM asset_leases WHERE tenant_id=%s AND asset_id=%s", (tenant_id, asset_id))
+            row = cur.fetchone()
+        conn.commit()
+        return float(row[0]) if row else None
 
     def claim_outbox_pending(self, *, now_epoch_s: float, limit: int = 50) -> list[dict[str, Any]]:
         conn = self._get_conn()
@@ -336,12 +387,13 @@ class PostgresPlatformRepository:
                 out.append(d)
             return out
 
-    def update_asset_status(self, tenant_id: str, asset_id: str, status: str) -> bool:
+    def update_asset_status(self, tenant_id: str, asset_id: str, status: str, _commit: bool = True) -> bool:
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute("UPDATE assets SET status = %s WHERE tenant_id = %s AND asset_id = %s", (status, tenant_id, asset_id))
             updated = cur.rowcount > 0
-        conn.commit()
+        if _commit:
+            conn.commit()
         return updated
 
     def save_diagnostic(
@@ -351,6 +403,7 @@ class PostgresPlatformRepository:
         asset_id: str,
         record: dict[str, Any],
         attribution: dict[str, Any] | None = None,
+        _commit: bool = True,
     ) -> dict[str, Any]:
         import uuid
 
@@ -378,7 +431,8 @@ class PostgresPlatformRepository:
                     json.dumps(attribution, sort_keys=True) if attribution is not None else None,
                 ),
             )
-        conn.commit()
+        if _commit:
+            conn.commit()
         return {"diagnostic_id": did, "tenant_id": tenant_id, "asset_id": asset_id, "acquisition_type": acq, "record": record, "attribution": attribution}
 
     def list_diagnostics(self, tenant_id: str, *, asset_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
@@ -423,7 +477,7 @@ class PostgresPlatformRepository:
             "attribution": (aj if isinstance(aj, dict) else json.loads(aj)) if aj is not None else None,
         }
 
-    def append_alert_audit(self, *, tenant_id: str, alert_id: str, actor_id: str, actor_role: str, prev_state: str | None, new_state: str, assignee: str | None, review_note: str) -> dict[str, Any]:
+    def append_alert_audit(self, *, tenant_id: str, alert_id: str, actor_id: str, actor_role: str, prev_state: str | None, new_state: str, assignee: str | None, review_note: str, _commit: bool = True) -> dict[str, Any]:
         import uuid
 
         aud_id = f"aud_{uuid.uuid4().hex[:12]}"
@@ -433,7 +487,8 @@ class PostgresPlatformRepository:
                 "INSERT INTO alert_audit_log(audit_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (aud_id, tenant_id, alert_id, actor_id, actor_role, prev_state, new_state, assignee, review_note),
             )
-        conn.commit()
+        if _commit:
+            conn.commit()
         return {"audit_id": aud_id, "alert_id": alert_id, "actor_id": actor_id, "prev_state": prev_state, "new_state": new_state}
 
     def list_alert_history(self, tenant_id: str, alert_id: str) -> list[dict[str, Any]]:
@@ -446,7 +501,7 @@ class PostgresPlatformRepository:
             cols = [d[0] for d in (cur.description or ())]
             return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
-    def create_alert(self, tenant_id: str, asset_id: str, severity: str, reason_code: str, message: str) -> dict[str, Any]:
+    def create_alert(self, tenant_id: str, asset_id: str, severity: str, reason_code: str, message: str, _commit: bool = True) -> dict[str, Any]:
         import uuid
 
         aid = f"alt_{uuid.uuid4().hex[:12]}"
@@ -456,7 +511,8 @@ class PostgresPlatformRepository:
                 "INSERT INTO alerts(alert_id, tenant_id, asset_id, severity, state, reason_code, message, advisory_only) VALUES (%s, %s, %s, %s, 'OPEN', %s, %s, TRUE)",
                 (aid, tenant_id, asset_id, severity, reason_code, message),
             )
-        conn.commit()
+        if _commit:
+            conn.commit()
         return {"alert_id": aid, "tenant_id": tenant_id, "asset_id": asset_id, "severity": severity, "state": "OPEN", "reason_code": reason_code, "message": message, "assignee": None, "review_note": "", "advisory_only": True}
 
     def list_alerts(self, tenant_id: str, *, state: str | None = None) -> list[dict[str, Any]]:
@@ -956,18 +1012,24 @@ class PostgresPlatformRepository:
         *,
         ttl_s: float = 30.0,
     ) -> tuple[bool, dict[str, Any]]:
+        if self.dsn:
+            import psycopg
+            with psycopg.connect(self.dsn) as connection:
+                isolated = PostgresPlatformRepository(conn=connection)
+                isolated.dsn = ""
+                return isolated.acquire_asset_lease(tenant_id, asset_id, owner_id, ttl_s=ttl_s)
         conn = self._get_conn()
         eff_ttl = max(1.0, float(ttl_s))
         with conn.cursor() as cur:
             cur.execute(
                 """INSERT INTO asset_leases(tenant_id, asset_id, owner_id, lease_expires_at, watermark_time_s, fencing_token)
-                   VALUES (%s, %s, %s, NOW() + (%s * INTERVAL '1 second'), 0.0, 1)
+                   VALUES (%s, %s, %s, clock_timestamp() + (%s * INTERVAL '1 second'), 0.0, 1)
                    ON CONFLICT (tenant_id, asset_id) DO UPDATE
                    SET owner_id = EXCLUDED.owner_id,
                        lease_expires_at = EXCLUDED.lease_expires_at,
-                       fencing_token = CASE WHEN asset_leases.owner_id = EXCLUDED.owner_id THEN asset_leases.fencing_token ELSE asset_leases.fencing_token + 1 END,
+                       fencing_token = CASE WHEN asset_leases.owner_id = EXCLUDED.owner_id AND asset_leases.lease_expires_at > clock_timestamp() THEN asset_leases.fencing_token ELSE asset_leases.fencing_token + 1 END,
                        updated_at = NOW()
-                   WHERE asset_leases.owner_id = EXCLUDED.owner_id OR asset_leases.lease_expires_at <= NOW()
+                   WHERE asset_leases.owner_id = EXCLUDED.owner_id OR asset_leases.lease_expires_at <= clock_timestamp()
                    RETURNING tenant_id, asset_id, owner_id, EXTRACT(EPOCH FROM lease_expires_at), watermark_time_s, fencing_token""",
                 (tenant_id, asset_id, owner_id, eff_ttl),
             )
@@ -1000,7 +1062,7 @@ class PostgresPlatformRepository:
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT owner_id, fencing_token, lease_expires_at > NOW() FROM asset_leases WHERE tenant_id = %s AND asset_id = %s FOR UPDATE",
+                "SELECT owner_id, fencing_token, lease_expires_at > clock_timestamp() FROM asset_leases WHERE tenant_id = %s AND asset_id = %s FOR UPDATE",
                 (tenant_id, asset_id),
             )
             lr = cur.fetchone()
@@ -1035,6 +1097,12 @@ class PostgresPlatformRepository:
 
     def release_asset_lease(self, tenant_id: str, asset_id: str, owner_id: str) -> bool:
         """Expire lease without deleting row so fencing_token and watermark_time_s remain monotonic."""
+        if self.dsn:
+            import psycopg
+            with psycopg.connect(self.dsn) as connection:
+                isolated = PostgresPlatformRepository(conn=connection)
+                isolated.dsn = ""
+                return isolated.release_asset_lease(tenant_id, asset_id, owner_id)
         conn = self._get_conn()
         with conn.cursor() as cur:
             cur.execute(
@@ -1045,3 +1113,86 @@ class PostgresPlatformRepository:
         conn.commit()
         return released
 
+
+    def persist_fenced_diagnostic(
+        self, *, tenant_id: str, asset_id: str, window_id: str, owner_id: str,
+        fencing_token: int, watermark_time_s: float, expected_pending_count: int, record: dict[str, Any],
+        attribution: dict[str, Any] | None, asset_status: str, alert_severity: str,
+        alert_reason: str, alert_message: str, actor_id: str,
+    ) -> tuple[dict[str, Any], dict[str, Any] | None] | None:
+        """Use a dedicated transaction/connection, not the shared HTTP repository connection."""
+        import psycopg
+
+        dsn = self.dsn or self._get_conn().info.dsn
+        with psycopg.connect(dsn) as conn:
+            tx = PostgresPlatformRepository(conn=conn)
+            with conn.cursor() as cur:
+                cur.execute("SELECT asset_id FROM assets WHERE tenant_id=%s AND asset_id=%s FOR UPDATE", (tenant_id, asset_id))
+                cur.fetchone()
+                cur.execute(
+                    "SELECT owner_id, fencing_token, lease_expires_at > clock_timestamp() FROM asset_leases WHERE tenant_id=%s AND asset_id=%s FOR UPDATE",
+                    (tenant_id, asset_id),
+                )
+                lr = cur.fetchone()
+                if not lr or lr[0] != owner_id or int(lr[1]) != fencing_token or not lr[2]:
+                    return None
+                cur.execute(
+                    "SELECT COUNT(*) FROM pending_stream_events WHERE tenant_id=%s AND asset_id=%s AND device_time_s<=%s",
+                    (tenant_id, asset_id, watermark_time_s),
+                )
+                count_row = cur.fetchone()
+                if count_row is None or int(count_row[0]) != expected_pending_count:
+                    return None
+                cur.execute(
+                    "INSERT INTO lease_fenced_events(tenant_id, asset_id, window_id, fencing_token, owner_id) VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                    (tenant_id, asset_id, window_id, fencing_token, owner_id),
+                )
+                if not cur.rowcount:
+                    return None
+                saved = tx.save_diagnostic(tenant_id=tenant_id, asset_id=asset_id, record=record, attribution=attribution, _commit=False)
+                tx.update_asset_status(tenant_id, asset_id, asset_status, _commit=False)
+                alert = None
+                if alert_severity:
+                    alert = tx.create_alert(tenant_id, asset_id, alert_severity, alert_reason, alert_message, _commit=False)
+                    tx.append_alert_audit(
+                        tenant_id=tenant_id, alert_id=alert["alert_id"], actor_id=actor_id,
+                        actor_role="system_advisory", prev_state=None, new_state="OPEN", assignee=None,
+                        review_note=f"Auto-created from diagnostic {saved['diagnostic_id']} ({record['record_digest'][:12]})",
+                        _commit=False,
+                    )
+                cur.execute(
+                    "UPDATE asset_leases SET watermark_time_s=GREATEST(watermark_time_s,%s), updated_at=NOW() WHERE tenant_id=%s AND asset_id=%s",
+                    (watermark_time_s, tenant_id, asset_id),
+                )
+                cur.execute(
+                    "DELETE FROM pending_stream_events WHERE tenant_id=%s AND asset_id=%s AND device_time_s<=%s",
+                    (tenant_id, asset_id, watermark_time_s),
+                )
+                return saved, alert
+
+    def allow_shared_request(self, client_key: str, max_requests: int, window_s: float) -> bool:
+        """Exact sliding window using one clock and row lock across PostgreSQL replicas."""
+        import psycopg
+
+        dsn = self.dsn or self._get_conn().info.dsn
+        with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM api_rate_limits WHERE expires_at<=EXTRACT(EPOCH FROM clock_timestamp())")
+            cur.execute(
+                "INSERT INTO api_rate_limits VALUES(%s,'[]'::jsonb,EXTRACT(EPOCH FROM clock_timestamp())+%s) ON CONFLICT DO NOTHING",
+                (client_key, window_s),
+            )
+            cur.execute("SELECT hits_json, EXTRACT(EPOCH FROM clock_timestamp()) FROM api_rate_limits WHERE client_key=%s FOR UPDATE", (client_key,))
+            row = cur.fetchone()
+            if row is None:
+                raise RuntimeError("Rate-limit state missing")
+            now = float(row[1])
+            raw_hits = row[0] if isinstance(row[0], list) else json.loads(row[0])
+            hits = [float(t) for t in raw_hits if float(t) > now - window_s]
+            if len(hits) >= max_requests:
+                return False
+            hits.append(now)
+            cur.execute(
+                "UPDATE api_rate_limits SET hits_json=%s::jsonb, expires_at=%s WHERE client_key=%s",
+                (json.dumps(hits), now+window_s, client_key),
+            )
+            return True
