@@ -18,10 +18,16 @@ export function CountUp({ value }: CountUpProps) {
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || ranRef.current) return;
+    if (prefersReduced || ranRef.current) {
+      setText(value);
+      return;
+    }
 
     const match = /^(\d+(?:\.\d+)?)(.*)$/.exec(value);
-    if (!match) return;
+    if (!match) {
+      setText(value);
+      return;
+    }
     const target = parseFloat(match[1]);
     const suffix = match[2];
     const decimals = match[1].includes('.') ? match[1].split('.')[1].length : 0;

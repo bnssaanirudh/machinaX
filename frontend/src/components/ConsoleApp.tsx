@@ -741,7 +741,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <h3><span>Per-Sensor Occlusion Sensitivity</span><span className="pill">non-causal</span></h3>
               {diagnostics.length > 0 && (
                 <div className="controls-row">
-                  <select aria-label="Select diagnostic record" value={selectedDiagId} onChange={(e) => setSelectedDiagId(e.target.value)}>
+                  <select aria-label="Select diagnostic record" style={{ width: '100%', maxWidth: '100%' }} value={selectedDiagId} onChange={(e) => setSelectedDiagId(e.target.value)}>
                     {diagnostics.map((d) => (
                       <option key={d.diagnostic_id} value={d.diagnostic_id}>
                         {d.asset_id} · {d.record.sample_id} · {d.acquisition_type}{d.record.abstain ? ' [ABSTAIN]' : ''}
@@ -815,7 +815,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
         )}
 
         {tab === 'alerts' && (
-          <div key="alerts" className="grid-2 tab-panel-enter">
+          <div key="alerts" className="tab-panel-enter" style={{ display: 'grid', gap: 18, marginBottom: 18 }}>
             <div className="paper-card">
               <div className="controls-row" style={{ justifyContent: 'space-between' }}>
                 <h3 style={{ margin: 0 }}>Persistent Alert Center</h3>
