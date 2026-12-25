@@ -27,7 +27,7 @@ import {
 type BenchTab = 'uci447' | 'phm2012' | 'paderborn' | 'cmapss' | 'cwru';
 
 const MARQUEE_TEXT =
-  'v0.3.0-rc1 · 136/150 VERIFIED · ZERO ACTUATION · PADERBORN 31/31 + IMS + PHM2012 DONE · 5-SERVICE COMPOSE CI PASS · 180s Z13 SOAK (p99 8.4ms) · ';
+  'v1.0.0-rc4 · 211/228 VERIFIED · ZERO ACTUATION · 3 ZERO-PICKLE BUNDLES · 5h 12m SYNTHETIC CHECKPOINT (313/313 DIGESTS · 5 RESTARTS) · TRIPLE-GREEN CI · ';
 
 const FAQS = [
   {
@@ -44,11 +44,11 @@ const FAQS = [
   },
   {
     q: 'What is verified right now versus still PARTIAL or BLOCKED?',
-    a: 'On canonical C01–C150: 136 DONE, 13 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2, pg_dump/pg_restore, Mosquitto 2.0.20, and the full 5-service prod Compose stack (plus API restart persistence) passed on GitHub Actions CI 50803014419. Live Kubernetes cluster, physical ARM64/Jetson/IPC hardware, live plant PLC, 24-hour soak host, XJTU-SY (cloud folders), and authorized cloud staging remain explicitly open.',
+    a: 'On canonical C01–C228: 211 DONE, 16 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations 001–009, monotonic lease fencing tokens, pg_dump/pg_restore), Mosquitto 2.0.20 (auth, ACL), hardened slim Dockerfile.api 5-service prod Compose (zero pillow), and Playwright E2E all pass in GitHub Actions. A 5h 12m partial synthetic endurance checkpoint verified 313 cycles, 42,568 readings, 313/313 digests, and 5 restarts. Live production Kubernetes, physical ARM64/Jetson/IPC hardware, plant PLC, full 24h soak, XJTU-SY, and authorized cloud staging remain open.',
   },
   {
     q: 'How do I verify everything locally on a clean host?',
-    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 86 files, 150-ticket register validator, 59+ pytest tests, independent fixture evidence verifier, pip-audit). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
+    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 99 files, 228-ticket register validator, zero-pickle SHA-256 bundle check, offline pytest suite, evidence verifier). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
   },
 ];
 
@@ -283,18 +283,18 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
           <div className="vsplit-left-inner">
             <div className="eyebrow">
               <span className="dot" aria-hidden="true" />
-              <span>v0.3.0-rc1 · Read-Only Advisory · Zero Actuation</span>
+              <span>v1.0.0-rc4 · Read-Only Advisory · Zero Actuation</span>
             </div>
 
             <h1 className="vsplit-h1">
-              Diagnostics models<br />
-              that refuse to guess.
+              Industrial AI that<br />
+              knows when to abstain.
             </h1>
 
             <p className="vsplit-lead">
-              Multirate sensor ingestion, leakage-free splits, calibrated <code>UNKNOWN</code> abstention,
-              tamper-evident decision records, and honest benchmarks across <strong>6 industrial corpora + AI4I</strong>.
-              No silent fallbacks, no hidden failures, zero physical actuation.
+              Zero-pickle verified ML bundles, lease-fenced FastAPI + TimescaleDB pipelines,
+              calibrated <code>UNKNOWN</code> abstention, digital twin simulation, and human-reviewed advisories
+              across <strong>6 industrial corpora + AI4I</strong>. No silent mock fallbacks, zero physical actuation.
             </p>
 
             <div className="lp-cta-row">
@@ -406,17 +406,25 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
       {/* JAGGED ASCII / PIXEL DISSOLVE HORIZON SEAM (exact video 029.7s effect!) */}
       <AsciiDissolveSeam direction="dark-to-light" />
 
-      {/* Verified Metrics Strip */}
-      <section className="lp-strip" aria-label="Verified qualification facts">
-        <div className="lp-container lp-strip-grid">
-          {QUALIFICATION_FACTS.map((f, i) => (
-            <Reveal key={f.label} variant="up" delayMs={i * 60}>
-              <div className="lp-strip-cell">
-                <div className="lp-strip-val"><CountUp value={f.value} /></div>
-                <div className="lp-strip-lbl">{f.label}</div>
-              </div>
-            </Reveal>
-          ))}
+      {/* Verified Partial Endurance Checkpoint Strip */}
+      <section className="lp-strip" aria-label="Verified RC4 partial endurance checkpoint">
+        <div className="lp-container">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+            <span className="mono" style={{ fontSize: 11, color: '#5b5a56', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              Verified RC4 Partial Synthetic Endurance Checkpoint · 24 Dec 2026
+            </span>
+            <span className="pill sim">synthetic TestClient · not plant data · not 24h qualified</span>
+          </div>
+          <div className="lp-strip-grid">
+            {QUALIFICATION_FACTS.map((f, i) => (
+              <Reveal key={f.label} variant="up" delayMs={i * 60}>
+                <div className="lp-strip-cell">
+                  <div className="lp-strip-val"><CountUp value={f.value} /></div>
+                  <div className="lp-strip-lbl">{f.label}</div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 

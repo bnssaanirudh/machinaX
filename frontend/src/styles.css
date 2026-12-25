@@ -2661,3 +2661,134 @@ tr:last-child td {
     font: inherit;
   }
 }
+
+/* =========================================================
+   Grand Final Polish — RC4 Control-Room Visual Primitives
+   ========================================================= */
+.dist-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ghost-grey);
+}
+.dist-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dist-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--dark-grey);
+  margin-right: 2px;
+}
+.ev-validity-box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #faf8f5;
+  border: 1px solid var(--ghost-grey);
+  border-radius: var(--radius-2);
+}
+.conf-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.conf-bar-track {
+  flex: 1;
+  min-width: 56px;
+  height: 7px;
+  border-radius: 999px;
+  background: #e7e3da;
+  overflow: hidden;
+}
+.conf-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 260ms ease;
+}
+.ev-lifecycle,
+.hitl-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: #faf8f5;
+  border: 1px solid var(--ghost-grey);
+  border-radius: var(--radius-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.ev-step,
+.hitl-step {
+  padding: 3px 8px;
+  border-radius: var(--radius-2);
+  border: 1px solid var(--mid-grey);
+  background: var(--white);
+  color: var(--dark-grey);
+}
+.ev-step.done,
+.hitl-step.done {
+  border-color: #a7d7b8;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+.hitl-step.active {
+  border-color: var(--accent);
+  background: rgba(255, 145, 0, 0.14);
+  color: var(--black-deep);
+  font-weight: 600;
+}
+.hitl-arrow {
+  color: #8f8c84;
+}
+.audit-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0 18px;
+  border-left: 2px solid var(--ghost-grey);
+  display: grid;
+  gap: 14px;
+}
+.audit-event {
+  position: relative;
+}
+.audit-dot {
+  position: absolute;
+  left: -24px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--white);
+  box-shadow: 0 0 0 1px var(--mid-grey);
+}
+.audit-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@keyframes twinFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+.twin-flow-dash {
+  animation: twinFlow 2.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twin-flow-dash {
+    animation: none;
+  }
+  .conf-bar-fill {
+    transition: none;
+  }
+}

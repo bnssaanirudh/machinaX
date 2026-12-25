@@ -386,10 +386,10 @@ export const FAULT_SCENARIOS: FaultScenario[] = [
 ];
 
 export const QUALIFICATION_FACTS = [
-  { value: "136/150", label: "Tickets verified DONE (13 PARTIAL · 1 BLOCKED)" },
-  { value: "59/59", label: "Offline pytest suite passing (86 mypy files)" },
-  { value: "900.4s", label: "15-min soak + 180s Z13 fault soak (steady p99 8.4ms)" },
-  { value: "0", label: "Medium/High Bandit findings · SBOM 141 pkgs" },
+  { value: "42,568", label: "Synthetic readings · 5h 12m partial checkpoint (not plant)" },
+  { value: "313/313", label: "Diagnostic cycles with matched SHA-256 digests" },
+  { value: "5", label: "Restart boundaries exercised · SQLite integrity OK" },
+  { value: "211/228", label: "Register DONE (16 PARTIAL · 1 BLOCKED · RC4)" },
 ];
 
 export interface RepoSnippet {

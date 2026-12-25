@@ -121,52 +121,94 @@ export function TopologyTwinView({ jwtToken, assetId }: Props) {
     <div className="grid-2 tab-panel-enter">
       <div className="paper-card">
         <h3><span>Hydraulic Rig Topology (SVG)</span><span className="pill ok">{twin.active_model_id}</span></h3>
-        <svg viewBox="0 0 520 300" style={{ width: '100%', height: 'auto', background: '#faf8f5', border: '1px solid #dedede', borderRadius: 6 }} role="img" aria-label="Hydraulic rig component and sensor topology">
+        <div className="controls-row" style={{ marginBottom: 10, fontSize: 11 }}>
+          <span className="pill ok">● optimal</span>
+          <span className="pill warn">▲ degraded</span>
+          <span className="pill bad">⊘ unknown / abstain</span>
+          <span className="pill sim">illustrative topology · not measured flow</span>
+        </div>
+        <svg viewBox="0 0 540 310" style={{ width: '100%', height: 'auto', background: '#faf8f5', border: '1px solid #d7d2c8', borderRadius: 6 }} role="img" aria-label="Hydraulic rig component and sensor topology">
+          {/* Illustrative hydraulic manifold loop (not measured flow) */}
+          <rect x={140} y={84} width={260} height={142} rx={18} fill="none" stroke="#d8d4ca" strokeWidth={10} />
+          <rect x={140} y={84} width={260} height={142} rx={18} fill="none" stroke="#9e998e" strokeWidth={1.6} strokeDasharray="7 7" className="twin-flow-dash" />
+          {/* Sensor-to-component links */}
           {twin.topology_edges.map((e) => {
             const sp = SENSOR_POS[e.source];
             const cp = COMP_POS[e.target];
             if (!sp || !cp) return null;
             const active = e.target === selectedComp;
+            const sx = sp.x + 10;
+            const cx = cp.x + 10;
+            const cy = cp.y + 4;
             return (
-              <line
-                key={`${e.source}-${e.target}`}
-                x1={sp.x} y1={sp.y} x2={cp.x} y2={cp.y}
-                stroke={active ? '#ff9100' : '#c6c3bb'}
-                strokeWidth={active ? 2.5 : 1.2}
-              />
+              <g key={`${e.source}-${e.target}`}>
+                <line
+                  x1={sx} y1={sp.y + 4} x2={cx} y2={cy}
+                  stroke={active ? '#ff9100' : '#c6c3bb'}
+                  strokeWidth={active ? 2.6 : 1.3}
+                />
+                <circle cx={sx} cy={sp.y + 4} r={3} fill={active ? '#ff9100' : '#737067'} />
+              </g>
             );
           })}
-          {Object.entries(SENSOR_POS).map(([sid, pos]) => (
-            <g key={sid}>
-              <rect x={pos.x - 24} y={pos.y - 12} width={48} height={24} rx={4} fill="#232323" />
-              <text x={pos.x} y={pos.y + 4} textAnchor="middle" fill="#f7f5f0" fontSize="10" fontFamily="monospace">{sid}</text>
-            </g>
-          ))}
+          {/* Sensor nodes */}
+          {Object.entries(SENSOR_POS).map(([sid, pos]) => {
+            const isLinked = relEdges.some((e) => e.source === sid);
+            const sx = pos.x + 10;
+            const sy = pos.y + 4;
+            return (
+              <g key={sid}>
+                <rect x={sx - 25} y={sy - 13} width={50} height={26} rx={4} fill={isLinked ? '#ff9100' : '#232323'} />
+                <text x={sx} y={sy + 4} textAnchor="middle" fill={isLinked ? '#111111' : '#f7f5f0'} fontSize="10" fontWeight={isLinked ? '700' : '500'} fontFamily="monospace">{sid}</text>
+              </g>
+            );
+          })}
+          {/* Component nodes */}
           {Object.entries(COMP_POS).map(([cid, pos]) => {
             const st = twin.components[cid];
             const col = statusColor(st?.health_label);
             const isSel = cid === selectedComp;
+            const cx = pos.x + 10;
+            const cy = pos.y + 4;
+            const glyph = !st || st.health_label === 'UNKNOWN' ? '⊘' : (st.health_label === '100' || st.health_label === '0' || st.health_label === '130' ? '●' : '▲');
             return (
-              <g key={cid} onClick={() => setSelectedComp(cid)} style={{ cursor: 'pointer' }}>
+              <g key={cid} onClick={() => setSelectedComp(cid)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') setSelectedComp(cid); }} role="button" tabIndex={0} aria-label={`Inspect ${cid}`} style={{ cursor: 'pointer' }}>
+                {isSel && <rect x={cx - 66} y={cy - 36} width={132} height={72} rx={9} fill="rgba(255,145,0,0.08)" stroke="#ff9100" strokeWidth={1.5} strokeDasharray="4 3" />}
                 <rect
-                  x={pos.x - 58} y={pos.y - 28} width={116} height={56} rx={6}
-                  fill="#ffffff" stroke={isSel ? '#ff9100' : col} strokeWidth={isSel ? 3 : 2}
+                  x={cx - 60} y={cy - 30} width={120} height={60} rx={6}
+                  fill="#ffffff" stroke={isSel ? '#ff9100' : col} strokeWidth={isSel ? 2.8 : 2}
                 />
-                <text x={pos.x} y={pos.y - 6} textAnchor="middle" fill="#232323" fontSize="10" fontWeight="700" fontFamily="monospace">{pos.label}</text>
-                <text x={pos.x} y={pos.y + 12} textAnchor="middle" fill={col} fontSize="11" fontFamily="monospace">
-                  {st ? `${st.health_label} (${(st.confidence * 100).toFixed(0)}%)` : 'NO DATA'}
+                <rect x={cx - 60} y={cy - 30} width={120} height={6} rx={3} fill={col} />
+                <text x={cx} y={cy - 4} textAnchor="middle" fill="#181818" fontSize="10" fontWeight="700" fontFamily="monospace">{pos.label}</text>
+                <text x={cx} y={cy + 14} textAnchor="middle" fill={col} fontSize="11" fontWeight="600" fontFamily="monospace">
+                  {st ? `${glyph} ${st.health_label} (${(st.confidence * 100).toFixed(0)}%)` : 'NO DATA'}
                 </text>
               </g>
             );
           })}
+          <text x={270} y={160} textAnchor="middle" fill="#737067" fontSize="9.5" fontFamily="monospace">
+            HYDRAULIC TEST RIG · CLICK COMPONENT TO INSPECT
+          </text>
         </svg>
-        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #dedede', fontSize: 12 }}>
-          <strong className="mono">{selectedComp}</strong>{' '}
-          <span className={`pill ${selState?.state_origin === 'measured' ? 'ok' : 'sim'}`}>{selState?.state_origin ?? 'uninitialized'}</span>
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #dedede', fontSize: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <strong className="mono">{selectedComp}</strong>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <span className={`pill ${selState?.state_origin === 'measured' ? 'ok' : 'sim'}`}>{selState?.state_origin ?? 'uninitialized'}</span>
+              <span className="pill sim">model-derived</span>
+            </div>
+          </div>
           {selState ? (
-            <p className="kpi-sub mono" style={{ margin: '6px 0 0' }}>
-              label={selState.health_label} · conf={selState.confidence.toFixed(4)} · entropy={selState.uncertainty_entropy.toFixed(4)} · sensors=[{relEdges.map((e) => e.source).join(', ')}]
-            </p>
+            <div style={{ marginTop: 8 }}>
+              <div className="conf-bar-row">
+                <span className="mono" style={{ fontSize: 11, color: '#5b5a56' }}>CONF</span>
+                <div className="conf-bar-track"><div className="conf-bar-fill" style={{ width: `${Math.min(100, selState.confidence * 100)}%`, background: statusColor(selState.health_label) }} /></div>
+                <span className="mono" style={{ fontSize: 11 }}>{(selState.confidence * 100).toFixed(1)}%</span>
+              </div>
+              <p className="kpi-sub mono" style={{ margin: '6px 0 0' }}>
+                label={selState.health_label} · entropy={selState.uncertainty_entropy.toFixed(4)} · sensors=[{relEdges.map((e) => e.source).join(', ')}]
+              </p>
+            </div>
           ) : (
             <p className="kpi-sub" style={{ margin: '6px 0 0' }}>Run <strong>Replay Real Cycle</strong> in Asset Diagnostics to populate measured twin state.</p>
           )}
@@ -175,10 +217,10 @@ export function TopologyTwinView({ jwtToken, assetId }: Props) {
 
       <div className="paper-card">
         <h3><span>Counterfactual Scenario Lab (Backend)</span><span className="pill sim">simulated · never mutates measured</span></h3>
-        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 110 }}>Load ({loadFactor.toFixed(2)}x)</label><input type="range" min="0.5" max="2.0" step="0.05" value={loadFactor} onChange={(e) => setLoadFactor(Number(e.target.value))} /></div>
-        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 110 }}>Temp Δ ({tempDelta}°C)</label><input type="range" min="-10" max="40" step="1" value={tempDelta} onChange={(e) => setTempDelta(Number(e.target.value))} /></div>
-        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 110 }}>Dropout ({(dropout * 100).toFixed(0)}%)</label><input type="range" min="0" max="1" step="0.05" value={dropout} onChange={(e) => setDropout(Number(e.target.value))} /></div>
-        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 110 }}>Bias ({biasSigma.toFixed(1)}σ)</label><input type="range" min="-4" max="4" step="0.5" value={biasSigma} onChange={(e) => setBiasSigma(Number(e.target.value))} /></div>
+        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 125 }}>Load ({loadFactor.toFixed(2)}x)</label><input aria-label="Load multiplier" type="range" min="0.5" max="2.0" step="0.05" value={loadFactor} onChange={(e) => setLoadFactor(Number(e.target.value))} style={{ flex: 1 }} /></div>
+        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 125 }}>Temp Δ ({tempDelta}°C)</label><input aria-label="Temperature shift" type="range" min="-10" max="40" step="1" value={tempDelta} onChange={(e) => setTempDelta(Number(e.target.value))} style={{ flex: 1 }} /></div>
+        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 125 }}>Dropout ({(dropout * 100).toFixed(0)}%)</label><input aria-label="Sensor dropout ratio" type="range" min="0" max="1" step="0.05" value={dropout} onChange={(e) => setDropout(Number(e.target.value))} style={{ flex: 1 }} /></div>
+        <div className="controls-row"><label className="mono" style={{ fontSize: 11, minWidth: 125 }}>Bias ({biasSigma.toFixed(1)}σ)</label><input aria-label="Sensor bias shift" type="range" min="-4" max="4" step="0.5" value={biasSigma} onChange={(e) => setBiasSigma(Number(e.target.value))} style={{ flex: 1 }} /></div>
         <div className="controls-row">
           <label className="mono" style={{ fontSize: 11, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <input type="checkbox" checked={netDown} onChange={(e) => setNetDown(e.target.checked)} />
@@ -188,14 +230,26 @@ export function TopologyTwinView({ jwtToken, assetId }: Props) {
         </div>
         {simErr && <p role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{simErr}</p>}
         {simResult && (
-          <table style={{ marginTop: 8 }}>
-            <thead><tr><th>Metric</th><th>Baseline</th><th>Scenario</th></tr></thead>
-            <tbody>
-              <tr><td className="mono">stress_index</td><td className="mono">{simResult.baseline.projected_stress_index.toFixed(4)}</td><td className="mono">{simResult.scenario.projected_stress_index.toFixed(4)} ({simResult.scenario.delta_stress >= 0 ? '+' : ''}{simResult.scenario.delta_stress.toFixed(4)})</td></tr>
-              <tr><td className="mono">valid_fraction</td><td className="mono">{simResult.baseline.effective_valid_fraction.toFixed(2)}</td><td className="mono">{simResult.scenario.effective_valid_fraction.toFixed(2)}</td></tr>
-              <tr><td className="mono">advisory</td><td className="mono">{simResult.baseline.simulated_advisory}</td><td className="mono"><span className={`pill ${simResult.scenario.simulated_advisory === 'UNKNOWN' ? 'bad' : 'sim'}`}>{simResult.scenario.simulated_advisory}</span></td></tr>
-            </tbody>
-          </table>
+          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #dedede' }}>
+            <div className="conf-bar-row" style={{ marginBottom: 6 }}>
+              <span className="mono" style={{ fontSize: 11, minWidth: 66 }}>BASE</span>
+              <div className="conf-bar-track"><div className="conf-bar-fill" style={{ width: `${Math.min(100, simResult.baseline.projected_stress_index * 100)}%`, background: '#5b5a56' }} /></div>
+              <span className="mono" style={{ fontSize: 11 }}>{simResult.baseline.projected_stress_index.toFixed(3)}</span>
+            </div>
+            <div className="conf-bar-row" style={{ marginBottom: 10 }}>
+              <span className="mono" style={{ fontSize: 11, minWidth: 66 }}>SCENARIO</span>
+              <div className="conf-bar-track"><div className="conf-bar-fill" style={{ width: `${Math.min(100, simResult.scenario.projected_stress_index * 100)}%`, background: simResult.scenario.simulated_advisory === 'UNKNOWN' ? '#dc2626' : '#ff9100' }} /></div>
+              <span className="mono" style={{ fontSize: 11 }}>{simResult.scenario.projected_stress_index.toFixed(3)}</span>
+            </div>
+            <table>
+              <thead><tr><th>Metric</th><th>Baseline</th><th>Scenario</th></tr></thead>
+              <tbody>
+                <tr><td className="mono">stress_index</td><td className="mono">{simResult.baseline.projected_stress_index.toFixed(4)}</td><td className="mono">{simResult.scenario.projected_stress_index.toFixed(4)} ({simResult.scenario.delta_stress >= 0 ? '+' : ''}{simResult.scenario.delta_stress.toFixed(4)})</td></tr>
+                <tr><td className="mono">valid_fraction</td><td className="mono">{simResult.baseline.effective_valid_fraction.toFixed(2)}</td><td className="mono">{simResult.scenario.effective_valid_fraction.toFixed(2)}</td></tr>
+                <tr><td className="mono">advisory</td><td className="mono">{simResult.baseline.simulated_advisory}</td><td className="mono"><span className={`pill ${simResult.scenario.simulated_advisory === 'UNKNOWN' ? 'bad' : 'sim'}`}>{simResult.scenario.simulated_advisory}</span></td></tr>
+              </tbody>
+            </table>
+          </div>
         )}
         {simResult && <p className="kpi-sub" style={{ marginBottom: 0 }}>{simResult.disclaimer}</p>}
       </div>

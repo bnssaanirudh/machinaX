@@ -175,13 +175,21 @@ Source: [`artifacts/qualification/rc4_matched_replay.json`](../artifacts/qualifi
 ## Links, Screenshots & Demo References
 
 - **GitHub Repository:** https://github.com/bnssaanirudh/machinaX (`v1.0.0-rc4` release line, `main` @ `f1fad6a`)
-- **6 High-Resolution Submission Screenshots (`2880×1800`, 2× DPR, `artifacts/hackathon_submission/`):**
-  1. `01_fleet_overview.png` — Live Fleet Overview & Observability KPIs
-  2. `02_asset_diagnostics_replay.png` — Real Cycle Replay & `UNKNOWN` Selective Abstention
-  3. `03_fault_investigation.png` — 17-Channel L1 Occlusion Sensitivity & SHA-256-Sealed Record
-  4. `04_alert_center_audit.png` — Full-Width Persistent Alert Center & Audit History
-  5. `05_digital_twin_topology.png` — Interactive 2D SVG Hydraulic Twin & Counterfactual Simulator
-  6. `06_incidents_human_approval.png` — Incident Timeline & Human-Approved CMMS Export (`auto_work_order_created=false`)
+- **12 High-Resolution Screenshots (`2880×1800`, 2× DPR, `artifacts/hackathon_submission/`):**
+  1. `00_landing_page.png` — Polished Landing Page (`v1.0.0-rc4`, *"Industrial AI that knows when to abstain"*)
+  2. `01_fleet_overview.png` — Live Fleet Overview, Observability & State/Severity Distribution
+  3. `02_asset_diagnostics_replay.png` — Visual Asset Diagnostics (Validity Bar, Confidence Bars, `UNKNOWN` Abstention)
+  4. `03_sensor_explorer.png` — Synchronized Sensor Explorer with Playback & CSV/JSON Export
+  5. `04_fault_investigation.png` — Evidence Lifecycle, Horizontal Ranked 17-Ch Occlusion & Copyable SHA-256 Digest
+  6. `05_alert_center_audit.png` — Full-Width Persistent Alert Center & Vertical Audit Timeline
+  7. `06_rul_prognostics.png` — Simulated NASA C-MAPSS Trajectory with Retrospective Ground-Truth Toggle
+  8. `07_model_registry.png` — Zero-Pickle Verified Model Registry & Governance Controls
+  9. `08_reliability_lab.png` — 6-Mode Fault-Injection Sweep, Drift Report & Shadow Parity
+  10. `09_digital_twin_topology.png` — Flagship 2D SVG Hydraulic Twin (`illustrative topology`) & Counterfactual Bars
+  11. `10_incidents_cmms.png` — 3-Stage HITL Lifecycle, Maintenance Log & Approved CMMS Export
+  12. `11_mobile_console.png` — Responsive Mobile Console (`390×844`)
+- **Curated Devpost Top 6:** `artifacts/hackathon_submission/devpost_top6/` (`00_landing_page.png`, `01_fleet_overview.png`, `02_asset_diagnostics_replay.png`, `04_fault_investigation.png`, `09_digital_twin_topology.png`, `05_alert_center_audit.png`).
+- **Live Demo Runbook:** [`docs/LIVE_DEMO_RUNBOOK.md`](LIVE_DEMO_RUNBOOK.md) (3-minute walkthrough + 75-second highlight cut).
 - **Private Demo Video Status (Do Not Upload Without Authorization):**
   - `docs/PORTFOLIO_HANDOFF_RC4.md` references a private 3-minute captioned MP4 at `artifacts/demo-video/MachinaSense-X_Private_RC4_Walkthrough.mp4` (not stored in this Git checkout).
   - Local untracked file present: `20261221-1131-29.7099001.mp4` (`50,686,431` bytes, `54.6 s`). *Kept strictly private; not uploaded or committed.*

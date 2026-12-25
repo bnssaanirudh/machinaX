@@ -126,6 +126,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
   const [relBusy, setRelBusy] = useState<boolean>(false);
   const [relMessage, setRelMessage] = useState<string | null>(null);
   const [shadowResult, setShadowResult] = useState<{ status: string; max_abs_prob_delta: number; abstention_agreement: number; n_compared: number } | null>(null);
+  const [digestCopied, setDigestCopied] = useState<boolean>(false);
 
   const isOperator = authUser ? OPERATOR_ROLES.has(authUser.role) : false;
   const canApprove = authUser ? new Set(['reliability_engineer', 'org_admin', 'admin']).has(authUser.role) : false;
@@ -574,10 +575,36 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             </div>
             {obsSummary && (
               <div className="paper-card" style={{ marginBottom: 16 }}>
-                <h3><span>Live Operational Telemetry (/v2/observability/summary)</span><span className={`pill ${obsSummary.db_healthy ? 'ok' : 'bad'}`}>{obsSummary.db_healthy ? 'DB HEALTHY' : 'DB DOWN'}</span></h3>
-                <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
+                <h3><span>Live Operational Telemetry (/v2/observability/summary)</span><span className={`pill ${obsSummary.db_healthy ? 'ok' : 'bad'}`}>{obsSummary.db_healthy ? '● DB HEALTHY' : '⊘ DB DOWN'}</span></h3>
+                <p className="kpi-sub mono" style={{ marginBottom: 10 }}>
                   recent_diags={obsSummary.diagnostics_recent} · abstain_rate={(obsSummary.abstention_rate_recent * 100).toFixed(1)}% · infer_p50={obsSummary.infer_latency_p50_ms ?? '—'}ms · infer_p95={obsSummary.infer_latency_p95_ms ?? '—'}ms · open_alerts={obsSummary.open_alerts} · open_incidents={obsSummary.open_incidents}
                 </p>
+                {displayAssets.length > 0 && (
+                  <div className="dist-strip" aria-label="Current asset state and alert severity distribution">
+                    <div className="dist-group">
+                      <span className="dist-label">ASSET STATES</span>
+                      {(['NORMAL', 'WATCH', 'DEGRADED', 'UNKNOWN'] as const).map((st) => {
+                        const n = displayAssets.filter((a) => a.status === st).length;
+                        return (
+                          <span key={st} className={`pill ${n > 0 ? (st === 'NORMAL' ? 'ok' : st === 'UNKNOWN' ? 'bad' : 'warn') : 'sim'}`}>
+                            {st}: {n}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <div className="dist-group">
+                      <span className="dist-label">ALERTS BY SEVERITY</span>
+                      {(['UNKNOWN', 'WATCH', 'DEGRADED'] as const).map((sev) => {
+                        const n = alerts.filter((a) => a.severity === sev).length;
+                        return (
+                          <span key={sev} className={`pill ${n > 0 ? (sev === 'UNKNOWN' ? 'bad' : 'warn') : 'sim'}`}>
+                            {sev}: {n}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div className="paper-card">
@@ -650,18 +677,33 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                 <p className="kpi-sub">No persisted diagnostic yet for <code>{selectedAsset}</code>. Operators can run <strong>Replay Real Cycle</strong> for hydraulic rigs.</p>
               ) : (
                 <>
+                  <div className="ev-validity-box">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }} className="mono">
+                      <span>INPUT VALIDITY</span>
+                      <span>{(activeDiag.record.quality.mean_valid_fraction * 100).toFixed(1)}% · {activeDiag.record.abstain ? '⊘ ABSTAINED' : '● ACCEPTED'}</span>
+                    </div>
+                    <div className="conf-bar-track">
+                      <div className="conf-bar-fill" style={{ width: `${Math.min(100, activeDiag.record.quality.mean_valid_fraction * 100)}%`, background: activeDiag.record.quality.mean_valid_fraction < 0.7 ? '#dc2626' : '#15803d' }} />
+                    </div>
+                  </div>
                   <table>
-                    <thead><tr><th>Component</th><th>Predicted</th><th>Max Conf</th><th>Entropy Unc.</th></tr></thead>
+                    <thead><tr><th>Component</th><th>Predicted</th><th>Confidence</th><th>Entropy</th></tr></thead>
                     <tbody>
                       {Object.entries(activeDiag.record.predicted_labels).map(([comp, label]) => {
                         const probs = activeDiag.record.component_probabilities[comp] ?? {};
                         const maxC = Math.max(0, ...Object.values(probs));
                         const unc = activeDiag.record.uncertainty[comp] ?? 0;
+                        const isUnk = label === 'UNKNOWN';
                         return (
                           <tr key={comp}>
                             <td className="mono">{comp}</td>
-                            <td><span className={`pill ${label === 'UNKNOWN' ? 'bad' : 'ok'}`}>{label}</span></td>
-                            <td className="mono">{maxC.toFixed(4)}</td>
+                            <td><span className={`pill ${isUnk ? 'bad' : 'ok'}`}>{isUnk ? '⊘ ' : '● '}{label}</span></td>
+                            <td>
+                              <div className="conf-bar-row">
+                                <div className="conf-bar-track"><div className="conf-bar-fill" style={{ width: `${Math.min(100, maxC * 100)}%`, background: isUnk ? '#dc2626' : '#15803d' }} /></div>
+                                <span className="mono" style={{ fontSize: 11, minWidth: 44 }}>{(maxC * 100).toFixed(1)}%</span>
+                              </div>
+                            </td>
                             <td className="mono">{unc.toFixed(4)}</td>
                           </tr>
                         );
@@ -669,7 +711,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                     </tbody>
                   </table>
                   <p className="kpi-sub mono" style={{ marginTop: 10, marginBottom: 0 }}>
-                    valid_frac={activeDiag.record.quality.mean_valid_fraction.toFixed(3)} · abstain={String(activeDiag.record.abstain)} · reasons=[{activeDiag.record.reason_codes.join(', ') || 'NONE'}] · digest={activeDiag.record.record_digest.slice(0, 16)}…
+                    abstain={String(activeDiag.record.abstain)} · reasons=[{activeDiag.record.reason_codes.join(', ') || 'NONE'}] · digest={activeDiag.record.record_digest.slice(0, 16)}…
                   </p>
                 </>
               )}
@@ -736,7 +778,17 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
         )}
 
         {tab === 'investigate' && (
-          <div key="investigate" className="grid-2 tab-panel-enter">
+          <div key="investigate" className="tab-panel-enter">
+            <div className="ev-lifecycle" aria-label="Evidence record lifecycle">
+              <span className="ev-step">1 · Input Window</span>
+              <span className="hitl-arrow" aria-hidden="true">→</span>
+              <span className="ev-step">2 · Verified Model</span>
+              <span className="hitl-arrow" aria-hidden="true">→</span>
+              <span className="ev-step">3 · Prediction + Quality</span>
+              <span className="hitl-arrow" aria-hidden="true">→</span>
+              <span className="ev-step done">4 · SHA-256 Sealed Record</span>
+            </div>
+            <div className="grid-2">
             <div className="paper-card">
               <h3><span>Per-Sensor Occlusion Sensitivity</span><span className="pill">non-causal</span></h3>
               {diagnostics.length > 0 && (
@@ -756,14 +808,14 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                 <p className="kpi-sub">All sensors were missing or masked for this record — occlusion sensitivity is <code>0.0</code> across all 17 channels. Select a non-missing replay cycle to inspect active weights.</p>
               ) : (
                 <>
-                  <div style={{ height: 250 }}>
+                  <div style={{ height: 256 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={attribution.sensors.slice(0, 8)}>
-                        <CartesianGrid stroke="#dedede" strokeDasharray="3 3" vertical={false} />
-                        <XAxis dataKey="sensor" stroke="#5b5a56" fontSize={11} />
-                        <YAxis stroke="#5b5a56" fontSize={11} />
+                      <BarChart data={[...attribution.sensors].sort((a, b) => b.normalized_weight - a.normalized_weight).slice(0, 8)} layout="vertical" margin={{ left: 6, right: 16 }}>
+                        <CartesianGrid stroke="#dedede" strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" stroke="#5b5a56" fontSize={11} />
+                        <YAxis type="category" dataKey="sensor" stroke="#232323" fontSize={11} width={44} />
                         <Tooltip />
-                        <Bar dataKey="normalized_weight" fill="#ff9100" isAnimationActive={false} />
+                        <Bar dataKey="normalized_weight" name="Sensitivity" fill="#ff9100" radius={[0, 3, 3, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -805,11 +857,29 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                     <tr><td className="mono">joint_min_confidence</td><td className="mono">{activeDiag.record.quality.joint_min_confidence.toFixed(4)}</td></tr>
                     <tr><td className="mono">mean_valid_fraction</td><td className="mono">{activeDiag.record.quality.mean_valid_fraction.toFixed(3)}</td></tr>
                     <tr><td className="mono">abstain</td><td className="mono">{String(activeDiag.record.abstain)}</td></tr>
-                    <tr><td className="mono">record_digest</td><td className="mono">{activeDiag.record.record_digest.slice(0, 20)}…</td></tr>
+                    <tr>
+                      <td className="mono">record_digest</td>
+                      <td className="mono" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span>{activeDiag.record.record_digest.slice(0, 20)}…</span>
+                        <button
+                          type="button"
+                          aria-label="Copy SHA-256 record digest"
+                          className="repo-copy-btn"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(activeDiag.record.record_digest);
+                            setDigestCopied(true);
+                            window.setTimeout(() => setDigestCopied(false), 1600);
+                          }}
+                        >
+                          {digestCopied ? 'Copied' : 'Copy'}
+                        </button>
+                      </td>
+                    </tr>
                     <tr><td className="mono">actuation_enabled</td><td className="mono" style={{ color: '#ff9100' }}>false</td></tr>
                   </tbody>
                 </table>
               )}
+            </div>
             </div>
           </div>
         )}
@@ -864,18 +934,21 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               {alertHistory.length === 0 ? (
                 <p className="kpi-sub">Click an alert row to inspect its persistent <code>alert_audit_log</code> trail.</p>
               ) : (
-                <table>
-                  <thead><tr><th>Actor</th><th>Transition</th><th>Note</th></tr></thead>
-                  <tbody>
-                    {alertHistory.map((h) => (
-                      <tr key={h.audit_id}>
-                        <td className="mono">{h.actor_id}<br /><span style={{ fontSize: 11 }}>{h.actor_role}</span></td>
-                        <td className="mono">{h.prev_state ?? 'NEW'} → {h.new_state}</td>
-                        <td style={{ fontSize: 12 }}>{h.review_note || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ol className="audit-timeline" aria-label="Persistent alert audit timeline">
+                  {alertHistory.map((h) => (
+                    <li key={h.audit_id} className="audit-event">
+                      <span className="audit-dot" aria-hidden="true" />
+                      <div className="audit-body">
+                        <div className="audit-head">
+                          <span className="mono" style={{ fontWeight: 600 }}>{h.prev_state ?? 'NEW'} → {h.new_state}</span>
+                          <span className="pill sim">{h.actor_role}</span>
+                        </div>
+                        <div className="mono" style={{ fontSize: 11, color: '#5b5a56' }}>{h.actor_id}</div>
+                        <div style={{ fontSize: 12, marginTop: 2 }}>{h.review_note || '—'}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               )}
             </div>
           </div>
