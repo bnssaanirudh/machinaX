@@ -1,37 +1,33 @@
-# SLAY HACKS Submission Package — MachinaSense-X (`C199`, `C209`, `C219`)
+# SLAY HACKS 2026 | RC4 submission draft (not submitted)
 
-> [!CAUTION]
-> **Official Rules Verification Warning (`C209`, `C219`):** A web check of Devpost's **SLAY HACKS** rules confirms standard hackathon originality requirements: **core code must be built primarily during the official hackathon timeline**. Entering an entirely pre-existing, completed application violates fairness/originality rules, whereas open-source frameworks, libraries, public datasets, and pre-trained models/APIs are allowed with clear attribution.
-> **Action required before submitting:** Obtain organizer confirmation on whether incremental extensions on a disclosed pre-existing baseline are permitted. If not, keep MachinaSense-X as your **flagship placement project** and submit a separately eligible hackathon-built project.
+## Eligibility and deadline gate — checked 24 December 2026
 
-## 1. 60-Second Elevator Pitch
-Industrial factories waste billions on blind alarms and uncalibrated AI dashboards that silently guess when sensors fail. **MachinaSense-X (`v1.0.0-rc3`)** is an uncertainty-aware, read-only industrial intelligence platform that refuses to guess: when sensors drop, drift, or corrupt, it abstains (`UNKNOWN`), shows *why* via batched 17-channel occlusion attribution and SHA-256-sealed evidence, syncs a live digital twin, and generates human-approved maintenance advisories — never touching physical actuators.
+The [official schedule](https://slayy-hacks.devpost.com/details/dates) lists 25 December at 5:00 PM EST (26 December at 3:30 AM IST). The [rules page](https://slayy-hacks.devpost.com/rules) still names 7 December in its schedule section; verify the live submission portal and ask the organizers. The official rules require original work, accurate representation, meaningful AI, and rights to materials. They specify a development period but do not expressly resolve reuse of a participant's own pre-existing code. Do not assume eligibility or assert the entire project was built during the event. Submission also grants organizers permission to display demonstration materials. The owner chose private hosting and recorded demonstration; sharing requires owner authorization. No submission has been made.
 
-## 2. 3-Minute Live Demo Script (`scripts/demo_start.{ps1,sh}`)
-- **0:00–0:25 — Hook & Problem:** Start from landing page (`Open Console`). Explain why silent guessing & mock fallbacks fail in real factories.
-- **0:25–0:55 — Live Multi-Tenant Login & Observability (`01 Fleet Overview`):** Sign in to `/v2`, show live tenant-scoped assets, real `/v2/observability/summary` telemetry card (DB healthy, recent abstention rate, p50/p95 latency), active model **`ensemble_uci447@1.0.0`** (zero-pickle!), and search/filter.
-- **0:55–1:35 — Real Inference vs Safe Abstention (`02 Asset Diagnostics`):** Click **Replay Real Cycle** (**`ensemble_uci447@1.0.0`**, SHA-256-verified pure-JSON LR + native XGB JSON + `weights_only=True` CNN1D, sealed digest). Then click **Test All-Missing** → instant **`UNKNOWN` abstention** + advisory alert created!
-- **1:35–2:05 — Evidence & Attribution (`03 Sensor Explorer` + `04 Investigation`):** Show real backend sensor waveforms, export CSV/JSON, switch to `04 Investigation` for batched L1 occlusion bars + non-causal disclaimer + SHA-256 digest + persistent operator feedback.
-- **2:05–2:40 — Digital Twin & Human-Approved CMMS (`10 Topology & Twin` + `11 Incidents & CMMS`):** Click pump/valve on interactive 2D SVG rig, run counterfactual scenario (clearly tagged heuristic, never overwrites measured state), approve incident (`auto_work_order_created=false`), reload browser (F5) to prove durability.
-- **2:40–3:00 — Honest Research Rigor & Close:** Highlight **`ensemble_uci447@1.0.0`** (`0.8962` F1 / `1.34%` err @ `52.8%` cov *exploratory* vs honest 5-fold blocked CV `6.37–10.52%`!), **`6.2×` HTTP replay speedup** (`902 → 146 ms` p50), **global-admin CAS model registry + 2-process WAL consistency**, and **`Dockerfile.api` zero-`pillow` production Compose**.
+**Ask organizers:** I have an existing student-owned industrial monitoring project, MachinaSense-X, which I continued developing during the event. May I submit a clearly disclosed baseline with a separately identified list of work completed within the official development window? If so, what evidence and repository access do you require, and is the Dec 25 deadline shown in the schedule controlling? I can disclose prior commits and third-party dependencies. Please confirm before I submit.
 
-## 3. Core Submission Copy
-- **Title:** MachinaSense-X — Uncertainty-Aware Industrial Intelligence & Digital Twin Platform
-- **Tagline:** Industrial AI that knows when to abstain — zero-pickle ensemble serving, distributed CAS registry, digital twin, and human-approved advisories.
-- **Tech Stack:** Python 3.12 · FastAPI · PyTorch · XGBoost (`inplace_predict`) · scikit-learn · PostgreSQL / TimescaleDB (`001–007`) · SQLite WAL · Eclipse Mosquitto · Prometheus / Grafana · React 18 · TypeScript · Vite · Recharts · Playwright · Docker Compose (`Dockerfile.api`)
-- **Key Differentiators:**
-  1. **Refuses to guess:** Quality- + drift-aware selective policy (`UNKNOWN` on dropouts/OOD), `actuation_enabled=false`.
-  2. **Scientifically honest:** Reports both exploratory single-split (`ensemble 0.8962 F1 / 1.34% err @ 52.8% cov`, `XGB 0.8760 F1 / 1.52% err`) **and** 5-fold guard-gapped blocked CV (`lr_xgb_blend 0.9081 ± 0.0351 F1`, `6.37–10.52%` out-of-block error!), plus unseen-bearing failure modes (`Paderborn 31/31`: `0.6243` macro-F1).
-  3. **Production-hardened:** Zero-pickle SHA-256 bundles, global-admin CAS promotion/rollback + durable asset leases (`007_v1_rc3_distributed.sql`), 2-process WAL consistency, `Dockerfile.api` zero-`pillow` deployed in prod Compose, Bandit `0H/0M/11L`, and live 3-job CI.
+## Project description (copy after eligibility is confirmed)
 
-## 4. Likely Judge Q&As
-- **Q: Is it safe to hook to a real factory?** No — enforced by design: read-only adapters, `CHECK(read_only=1)`, `actuation_enabled=false`, `auto_work_order_created=false`, and explicit **`v1.0.0-rc3`** status.
-- **Q: Why promote `ensemble_uci447@1.0.0` over `cnn1d_uci447@1.1.0`?** Highest macro-F1 (`0.8962` vs `0.7616`), lowest AURC (`0.0641` vs `0.2491`), lowest exploratory accepted error (`1.34%` vs `26.06%`), while retaining CNN1D in `history` for instant rollback and disclosing honest 5-fold blocked-CV risk.
-- **Q: How do you secure model promotions across replicas?** Global-admin-only RBAC (tenant `reliability_engineer` blocked with `403`), atomic Compare-And-Swap (`generation` integer → `409 Conflict` on stale writes), immutable audit log, and zero-pickle artifact verification.
-- **Q: Does it actually run cleanly without `pillow`?** Yes — `infra/docker-compose.prod.yml` deploys **`Dockerfile.api`**, and live CI asserts `importlib.util.find_spec('PIL') is None` inside the running Compose `api` container.
+**Title:** MachinaSense-X — Industrial AI that knows when to abstain
 
-## 5. Pre-Demo Checklist & Backup Plan
-- [ ] Run `scripts/demo_start.ps1` (or `.sh`) and verify `/ready` returns `200` and `models_loaded == 3`.
-- [ ] Verify `MACHINASENSE_DEMO_PASSWORD` is set in local env only (never committed).
-- [ ] **Backup if live demo hiccups:** Pre-recorded walkthrough video + verified Playwright screenshots in `artifacts/qualification/qual_20261222_p01b/*.png` + live GitHub Actions run links.
-- [ ] **Eligibility:** Verify SLAY HACKS rules and disclose pre-existing baseline code explicitly.
+**Problem:** Industrial maintenance monitoring must cope with missing, drifting or corrupted sensor inputs without translating unreliable predictions into unsafe actions.
+
+**Solution:** MachinaSense-X is a read-only, uncertainty-aware condition monitoring prototype. It integrates real model inference, quality checks, selective UNKNOWN abstention, audit-friendly evidence, a digital twin and human-reviewed advisories. React/TypeScript, FastAPI, PostgreSQL/TimescaleDB, PyTorch, scikit-learn, XGBoost, Mosquitto and Prometheus support the prototype.
+
+**Technical differentiators:** SHA-256-verified model bundles; bounded causal windows and stable event identity; lease-fenced stream diagnostic commits; model registry governance; real backend-connected UI; separate model uncertainty and heuristic simulation.
+
+**Evidence:** Guarded 5-fold evaluation of 2,205 UCI 447 lab cycles shows 10.22% accepted four-component error at 36.83% coverage. A post-hoc confidence floor achieved 0.49% at 18.50% coverage and was not promoted. A verified synthetic application checkpoint processed 42,568 readings across 313 diagnostic cycles over 5h 12m, matched all stored record digests and exercised five restart boundaries. This is not an industrial safety or uptime certification.
+
+**Demo:** private captioned three-minute recording using captured application screenshots and a browser recording excerpt; actual inference using a synthetic fixture, no plant telemetry. See [portfolio handoff](PORTFOLIO_HANDOFF_RC4.md). Local walkthrough via [quickstart](PORTFOLIO_QUICKSTART.md).
+
+**Disclosure:** This is an existing project evolved over multiple revisions. Exact pre-event and event-window changes, individual contributions, model/data licenses, team identities and accessible demo links must be confirmed before submission. Do not claim a new build from scratch, live plant validation, automated actuation or completed 24-hour endurance.
+
+## Presentation plan
+
+1. Problem and fleet overview (30s).
+2. Real inference, UNKNOWN and sealed evidence (55s).
+3. Reliability lab, twin and human approval (45s).
+4. Verified endurance and model risk/coverage tradeoff (40s).
+5. Limits and next step (10s).
+
+Checklist: organizer response; actual commit window and team credit; license/attribution; owner permission for demo disclosure; test repository access; confirm deadline and submit personally.
