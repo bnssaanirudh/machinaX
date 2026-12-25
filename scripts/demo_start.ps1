@@ -17,11 +17,11 @@ $env:MACHINASENSE_SEED_DEMO = "1"
 $env:MACHINASENSE_DEMO_PASSWORD = if ($env:MACHINASENSE_DEMO_PASSWORD) { $env:MACHINASENSE_DEMO_PASSWORD } else { "MachinaDemo!2026" }
 $env:VITE_API_PROXY_TARGET = "http://127.0.0.1:$ApiPort"
 
-Write-Host "1) Starting MachinaSense-X v0.5 API on http://127.0.0.1:$ApiPort (demo_org / demo_admin)..."
+Write-Host "1) Starting MachinaSense-X v1.0.0-rc4 API on http://127.0.0.1:$ApiPort (demo_org / demo_admin)..."
 Start-Process -NoNewWindow -FilePath ".venv/Scripts/uvicorn.exe" -ArgumentList "machinasense.serving.platform_api:create_platform_app_from_env","--factory","--host","127.0.0.1","--port","$ApiPort"
 
 Write-Host "2) Starting React Command Center on http://127.0.0.1:$UiPort..."
 Push-Location frontend
 if (-not (Test-Path "node_modules")) { npm ci }
-npm run dev -- --host 127.0.0.1 --port $UiPort
+.\node_modules\.bin\vite.cmd --host 127.0.0.1 --port $UiPort --strictPort
 Pop-Location

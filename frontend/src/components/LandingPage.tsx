@@ -337,7 +337,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
             <Reveal variant="up">
               <div className="eyebrow on-dark">
                 <span className="dot" aria-hidden="true" />
-                <span>Core Architecture · Stages I–XV</span>
+                <span>Core Architecture · Phases I–XXII</span>
               </div>
               <h2 className="lp-h2" style={{ color: '#fff', maxWidth: '16ch' }}>
                 Every decision already made. So you can trust the numbers.
@@ -827,7 +827,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
           </div>
 
           <div className="mf-bottom">
-            <span>© 2026 MACHINASENSE-X · v0.3.0-rc1</span>
+            <span>© 2026 MACHINASENSE-X · v1.0.0-rc4</span>
             <span>PROVISIONAL PRIVATE RESEARCH · NO SAFETY CERTIFICATION OR FIELD CLAIM</span>
           </div>
         </div>
