@@ -47,6 +47,16 @@ const OFFLINE_EXAMPLE_ASSETS: FleetAssetItem[] = [
 
 const SENSOR_CHANNELS = ['PS1', 'TS1', 'VS1', 'FS1', 'EPS1', 'CE'];
 
+function formatFreshness(sec: number | null | undefined): string {
+  if (sec == null) return 'no data';
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86400) return `STALE (${Math.round(s / 3600)}h)`;
+  if (s < 86400 * 365) return `STALE (${Math.round(s / 86400)}d)`;
+  return `STALE (${(s / (86400 * 365)).toFixed(1)}y)`;
+}
+
 function downloadFile(name: string, content: string, type: string) {
   const blob = new Blob([content], { type });
   const a = document.createElement('a');
@@ -576,9 +586,14 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             {obsSummary && (
               <div className="paper-card" style={{ marginBottom: 16 }}>
                 <h3><span>Live Operational Telemetry (/v2/observability/summary)</span><span className={`pill ${obsSummary.db_healthy ? 'ok' : 'bad'}`}>{obsSummary.db_healthy ? '● DB HEALTHY' : '⊘ DB DOWN'}</span></h3>
-                <p className="kpi-sub mono" style={{ marginBottom: 10 }}>
-                  recent_diags={obsSummary.diagnostics_recent} · abstain_rate={(obsSummary.abstention_rate_recent * 100).toFixed(1)}% · infer_p50={obsSummary.infer_latency_p50_ms ?? '—'}ms · infer_p95={obsSummary.infer_latency_p95_ms ?? '—'}ms · open_alerts={obsSummary.open_alerts} · open_incidents={obsSummary.open_incidents}
-                </p>
+                <div className="obs-mini-grid" aria-label="Live operational summary metrics">
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">RECENT DIAGS</span><strong className="obs-mini-val">{obsSummary.diagnostics_recent}</strong></div>
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">ABSTAIN RATE</span><strong className="obs-mini-val">{(obsSummary.abstention_rate_recent * 100).toFixed(1)}%</strong></div>
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">INFER P50</span><strong className="obs-mini-val">{obsSummary.infer_latency_p50_ms != null ? `${obsSummary.infer_latency_p50_ms} ms` : '—'}</strong></div>
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">INFER P95</span><strong className="obs-mini-val">{obsSummary.infer_latency_p95_ms != null ? `${obsSummary.infer_latency_p95_ms} ms` : '—'}</strong></div>
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">OPEN ALERTS</span><strong className="obs-mini-val">{obsSummary.open_alerts}</strong></div>
+                  <div className="obs-mini-cell"><span className="obs-mini-lbl">OPEN INCIDENTS</span><strong className="obs-mini-val">{obsSummary.open_incidents}</strong></div>
+                </div>
                 {displayAssets.length > 0 && (
                   <div className="dist-strip" aria-label="Current asset state and alert severity distribution">
                     <div className="dist-group">
@@ -640,7 +655,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                         <td className="mono">{a.asset_id}<br /><span style={{ color: 'var(--dark-grey)', fontSize: 11 }}>{a.display_name}</span></td>
                         <td>{a.asset_type}</td>
                         <td><span className="pill">{a.acquisition_type}</span></td>
-                        <td className="mono">{a.freshness_s == null ? 'no data' : a.freshness_s > 3600 ? `STALE (${Math.round(a.freshness_s)}s)` : `${Math.round(a.freshness_s)}s`}</td>
+                        <td className="mono" title={a.freshness_s != null ? `${Math.round(a.freshness_s)}s since last reading` : 'No telemetry ingested yet'}>{formatFreshness(a.freshness_s)}</td>
                         <td className="mono">{a.open_alerts ?? 0}</td>
                         <td><span className={`pill ${a.status === 'NORMAL' ? 'ok' : a.status === 'WATCH' ? 'warn' : 'bad'}`}>{a.status}</span></td>
                         <td><button type="button" className="ca-btn sm" onClick={() => { setSelectedAsset(a.asset_id); setTab('asset'); }}>Inspect</button></td>
@@ -717,10 +732,31 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               )}
             </div>
             <div className="paper-card">
-              <h3><span>Backend Digital-Twin Snapshot</span><span className="pill sim">simulated separated</span></h3>
-              <p className="kpi-sub">Frontend-only heuristic sliders were replaced in v0.5 by the backend-connected, tenant-scoped digital twin and counterfactual scenario engine.</p>
-              <button type="button" className="ca-btn sm" onClick={() => setTab('twin')}>Open 10 Topology &amp; Twin →</button>
-              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 0 }}>Simulations never overwrite measured diagnostic component states.</p>
+              <h3><span>Decision Gate &amp; Twin Link</span><span className={`pill ${activeDiag?.record.abstain ? 'bad' : activeDiag ? 'ok' : 'sim'}`}>{activeDiag ? (activeDiag.record.abstain ? '⊘ ABSTAIN GATE' : '● ACCEPTED') : 'standby'}</span></h3>
+              {activeDiag ? (
+                <>
+                  <div className="obs-mini-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', marginBottom: 12 }}>
+                    <div className="obs-mini-cell"><span className="obs-mini-lbl">JOINT MIN CONF</span><strong className="obs-mini-val">{(activeDiag.record.quality.joint_min_confidence * 100).toFixed(1)}%</strong></div>
+                    <div className="obs-mini-cell"><span className="obs-mini-lbl">VALID SENSORS</span><strong className="obs-mini-val">{(activeDiag.record.quality.mean_valid_fraction * 100).toFixed(1)}%</strong></div>
+                    <div className="obs-mini-cell"><span className="obs-mini-lbl">ACQUISITION</span><strong className="obs-mini-val" style={{ fontSize: 12 }}>{activeDiag.acquisition_type}</strong></div>
+                    <div className="obs-mini-cell"><span className="obs-mini-lbl">POLICY</span><strong className="obs-mini-val" style={{ fontSize: 11 }}>{activeDiag.record.policy_version}</strong></div>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+                    {activeDiag.record.reason_codes.length > 0 ? activeDiag.record.reason_codes.map((rc) => (
+                      <span key={rc} className="pill warn">{rc}</span>
+                    )) : <span className="pill ok">NO_ABSTENTION_FLAGS</span>}
+                  </div>
+                  <div style={{ borderTop: '1px solid var(--ghost-grey)', paddingTop: 12 }}>
+                    <p className="kpi-sub" style={{ marginTop: 0, marginBottom: 10 }}>Abstention is an intentional safety outcome, not a system failure. Simulated what-if runs never overwrite measured state.</p>
+                    <button type="button" className="ca-btn sm" onClick={() => setTab('twin')}>Open 10 Topology &amp; Twin →</button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="kpi-sub">Run <strong>Replay Real Cycle</strong> to inspect the calibrated decision gate, input validity, reason codes, and model provenance side by side.</p>
+                  <button type="button" className="ca-btn sm" onClick={() => setTab('twin')}>Open 10 Topology &amp; Twin →</button>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -755,6 +791,11 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
               <p className="kpi-sub">No telemetry persisted for <code>{selectedAsset}</code> yet. Run <strong>Replay Real Cycle</strong> in Asset Diagnostics.</p>
             ) : (
               <>
+                {visibleChartRows.every((r) => enabledChannels.every((ch) => r[ch] == null)) && (
+                  <p className="kpi-sub mono" style={{ padding: '8px 12px', background: '#fff8eb', border: '1px solid #ebd094', borderRadius: 4, marginBottom: 10 }}>
+                    All selected channels are null/missing in this window — <code>connectNulls=false</code> intentionally avoids fake interpolation. Replay a clean cycle to inspect waveforms.
+                  </p>
+                )}
                 <div style={{ height: 280 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={visibleChartRows}>
@@ -1024,9 +1065,9 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                 <table>
                   <thead><tr><th>Model ID</th><th>Hash</th><th>Calibration</th><th>Policy</th><th>Asset Types</th></tr></thead>
                   <tbody>
-                    {models.map((m) => (
-                      <tr key={m.model_id}>
-                        <td className="mono">{m.model_id}</td>
+                    {models.map((m, idx) => (
+                      <tr key={m.model_id} className={idx === 0 ? 'row-active-model' : undefined}>
+                        <td className="mono">{m.model_id}{' '}{idx === 0 && <span className="pill ok">● ACTIVE</span>}</td>
                         <td className="mono">{m.model_hash.slice(0, 14)}…</td>
                         <td className="mono">{m.calibration_version}</td>
                         <td className="mono">{m.policy_version}</td>
@@ -1046,7 +1087,12 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                     <tr key={m.name}>
                       <td className="mono">{m.name}</td>
                       <td>{m.family}</td>
-                      <td className="mono">{m.macro_f1.toFixed(4)} ± {m.std.toFixed(4)}</td>
+                      <td className="mono">
+                        <div className="conf-bar-row">
+                          <div className="conf-bar-track" style={{ maxWidth: 88 }}><div className="conf-bar-fill" style={{ width: `${Math.min(100, m.macro_f1 * 100)}%`, background: m.macro_f1 >= 0.85 ? '#15803d' : '#ff9100' }} /></div>
+                          <span>{m.macro_f1.toFixed(4)} ± {m.std.toFixed(4)}</span>
+                        </div>
+                      </td>
                       <td className="mono">{m.exact_acc.toFixed(4)}</td>
                       <td style={{ fontSize: 12, color: 'var(--dark-grey)' }}>{m.notes}</td>
                     </tr>
@@ -1136,6 +1182,13 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10, marginBottom: 8 }} aria-label="Fault-injection scenario verification matrix">
+                      {relExperiments[0].summary.modes.map((m) => (
+                        <span key={m.mode} className={`pill ${m.metrics.abstention_rate >= 0.99 ? 'warn' : 'ok'}`}>
+                          {m.mode}: {(m.metrics.abstention_rate * 100).toFixed(0)}% abstain
+                        </span>
+                      ))}
+                    </div>
                     <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
                       run={relExperiments[0].run_id} · model={relExperiments[0].summary.model_id} · n={relExperiments[0].n_samples} · digest={relExperiments[0].record_digest.slice(0, 16)}…
                     </p>
@@ -1160,7 +1213,22 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
                           <td className="mono">{ch.channel}</td>
                           <td className="mono">{ch.obs_mean.toFixed(2)}</td>
                           <td className="mono">{ch.ref_mean.toFixed(2)}</td>
-                          <td className="mono">{ch.z_shift.toFixed(2)}</td>
+                          <td className="mono">
+                            <div className="z-cell">
+                              <div className="z-track" aria-hidden="true">
+                                <span className="z-zero" />
+                                <span
+                                  className="z-fill"
+                                  style={{
+                                    left: ch.z_shift < 0 ? `${Math.max(0, 50 - Math.min(50, (Math.abs(ch.z_shift) / 3) * 50))}%` : '50%',
+                                    width: `${Math.min(50, (Math.abs(ch.z_shift) / 3) * 50)}%`,
+                                    background: Math.abs(ch.z_shift) >= 2.5 ? '#dc2626' : Math.abs(ch.z_shift) >= 1.5 ? '#ff9100' : '#15803d',
+                                  }}
+                                />
+                              </div>
+                              <span style={{ minWidth: 42, textAlign: 'right' }}>{ch.z_shift >= 0 ? '+' : ''}{ch.z_shift.toFixed(2)}</span>
+                            </div>
+                          </td>
                           <td><span className={`pill ${ch.status === 'SHIFT_DETECTED' ? 'bad' : ch.status === 'WATCH' ? 'warn' : 'ok'}`}>{ch.status}</span></td>
                         </tr>
                       ))}

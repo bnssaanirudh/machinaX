@@ -2792,3 +2792,75 @@ tr:last-child td {
     transition: none;
   }
 }
+
+/* =========================================================
+   Judge-Tier Micro-Visuals — Metric Tiles, Diverging Z-Bars
+   ========================================================= */
+.obs-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.obs-mini-cell {
+  padding: 9px 11px;
+  background: #faf8f5;
+  border: 1px solid var(--ghost-grey);
+  border-radius: var(--radius-2);
+  display: grid;
+  gap: 2px;
+}
+.obs-mini-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--dark-grey);
+}
+.obs-mini-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black-deep);
+  font-variant-numeric: tabular-nums;
+}
+.row-active-model td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.z-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.z-track {
+  position: relative;
+  width: 72px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ece8df;
+  overflow: hidden;
+}
+.z-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #8f8c84;
+}
+.z-fill {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 999px;
+}
+.ca-btn:focus-visible,
+.console-nav-btn:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.kpi-val {
+  font-variant-numeric: tabular-nums;
+}
