@@ -1196,3 +1196,110 @@ class PostgresPlatformRepository:
                 (json.dumps(hits), now+window_s, client_key),
             )
             return True
+
+    # ── Incident Command Center isolated demo sessions (MX-H01, MX-H05) ──────────
+    def create_demo_session(self, *, session_id: str, tenant_id: str, asset_id: str, title: str, created_by: str) -> dict[str, Any]:
+        import time as _t
+
+        now = _t.time()
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO demo_sessions(session_id, tenant_id, asset_id, title, created_by, status, active_step, reset_count, created_at, updated_at) VALUES(%s,%s,%s,%s,%s,'CREATED','baseline',0,%s,%s)",
+                (session_id, tenant_id, asset_id, title, created_by, now, now),
+            )
+        conn.commit()
+        return self.get_demo_session(tenant_id, session_id) or {}
+
+    def get_demo_session(self, tenant_id: str, session_id: str) -> dict[str, Any] | None:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT session_id, tenant_id, asset_id, title, created_by, status, active_step, reset_count, created_at, updated_at FROM demo_sessions WHERE tenant_id=%s AND session_id=%s", (tenant_id, session_id))
+            row = cur.fetchone()
+            cols = [d[0] for d in (cur.description or ())]
+        return dict(zip(cols, row, strict=True)) if row else None
+
+    def list_demo_sessions(self, tenant_id: str, limit: int = 30) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT session_id, tenant_id, asset_id, title, created_by, status, active_step, reset_count, created_at, updated_at FROM demo_sessions WHERE tenant_id=%s ORDER BY updated_at DESC LIMIT %s", (tenant_id, limit))
+            rows = cur.fetchall()
+            cols = [d[0] for d in (cur.description or ())]
+        return [dict(zip(cols, r, strict=True)) for r in rows]
+
+    def update_demo_session_state(self, tenant_id: str, session_id: str, *, status: str, active_step: str) -> bool:
+        import time as _t
+
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("UPDATE demo_sessions SET status=%s, active_step=%s, updated_at=%s WHERE tenant_id=%s AND session_id=%s", (status, active_step, _t.time(), tenant_id, session_id))
+            ok = cur.rowcount > 0
+        conn.commit()
+        return ok
+
+    def save_demo_session_run(
+        self,
+        *,
+        run_id: str,
+        session_id: str,
+        tenant_id: str,
+        asset_id: str,
+        scenario_id: str,
+        seed: int,
+        severity: float,
+        provenance_label: str,
+        synthetic_or_demo: bool,
+        diagnostic_id: str | None,
+        alert_id: str | None,
+        record_digest: str | None,
+        model_id: str | None,
+        registry_generation: int | None,
+        summary: dict[str, Any],
+    ) -> dict[str, Any]:
+        import time as _t
+
+        now = _t.time()
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute(
+                """INSERT INTO demo_session_runs(
+                    run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity,
+                    provenance_label, synthetic_or_demo, diagnostic_id, alert_id, record_digest,
+                    model_id, registry_generation, summary_json, created_at
+                ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s)""",
+                (run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity, provenance_label, bool(synthetic_or_demo), diagnostic_id, alert_id, record_digest, model_id, registry_generation, json.dumps(summary, sort_keys=True), now),
+            )
+            cur.execute("SELECT run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity, provenance_label, synthetic_or_demo, diagnostic_id, alert_id, record_digest, model_id, registry_generation, summary_json, created_at FROM demo_session_runs WHERE tenant_id=%s AND run_id=%s", (tenant_id, run_id))
+            row = cur.fetchone()
+            cols = [d[0] for d in (cur.description or ())]
+        conn.commit()
+        if not row:
+            return {}
+        d = dict(zip(cols, row, strict=True))
+        raw_s = d.pop("summary_json")
+        d["summary"] = raw_s if isinstance(raw_s, dict) else json.loads(raw_s)
+        return d
+
+    def list_demo_session_runs(self, tenant_id: str, session_id: str) -> list[dict[str, Any]]:
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("SELECT run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity, provenance_label, synthetic_or_demo, diagnostic_id, alert_id, record_digest, model_id, registry_generation, summary_json, created_at FROM demo_session_runs WHERE tenant_id=%s AND session_id=%s ORDER BY created_at ASC", (tenant_id, session_id))
+            rows = cur.fetchall()
+            cols = [d[0] for d in (cur.description or ())]
+        out = []
+        for r in rows:
+            d = dict(zip(cols, r, strict=True))
+            raw_s = d.pop("summary_json")
+            d["summary"] = raw_s if isinstance(raw_s, dict) else json.loads(raw_s)
+            out.append(d)
+        return out
+
+    def reset_demo_session(self, tenant_id: str, session_id: str) -> dict[str, Any] | None:
+        import time as _t
+
+        conn = self._get_conn()
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM demo_session_runs WHERE tenant_id=%s AND session_id=%s", (tenant_id, session_id))
+            cur.execute("UPDATE demo_sessions SET status='CREATED', active_step='baseline', reset_count=reset_count+1, updated_at=%s WHERE tenant_id=%s AND session_id=%s", (_t.time(), tenant_id, session_id))
+        conn.commit()
+        return self.get_demo_session(tenant_id, session_id)

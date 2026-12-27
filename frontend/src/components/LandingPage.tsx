@@ -299,11 +299,14 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
 
             <div className="lp-cta-row">
               <ConnectorButton
-                left="Open"
-                rightText="Console"
+                left="Run"
+                rightText="Incident Demo"
                 variant="dark"
-                onClick={() => onOpenConsole('fleet')}
+                onClick={() => onOpenConsole('command')}
               />
+              <button type="button" className="ca-btn soft-btn" onClick={() => onOpenConsole('fleet')}>
+                Open Console
+              </button>
               <a className="ca-btn soft-btn" href="#playground">
                 Try Safety Gate
               </a>

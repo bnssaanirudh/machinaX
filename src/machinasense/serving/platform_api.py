@@ -43,6 +43,7 @@ from machinasense.reliability import (
 )
 from machinasense.schemas_v2 import TelemetryEnvelopeV2
 from machinasense.serving.auth import ROLE_RANK, AuthClaims, JWTAuthService, verify_password
+from machinasense.serving.command_center_api import build_command_center_router
 from machinasense.serving.diagnostic_service import (
     DiagnosticInputError,
     DiagnosticService,
@@ -1331,6 +1332,14 @@ def create_platform_app(
             diagnostic_service=diag_svc,
             pipeline=pipe,
             allow_demo_public_read=False,
+        )
+    )
+    app.include_router(
+        build_command_center_router(
+            repo=repo,
+            auth=auth,
+            diagnostic_service=diag_svc,
+            pipeline=pipe,
         )
     )
 

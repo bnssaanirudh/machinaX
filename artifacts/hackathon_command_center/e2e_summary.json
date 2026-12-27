@@ -1,0 +1,76 @@
+{
+  "suite": "hackathon_command_center_e2e",
+  "checks_passed": 12,
+  "checks_total": 12,
+  "checks": [
+    {
+      "check": "landing_to_command_center",
+      "ok": true,
+      "detail": "Guided entry navigated directly to Command Center"
+    },
+    {
+      "check": "baseline_real_inference_and_compare",
+      "ok": true,
+      "detail": "Real model inference & paired comparator rendered"
+    },
+    {
+      "check": "all_missing_not_computable_and_copilot",
+      "ok": true,
+      "detail": "Deliberate UNKNOWN, NOT COMPUTABLE, and rule-based assistant verified"
+    },
+    {
+      "check": "research_explorer_exact_counts",
+      "ok": true,
+      "detail": "408 / 2205 exact denominator matched"
+    },
+    {
+      "check": "report_json_download",
+      "ok": true,
+      "detail": "digest=025b480e1e74"
+    },
+    {
+      "check": "report_html_download",
+      "ok": true,
+      "detail": "bytes=5310"
+    },
+    {
+      "check": "session_reload_persistence",
+      "ok": true,
+      "detail": "Durable session & latest run survived browser reload"
+    },
+    {
+      "check": "desktop_overflow_zero",
+      "ok": true,
+      "detail": "overflow_px=0"
+    },
+    {
+      "check": "existing_views_preserved",
+      "ok": true,
+      "detail": "Key existing views reachable with zero errors"
+    },
+    {
+      "check": "mobile_overflow_zero",
+      "ok": true,
+      "detail": "overflow_px=0"
+    },
+    {
+      "check": "zero_page_errors",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "zero_console_errors",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "cc_01_landing_entry.png",
+    "cc_02_baseline_compare.png",
+    "cc_03_all_missing_and_copilot.png",
+    "cc_04_research_explorer_and_timeline.png",
+    "cc_05_mobile_command_center.png"
+  ],
+  "console_errors": [],
+  "page_errors": []
+}

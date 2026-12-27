@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { CommandPalette, PaletteCommand } from './CommandPalette';
 import { CountUp } from './motion/SafetyGatePlayground';
+import { CommandCenterView } from './CommandCenterView';
 import { IncidentsView } from './IncidentsView';
 import { TopologyTwinView } from './TopologyTwinView';
 import {
@@ -32,7 +33,7 @@ import {
   apiRequest,
 } from '../api/client';
 
-export type ConsoleTab = 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin' | 'reliability' | 'twin' | 'incidents';
+export type ConsoleTab = 'command' | 'fleet' | 'asset' | 'sensors' | 'investigate' | 'alerts' | 'rul' | 'models' | 'admin' | 'reliability' | 'twin' | 'incidents';
 
 const SESSION_KEY_TOKEN = 'msx_v04_jwt';
 const SESSION_KEY_USER = 'msx_v04_user';
@@ -469,6 +470,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
   );
 
   const nav: Array<{ id: ConsoleTab; label: string; icon: typeof LayoutDashboard }> = [
+    { id: 'command', label: '00 Command Center', icon: Activity },
     { id: 'fleet', label: '01 Fleet Overview', icon: LayoutDashboard },
     { id: 'asset', label: '02 Asset Diagnostics', icon: Cpu },
     { id: 'sensors', label: '03 Sensor Explorer', icon: Activity },
@@ -573,6 +575,16 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             {authError && <p role="alert" style={{ color: '#dc2626', fontSize: 12, margin: '4px 0 0' }}>{authError}</p>}
             <p className="kpi-sub" style={{ margin: '4px 0 0' }}>Zero hardcoded passwords. Uses server-configured <code>MACHINASENSE_DEMO_PASSWORD</code>.</p>
           </form>
+        )}
+
+        {tab === 'command' && (
+          <CommandCenterView
+            jwtToken={jwtToken}
+            assetId={selectedAsset || 'hyd_rig_01'}
+            isOperator={isOperator}
+            onOpenConnect={() => setLoginOpen(true)}
+            onJumpTab={(t) => setTab(t)}
+          />
         )}
 
         {tab === 'fleet' && (

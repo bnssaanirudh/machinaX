@@ -60,9 +60,9 @@ jobs:
 
           repo = PostgresPlatformRepository()
           applied = repo.apply_migrations()
-          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql'], applied
+          assert applied == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql', '010_demo_sessions.sql'], applied
           # Idempotent second migration pass
-          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql']
+          assert repo.apply_migrations() == ['001_core.sql', '002_timeseries.sql', '003_diagnostics.sql', '004_reliability_lab.sql', '005_v05_platform.sql', '006_v1_indexes.sql', '007_v1_rc3_distributed.sql', '008_v1_rc4_fencing.sql', '009_durable_stream_events.sql', '010_demo_sessions.sql']
           repo.create_org('org_a', 'Org A')
           repo.create_org('org_b', 'Org B')
           repo.upsert_asset('org_a', 'shared_id', 'hydraulic_test_rig', 'Rig A')

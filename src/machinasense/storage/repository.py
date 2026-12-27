@@ -80,6 +80,10 @@ class PlatformRepository:
             "CREATE TABLE IF NOT EXISTS pending_stream_events (tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, sensor_id TEXT NOT NULL, sequence INTEGER NOT NULL, device_time_s REAL NOT NULL, payload_json TEXT NOT NULL, PRIMARY KEY(tenant_id, asset_id, sensor_id, sequence))",
             "CREATE INDEX IF NOT EXISTS idx_pending_stream_window ON pending_stream_events(tenant_id, asset_id, sensor_id, device_time_s DESC, sequence DESC)",
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_diagnostics_unique_sample ON diagnostics(tenant_id, asset_id, sample_id)",
+            "CREATE TABLE IF NOT EXISTS demo_sessions (session_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, title TEXT NOT NULL, created_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'CREATED', active_step TEXT NOT NULL DEFAULT 'baseline', reset_count INTEGER NOT NULL DEFAULT 0, created_at REAL NOT NULL, updated_at REAL NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_demo_sessions_tenant_time ON demo_sessions(tenant_id, updated_at DESC)",
+            "CREATE TABLE IF NOT EXISTS demo_session_runs (run_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, tenant_id TEXT NOT NULL, asset_id TEXT NOT NULL, scenario_id TEXT NOT NULL, seed INTEGER NOT NULL DEFAULT 42, severity REAL NOT NULL DEFAULT 0.0, provenance_label TEXT NOT NULL, synthetic_or_demo INTEGER NOT NULL DEFAULT 1, diagnostic_id TEXT, alert_id TEXT, record_digest TEXT, model_id TEXT, registry_generation INTEGER, summary_json TEXT NOT NULL, created_at REAL NOT NULL, FOREIGN KEY(session_id) REFERENCES demo_sessions(session_id) ON DELETE CASCADE)",
+            "CREATE INDEX IF NOT EXISTS idx_demo_session_runs_session_time ON demo_session_runs(session_id, created_at ASC)",
         ]
         with self._lock:
             self.conn.execute("BEGIN IMMEDIATE")
@@ -1100,3 +1104,86 @@ class PlatformRepository:
             except Exception:
                 self.conn.execute("ROLLBACK")
                 raise
+
+    # ── Incident Command Center isolated demo sessions (MX-H01, MX-H05) ──────────
+    def create_demo_session(self, *, session_id: str, tenant_id: str, asset_id: str, title: str, created_by: str) -> dict[str, Any]:
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                "INSERT INTO demo_sessions(session_id, tenant_id, asset_id, title, created_by, status, active_step, reset_count, created_at, updated_at) VALUES(?,?,?,?,?,'CREATED','baseline',0,?,?)",
+                (session_id, tenant_id, asset_id, title, created_by, now, now),
+            )
+            row = self.conn.execute("SELECT * FROM demo_sessions WHERE tenant_id=? AND session_id=?", (tenant_id, session_id)).fetchone()
+        return dict(row) if row else {}
+
+    def get_demo_session(self, tenant_id: str, session_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self.conn.execute("SELECT * FROM demo_sessions WHERE tenant_id=? AND session_id=?", (tenant_id, session_id)).fetchone()
+        return dict(row) if row else None
+
+    def list_demo_sessions(self, tenant_id: str, limit: int = 30) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute("SELECT * FROM demo_sessions WHERE tenant_id=? ORDER BY updated_at DESC LIMIT ?", (tenant_id, limit)).fetchall()
+        return [dict(r) for r in rows]
+
+    def update_demo_session_state(self, tenant_id: str, session_id: str, *, status: str, active_step: str) -> bool:
+        now = time.time()
+        with self._lock:
+            cur = self.conn.execute("UPDATE demo_sessions SET status=?, active_step=?, updated_at=? WHERE tenant_id=? AND session_id=?", (status, active_step, now, tenant_id, session_id))
+        return cur.rowcount > 0
+
+    def save_demo_session_run(
+        self,
+        *,
+        run_id: str,
+        session_id: str,
+        tenant_id: str,
+        asset_id: str,
+        scenario_id: str,
+        seed: int,
+        severity: float,
+        provenance_label: str,
+        synthetic_or_demo: bool,
+        diagnostic_id: str | None,
+        alert_id: str | None,
+        record_digest: str | None,
+        model_id: str | None,
+        registry_generation: int | None,
+        summary: dict[str, Any],
+    ) -> dict[str, Any]:
+        now = time.time()
+        with self._lock:
+            self.conn.execute(
+                """INSERT INTO demo_session_runs(
+                    run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity,
+                    provenance_label, synthetic_or_demo, diagnostic_id, alert_id, record_digest,
+                    model_id, registry_generation, summary_json, created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (run_id, session_id, tenant_id, asset_id, scenario_id, seed, severity, provenance_label, int(synthetic_or_demo), diagnostic_id, alert_id, record_digest, model_id, registry_generation, json.dumps(summary, sort_keys=True), now),
+            )
+            row = self.conn.execute("SELECT * FROM demo_session_runs WHERE tenant_id=? AND run_id=?", (tenant_id, run_id)).fetchone()
+        if not row:
+            return {}
+        d = dict(row)
+        d["synthetic_or_demo"] = bool(d["synthetic_or_demo"])
+        d["summary"] = json.loads(d.pop("summary_json"))
+        return d
+
+    def list_demo_session_runs(self, tenant_id: str, session_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self.conn.execute("SELECT * FROM demo_session_runs WHERE tenant_id=? AND session_id=? ORDER BY created_at ASC", (tenant_id, session_id)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["synthetic_or_demo"] = bool(d["synthetic_or_demo"])
+            d["summary"] = json.loads(d.pop("summary_json"))
+            out.append(d)
+        return out
+
+    def reset_demo_session(self, tenant_id: str, session_id: str) -> dict[str, Any] | None:
+        now = time.time()
+        with self._lock:
+            self.conn.execute("DELETE FROM demo_session_runs WHERE tenant_id=? AND session_id=?", (tenant_id, session_id))
+            self.conn.execute("UPDATE demo_sessions SET status='CREATED', active_step='baseline', reset_count=reset_count+1, updated_at=? WHERE tenant_id=? AND session_id=?", (now, tenant_id, session_id))
+            row = self.conn.execute("SELECT * FROM demo_sessions WHERE tenant_id=? AND session_id=?", (tenant_id, session_id)).fetchone()
+        return dict(row) if row else None

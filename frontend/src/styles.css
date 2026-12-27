@@ -2864,3 +2864,10 @@ select:focus-visible {
 .kpi-val {
   font-variant-numeric: tabular-nums;
 }
+
+.ev-step.active-step {
+  border-color: var(--accent);
+  background: rgba(255, 145, 0, 0.14);
+  color: var(--black-deep);
+  font-weight: 600;
+}

@@ -11,7 +11,7 @@
 [![CI](https://img.shields.io/badge/CI-verify%20%7C%20browser--e2e%20%7C%20live--services-15803d?style=flat-square)](.github/workflows/ci.yml)
 [![Bandit](https://img.shields.io/badge/Bandit-0%20HIGH%20%7C%201%20MED%20(B608%20fixed%20expr)-d97706?style=flat-square)](docs/PORTFOLIO_HANDOFF_RC4.md)
 
-[Quickstart](docs/PORTFOLIO_QUICKSTART.md) · [Live Demo Runbook](docs/LIVE_DEMO_RUNBOOK.md) · [Hackathon Submission](docs/HACKATHON_FINAL_SUBMISSION.md) · [Endurance (5h 12m)](docs/ENDURANCE_CHECKPOINT_20261224.md) · [Release Checkpoint](docs/RELEASE_CHECKPOINT.md) · [Placement Guide](docs/PLACEMENT_PROJECT_GUIDE.md)
+[Quickstart](docs/PORTFOLIO_QUICKSTART.md) · [Judge 2-Min Guide](docs/HACKATHON_JUDGE_QUICKSTART.md) · [Command Center Plan](docs/HACKATHON_COMMAND_CENTER_PLAN.md) · [Devpost Buildathon Draft](docs/HACKATHON_DEVPOST_BUILDATHON.md) · [Demo Script](docs/HACKATHON_DEMO_SCRIPT.md) · [Endurance (5h 12m)](docs/ENDURANCE_CHECKPOINT_20261224.md) · [Placement Guide](docs/PLACEMENT_PROJECT_GUIDE.md)
 
 </div>
 

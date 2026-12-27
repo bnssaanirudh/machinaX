@@ -51,9 +51,9 @@ export default function App() {
   }, []);
 
   const openConsole = (tab?: string) => {
-    const allowed: ConsoleTab[] = ['fleet', 'asset', 'sensors', 'investigate', 'alerts', 'rul', 'models', 'admin', 'reliability', 'twin', 'incidents'];
+    const allowed: ConsoleTab[] = ['command', 'fleet', 'asset', 'sensors', 'investigate', 'alerts', 'rul', 'models', 'admin', 'reliability', 'twin', 'incidents'];
     const next = (tab && allowed.includes(tab as ConsoleTab) ? tab : 'fleet') as ConsoleTab;
-    transitionTo('console', 'OPENING FLEET CONSOLE', next);
+    transitionTo('console', next === 'command' ? 'OPENING COMMAND CENTER' : 'OPENING FLEET CONSOLE', next);
   };
 
   const backHome = () => {
