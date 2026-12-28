@@ -20,6 +20,6 @@
 
 ## Owner-Only Actions Required Before Submitting
 - [ ] **Eligibility:** Send `Eligibility_Disclosure.md` message to organizers and record written confirmation.
-- [ ] **Demo Video:** Record a narrated 3-minute MP4 (and optional 60–75 s cut) with OBS / Game Bar following `Demo_Script.md` (automated headless WebM capture provided in `videos/` only if generated — silent, no narration). Keep private until approved.
+- [ ] **Demo Video:** Record a narrated 3-minute MP4 (and optional 60–75 s cut) with OBS / Game Bar following `Demo_Script.md` (a real **silent** automated Chromium walkthrough capture is already included at `videos/demo_walkthrough_silent.webm`, `8.17 MB`). Keep private until approved.
 - [ ] **Devpost Form:** Fill in team-member details, approved unlisted video URL, public repo URL (`https://github.com/bnssaanirudh/machinaX`), upload curated 6 screenshots + thumbnail, and paste `Devpost_Submission.md`.
 - [ ] **Final Review & Submit:** Personally review public visibility and submit before **9:15 AM IST on 29 Dec 2026**.
