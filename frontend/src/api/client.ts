@@ -252,7 +252,7 @@ export const OFFLINE_VERIFIED_MODELS: ResearchBundle["models"] = [
   { name: "xgboost", family: "classical (UCI 447)", macro_f1: 0.8365, std: 0.0021, exact_acc: 0.6336, notes: "Phase XII 3-seed check" },
   { name: "fusion_concat", family: "fusion v1.1 (UCI 447)", macro_f1: 0.8258, std: 0.0062, exact_acc: 0.5591, notes: "Top clean neural fusion" },
   { name: "fusion_quality_gated_v1.3", family: "fusion v1.3 (aug=0.30)", macro_f1: 0.8021, std: 0.0075, exact_acc: 0.5, notes: "Balanced shift & clean" },
-  { name: "cnn1d_uci447@1.1.0", family: "deep MVP (20 ep)", macro_f1: 0.7616, std: 0.0, exact_acc: 0.461, notes: "Active ONNX FP32 bundle" },
+  { name: "cnn1d_uci447@1.1.0", family: "deep MVP (20 ep)", macro_f1: 0.7616, std: 0.0, exact_acc: 0.461, notes: "Verified ONNX FP32 bundle (rollback target)" },
   { name: "compact_transformer_1d", family: "deep Phase XII (56.6k)", macro_f1: 0.6615, std: 0.0309, exact_acc: 0.4574, notes: "Beats 12-ep CNN/GRU/TCN" },
   { name: "patch_mae_ssl_probe", family: "train-only SSL probe", macro_f1: 0.6471, std: 0.0, exact_acc: 0.44, notes: "1,128 train cycles only" },
   { name: "gru", family: "deep MVP (12 ep)", macro_f1: 0.6403, std: 0.032, exact_acc: 0.3558, notes: "Recurrent comparator" },

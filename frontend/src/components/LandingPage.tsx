@@ -44,11 +44,11 @@ const FAQS = [
   },
   {
     q: 'What is verified right now versus still PARTIAL or BLOCKED?',
-    a: 'On canonical C01–C228: 211 DONE, 16 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations 001–009, monotonic lease fencing tokens, pg_dump/pg_restore), Mosquitto 2.0.20 (auth, ACL), hardened slim Dockerfile.api 5-service prod Compose (zero pillow), and Playwright E2E all pass in GitHub Actions. A 5h 12m partial synthetic endurance checkpoint verified 313 cycles, 42,568 readings, 313/313 digests, and 5 restarts. Live production Kubernetes, physical ARM64/Jetson/IPC hardware, plant PLC, full 24h soak, XJTU-SY, and authorized cloud staging remain open.',
+    a: 'On canonical C01–C228: 211 DONE, 16 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations 001–010, monotonic lease fencing tokens, demo sessions, pg_dump/pg_restore), Mosquitto 2.0.20 (auth, ACL), hardened slim Dockerfile.api 5-service prod Compose (zero pillow), and Playwright E2E all pass in GitHub Actions. A 5h 12m partial synthetic endurance checkpoint verified 313 cycles, 42,568 readings, 313/313 digests, and 5 restarts. Live production Kubernetes, physical ARM64/Jetson/IPC hardware, plant PLC, full 24h soak, XJTU-SY, and authorized cloud staging remain open.',
   },
   {
     q: 'How do I verify everything locally on a clean host?',
-    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 99 files, 228-ticket register validator, zero-pickle SHA-256 bundle check, offline pytest suite, evidence verifier). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
+    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 101 files, 228-ticket register validator, zero-pickle SHA-256 bundle check, offline pytest suite, evidence verifier). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
   },
 ];
 
@@ -187,7 +187,8 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen]);
 
-  const cliCmd = '.venv/Scripts/python.exe scripts/run_local_ci.py';
+  const [cliOs, setCliOs] = useState<'unix' | 'win'>('unix');
+  const cliCmd = cliOs === 'unix' ? 'bash scripts/demo_start.sh' : '.\\scripts\\demo_start.ps1';
   const snippet = REPO_SNIPPETS[selectedSnippet];
 
   const handleCopy = async () => {
@@ -312,9 +313,35 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
               </a>
             </div>
 
-            <div className="lp-cmd-bar" aria-label="Local verification command">
+            <div className="lp-cmd-bar" aria-label="Local demo launch command">
               <Terminal size={13} color="#5b5a56" aria-hidden="true" />
-              <span>{cliCmd}</span>
+              <div role="group" aria-label="Select shell" style={{ display: 'inline-flex', gap: 2, marginRight: 4, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => setCliOs('unix')}
+                  style={{
+                    fontFamily: 'inherit', fontSize: 10, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                    border: '1px solid rgba(24,24,24,0.18)',
+                    background: cliOs === 'unix' ? '#181818' : 'transparent',
+                    color: cliOs === 'unix' ? '#faf8f3' : '#5b5a56',
+                  }}
+                >
+                  Mac/Linux
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCliOs('win')}
+                  style={{
+                    fontFamily: 'inherit', fontSize: 10, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                    border: '1px solid rgba(24,24,24,0.18)',
+                    background: cliOs === 'win' ? '#181818' : 'transparent',
+                    color: cliOs === 'win' ? '#faf8f3' : '#5b5a56',
+                  }}
+                >
+                  Win
+                </button>
+              </div>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cliCmd}</span>
               <button type="button" className="lp-cmd-copy" onClick={handleCopy}>
                 {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}{' '}
                 {copied ? 'Copied' : 'Copy'}
@@ -543,7 +570,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
                     <strong>Honest finding:</strong> Classical Logistic Regression (<code>0.8737</code>) outperforms neural fusion (<code>0.8258</code>) on clean tabular features and is retained as the top clean baseline.
                   </p>
                 </div>
-                <div className="paper-card">
+                <div className="paper-card" style={{ overflowX: 'auto' }}>
                   <h3><span>Verified Leaderboard (3 Seeds)</span><span className="pill">split f87d7eb2…</span></h3>
                   <table>
                     <thead><tr><th>Model</th><th>Macro-F1</th><th>Exact Acc</th><th>Role</th></tr></thead>

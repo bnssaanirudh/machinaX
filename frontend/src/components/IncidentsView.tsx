@@ -117,12 +117,12 @@ export function IncidentsView({ jwtToken, assetId, canApprove, isOperator }: Pro
             <button type="button" className="ca-btn accent sm" onClick={() => void createInc()}>Generate Advisory Incident</button>
           )}
         </div>
-        <div className="hitl-steps" aria-label="Human-in-the-loop incident lifecycle">
-          <span className={`hitl-step ${incidents.length > 0 ? 'done' : ''}`}>1 · Advisory Generated</span>
+        <div className="hitl-steps" style={{ gap: 6, fontSize: 11.5 }} aria-label="Human-in-the-loop incident lifecycle">
+          <span className={`hitl-step ${incidents.length > 0 ? 'done' : ''}`}>1 · Generated</span>
           <span className="hitl-arrow" aria-hidden="true">→</span>
           <span className={`hitl-step ${incidents.some((i) => i.state === 'OPEN') ? 'active' : ''}`}>2 · Awaiting Review</span>
           <span className="hitl-arrow" aria-hidden="true">→</span>
-          <span className={`hitl-step ${incidents.some((i) => i.state === 'REVIEWED') ? 'done' : ''}`}>3 · Human Reviewed / Exported</span>
+          <span className={`hitl-step ${incidents.some((i) => i.state === 'REVIEWED') ? 'done' : ''}`}>3 · Reviewed</span>
         </div>
         {msg && <p className="kpi-sub mono" role="status">{msg}</p>}
         {incidents.length === 0 ? (

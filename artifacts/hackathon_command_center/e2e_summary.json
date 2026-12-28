@@ -1,22 +1,47 @@
 {
-  "suite": "hackathon_command_center_e2e",
-  "checks_passed": 12,
-  "checks_total": 12,
+  "suite": "hackathon_final_polish_e2e",
+  "checks_passed": 19,
+  "checks_total": 19,
   "checks": [
+    {
+      "check": "hero_cross_platform_toggle",
+      "ok": true,
+      "detail": "unix=True, win=True"
+    },
     {
       "check": "landing_to_command_center",
       "ok": true,
-      "detail": "Guided entry navigated directly to Command Center"
+      "detail": "url=http://127.0.0.1:14195/#console/command"
+    },
+    {
+      "check": "accepted_cycle_53_predicts",
+      "ok": true,
+      "detail": "predict_badge=True"
+    },
+    {
+      "check": "operator_2am_action_visible",
+      "ok": true,
+      "detail": "action_visible=True"
+    },
+    {
+      "check": "forced_argmax_inline_bars",
+      "ok": true,
+      "detail": "conf_bars=4"
     },
     {
       "check": "baseline_real_inference_and_compare",
       "ok": true,
-      "detail": "Real model inference & paired comparator rendered"
+      "detail": "Real accepted cycle #53 & inline bars rendered"
+    },
+    {
+      "check": "comparison_matrix_4_rows",
+      "ok": true,
+      "detail": "matrix_rows=4"
     },
     {
       "check": "all_missing_not_computable_and_copilot",
       "ok": true,
-      "detail": "Deliberate UNKNOWN, NOT COMPUTABLE, and rule-based assistant verified"
+      "detail": "Comparison matrix + UNKNOWN + assistant verified"
     },
     {
       "check": "research_explorer_exact_counts",
@@ -24,19 +49,29 @@
       "detail": "408 / 2205 exact denominator matched"
     },
     {
+      "check": "scatter_chart_4_discrete_dots",
+      "ok": true,
+      "detail": "scatter_symbols=4"
+    },
+    {
       "check": "report_json_download",
       "ok": true,
-      "detail": "digest=025b480e1e74"
+      "detail": "digest=0a9ced7c2b1e"
+    },
+    {
+      "check": "export_advances_step_5",
+      "ok": true,
+      "detail": "step5_active=True"
     },
     {
       "check": "report_html_download",
       "ok": true,
-      "detail": "bytes=5310"
+      "detail": "bytes=6427"
     },
     {
-      "check": "session_reload_persistence",
+      "check": "hash_tab_and_session_reload_persistence",
       "ok": true,
-      "detail": "Durable session & latest run survived browser reload"
+      "detail": "url=http://127.0.0.1:14195/#console/command"
     },
     {
       "check": "desktop_overflow_zero",
@@ -46,7 +81,7 @@
     {
       "check": "existing_views_preserved",
       "ok": true,
-      "detail": "Key existing views reachable with zero errors"
+      "detail": "Investigation, Twin & Incidents visited cleanly"
     },
     {
       "check": "mobile_overflow_zero",

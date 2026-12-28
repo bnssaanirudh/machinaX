@@ -37,6 +37,7 @@ def test_forced_vs_selective_all_missing_and_nonfinite_are_not_computable() -> N
     assert miss["computable"] is False
     assert miss["not_computable_reason"] == "INSUFFICIENT_VALID_SENSORS"
     assert miss["forced_labels"] == {}
+    assert "DAQ" in miss["operator_action"]
 
     nan_case = compute_forced_vs_selective(
         {

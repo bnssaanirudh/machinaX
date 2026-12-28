@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, Check, Copy, Download, FileText, MessageSquare, Play, RefreshCw, RotateCcw, ShieldCheck,
 } from 'lucide-react';
+import {
+  CartesianGrid, Cell, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis,
+} from 'recharts';
 import { apiRequest } from '../api/client';
 
 interface ScenarioMeta {
@@ -43,6 +46,7 @@ interface ForcedVsSelective {
   forced_confidences?: Record<string, number>;
   disagreement_components: string[];
   forced_note: string;
+  operator_action?: string;
   disclaimer: string;
 }
 
@@ -112,6 +116,7 @@ interface RunResult {
     reason_codes?: string[];
     mean_valid_fraction?: number;
     joint_min_confidence?: number;
+    forced_vs_selective?: ForcedVsSelective;
     channel_stats?: Record<string, { valid_n: number; mean: number | null }>;
   };
 }
@@ -121,6 +126,7 @@ interface Props {
   assetId: string;
   isOperator: boolean;
   onOpenConnect: () => void;
+  onDataMutated?: () => void;
   onJumpTab: (tab: 'investigate' | 'alerts' | 'twin' | 'incidents' | 'sensors') => void;
 }
 
@@ -143,7 +149,7 @@ const QUICK_QUESTIONS = [
   'What do we know?',
 ];
 
-export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect, onJumpTab }: Props) {
+export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect, onDataMutated, onJumpTab }: Props) {
   const [scenarios, setScenarios] = useState<ScenarioMeta[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<string>('baseline_clean');
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
@@ -162,6 +168,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
   const [err, setErr] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [exported, setExported] = useState<boolean>(false);
 
   const authHdr = jwtToken ? { Authorization: `Bearer ${jwtToken}` } : undefined;
 
@@ -236,7 +243,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
     return sid;
   };
 
-  const runScenario = async (overrideId?: string) => {
+  const runScenario = async (overrideId?: string, overrideCycleIndex?: number) => {
     if (!jwtToken) return;
     setBusy(true);
     setErr(null);
@@ -245,6 +252,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       const sid = await ensureSession();
       if (!sid) return;
       const scId = overrideId || selectedScenario;
+      const cycIdx = overrideCycleIndex ?? 53;
       setSelectedScenario(scId);
       const res = await apiRequest<{
         run: RunResult;
@@ -254,7 +262,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       }>(`/v2/command-center/sessions/${encodeURIComponent(sid)}/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
-        body: JSON.stringify({ scenario_id: scId, cycle_index: 0, seed: 42 }),
+        body: JSON.stringify({ scenario_id: scId, cycle_index: cycIdx, seed: 42 }),
       });
       if (!res.ok || !res.data) {
         setErr(res.error || 'Scenario execution failed');
@@ -266,6 +274,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       setReportDigest(res.data.report_digest);
       setStatusMsg(`Executed ${scId} → model=${res.data.run.model_id ?? 'n/a'} · gen=${res.data.run.registry_generation ?? 'n/a'} · abstain=${String(res.data.run.summary.abstain)}`);
       await loadSessionDetail(sid, jwtToken);
+      onDataMutated?.();
     } finally {
       setBusy(false);
     }
@@ -304,6 +313,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       a.download = `machinasense_${session.session_id}.${kind}`;
       a.click();
       URL.revokeObjectURL(url);
+      setExported(true);
       setStatusMsg(`Downloaded verified ${kind.toUpperCase()} report (report_digest=${reportDigest.slice(0, 12)}…)`);
     } catch (e) {
       setErr(String(e));
@@ -329,6 +339,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       setAssistantAns(null);
       setStatusMsg('Demo session reset cleanly. Historical diagnostic and alert records preserved.');
       await loadSessionDetail(session.session_id, jwtToken);
+      onDataMutated?.();
     } finally {
       setBusy(false);
     }
@@ -350,7 +361,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
 
   const latestRun = runs[runs.length - 1] ?? null;
   const activePolicy = research?.policies.find((p) => p.id === selectedPolicyId) ?? research?.policies[0] ?? null;
-  const stepIdx = !latestRun ? 0 : (latestRun.scenario_id === 'baseline_clean' ? 2 : (latestComp ? 3 : 1));
+  const stepIdx = !latestRun ? 0 : (exported ? 4 : latestRun.scenario_id === 'baseline_clean' ? 2 : 3);
 
   return (
     <div className="tab-panel-enter" style={{ display: 'grid', gap: 18 }}>
@@ -400,9 +411,11 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
               <button type="button" className="ca-btn accent sm" disabled={busy} onClick={() => void runScenario()}>
                 <Play size={12} /> {busy ? 'Running…' : 'Run Scenario'}
               </button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('sensor_dropout_6ch')}>Drop 6ch</button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('all_sensors_missing')}>All Missing</button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('gradual_drift_noise')}>Drift + Noise</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('baseline_clean', 53)}>Accepted (#53)</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('baseline_clean', 0)}>Uncertain (#0)</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('sensor_dropout_6ch', 53)}>Drop 6ch</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('all_sensors_missing', 53)}>All Missing</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('gradual_drift_noise', 53)}>Drift + Noise</button>
             </>
           )}
         </div>
@@ -440,7 +453,14 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
                       return (
                         <tr key={comp}>
                           <td className="mono">{comp}</td>
-                          <td className="mono">{fLbl}{fConf != null ? ` (${(fConf * 100).toFixed(1)}%)` : ''}</td>
+                          <td className="mono">
+                            <div className="conf-bar-row">
+                              <div className="conf-bar-track" style={{ maxWidth: 64 }}>
+                                <div className="conf-bar-fill" style={{ width: `${Math.min(100, (fConf ?? 0) * 100)}%`, background: diff ? '#ff9100' : '#15803d' }} />
+                              </div>
+                              <span>{fLbl}{fConf != null ? ` (${(fConf * 100).toFixed(1)}%)` : ''}</span>
+                            </div>
+                          </td>
                           <td><span className={`pill ${sLbl === 'UNKNOWN' ? 'bad' : diff ? 'warn' : 'ok'}`}>{sLbl === 'UNKNOWN' ? '⊘ ' : '● '}{sLbl}</span></td>
                         </tr>
                       );
@@ -448,7 +468,12 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
                   </tbody>
                 </table>
               )}
-              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 4 }}>{latestComp.forced_note}</p>
+              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 6 }}>{latestComp.forced_note}</p>
+              {latestComp.operator_action && (
+                <div style={{ padding: '8px 10px', background: latestComp.selective_abstain ? '#fff8eb' : '#f0fdf4', border: `1px solid ${latestComp.selective_abstain ? '#ebd094' : '#bbf7d0'}`, borderRadius: 4, fontSize: 12, marginBottom: 8 }}>
+                  <strong>{latestComp.operator_action}</strong>
+                </div>
+              )}
               <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
                 reasons=[{(latestComp.selective_reason_codes ?? []).join(', ') || 'NONE'}] · {latestComp.disclaimer}
               </p>
@@ -471,9 +496,9 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
                   <tr><td className="mono">diagnostic_id</td><td className="mono">{latestRun.diagnostic_id ?? '—'}</td></tr>
                   <tr><td className="mono">alert_id</td><td className="mono">{latestRun.alert_id ?? 'none'}</td></tr>
                   <tr><td className="mono">model_id</td><td className="mono">{latestRun.model_id ?? '—'}</td></tr>
-                  <tr><td className="mono">record_digest</td><td className="mono" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <tr><td className="mono">record_digest</td><td className="mono" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                     <span>{String(latestRun.record_digest || '').slice(0, 18)}…</span>
-                    <button type="button" className="repo-copy-btn" onClick={() => { void navigator.clipboard?.writeText(String(latestRun.record_digest || '')); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}>
+                    <button type="button" style={{ flexShrink: 0 }} className="repo-copy-btn" onClick={() => { void navigator.clipboard?.writeText(String(latestRun.record_digest || '')); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}>
                       {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? 'Copied' : 'Copy'}
                     </button>
                   </td></tr>
@@ -492,6 +517,64 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
           )}
         </div>
       </div>
+
+      {/* Side-by-Side Session Comparison Matrix (1-Glance Judge Story) */}
+      {runs.length > 0 && (
+        <div className="paper-card">
+          <div className="controls-row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+            <h3 style={{ margin: 0 }}>
+              Session Scenario Comparison Matrix
+              <span className="pill ok" style={{ marginLeft: 8 }}>{runs.length} run{runs.length === 1 ? '' : 's'}</span>
+            </h3>
+            <span className="kpi-sub mono" style={{ margin: 0 }}>side-by-side · same verified model · zero mock fallback</span>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table aria-label="Session scenario comparison matrix">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Scenario</th>
+                  <th>Valid %</th>
+                  <th>Min Conf</th>
+                  <th>Forced Guess</th>
+                  <th>Selective Outcome</th>
+                  <th>Reasons</th>
+                  <th>Digest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((r, i) => {
+                  const fc = r.summary?.forced_vs_selective;
+                  const abst = Boolean(r.summary?.abstain);
+                  const validPct = ((r.summary?.mean_valid_fraction ?? 0) * 100).toFixed(1);
+                  const confPct = ((r.summary?.joint_min_confidence ?? 0) * 100).toFixed(1);
+                  const forcedText = !fc
+                    ? '—'
+                    : !fc.computable
+                      ? 'NOT COMPUTABLE'
+                      : Object.entries(fc.forced_labels || {}).map(([k, v]) => `${k.split('_')[0]}=${v}`).join(' · ');
+                  return (
+                    <tr key={r.run_id}>
+                      <td className="mono">{i + 1}</td>
+                      <td className="mono" style={{ fontWeight: 600 }}>{r.scenario_id}</td>
+                      <td className="mono">{validPct}%</td>
+                      <td className="mono">{confPct}%</td>
+                      <td className="mono" style={{ fontSize: 11, color: !fc?.computable ? '#991b1b' : '#5b5a56' }}>{forcedText}</td>
+                      <td>
+                        <span className={`pill ${abst ? 'bad' : 'ok'}`}>
+                          {abst ? '⊘ UNKNOWN' : '● PREDICT'}
+                        </span>
+                      </td>
+                      <td className="mono" style={{ fontSize: 10.5 }}>{(r.summary?.reason_codes || []).join(', ') || 'NONE'}</td>
+                      <td className="mono" style={{ fontSize: 10.5 }}>{String(r.record_digest || '').slice(0, 10)}…</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Evidence-Grounded Rule-Based Assistant + Timeline */}
       <div className="grid-2" style={{ marginBottom: 0 }}>
@@ -576,6 +659,45 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
                 <div className="obs-mini-cell"><span className="obs-mini-lbl">MIN FOLD COV</span><strong className="obs-mini-val">{activePolicy.min_fold_coverage != null ? `${(activePolicy.min_fold_coverage * 100).toFixed(2)}%` : '—'}</strong></div>
               </div>
             )}
+            <div style={{ height: 220, marginBottom: 10 }} aria-label="Discrete risk versus coverage scatter plot">
+              <ResponsiveContainer width="100%" height="100%">
+                <ScatterChart margin={{ top: 10, right: 20, bottom: 16, left: 6 }}>
+                  <CartesianGrid stroke="#dedede" strokeDasharray="3 3" />
+                  <XAxis type="number" dataKey="covPct" name="Coverage" unit="%" domain={[0, 45]} stroke="#5b5a56" fontSize={11} label={{ value: 'Coverage (%)', position: 'insideBottom', offset: -8, fontSize: 11, fill: '#5b5a56' }} />
+                  <YAxis type="number" dataKey="errPct" name="Accepted Error" unit="%" domain={[0, 12]} stroke="#5b5a56" fontSize={11} label={{ value: '4-Comp Error (%)', angle: -90, position: 'insideLeft', fontSize: 11, fill: '#5b5a56' }} />
+                  <Tooltip
+                    cursor={{ strokeDasharray: '3 3' }}
+                    formatter={(val: number, name: string) => [`${val.toFixed(2)}%`, name]}
+                    labelFormatter={(_l, payload) => {
+                      const d = payload?.[0]?.payload as { label?: string; accepted?: number; total?: number; errors?: number } | undefined;
+                      return d ? `${d.label} (${d.accepted}/${d.total}, ${d.errors} err)` : '';
+                    }}
+                  />
+                  <Scatter
+                    name="Precomputed Policy"
+                    data={research.policies.map((p) => ({
+                      id: p.id,
+                      label: p.label,
+                      covPct: Number((p.coverage * 100).toFixed(2)),
+                      errPct: Number((p.accepted_error * 100).toFixed(2)),
+                      accepted: p.accepted,
+                      total: p.total,
+                      errors: p.errors,
+                    }))}
+                    isAnimationActive={false}
+                    onClick={(pt) => { if (pt?.id) setSelectedPolicyId(String(pt.id)); }}
+                  >
+                    {research.policies.map((p) => (
+                      <Cell
+                        key={p.id}
+                        fill={p.id === selectedPolicyId ? '#ff9100' : (p.id === 'reference_cal' ? '#232323' : '#737067')}
+                        r={p.id === selectedPolicyId ? 8 : 6}
+                      />
+                    ))}
+                  </Scatter>
+                </ScatterChart>
+              </ResponsiveContainer>
+            </div>
             <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
               <RefreshCw size={10} style={{ verticalAlign: -1 }} /> Source: <code>{research.source_artifact}</code> · {research.caveat}
             </p>

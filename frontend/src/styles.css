@@ -924,12 +924,20 @@ select:focus-visible {
   color: var(--white);
 }
 
-.console-brand span {
+.console-brand div span {
   display: block;
   font-family: var(--font-mono);
   font-size: 10px;
   color: #8f8c84;
   margin-top: 1px;
+}
+
+.console-brand .lp-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 10px;
 }
 
 .console-nav-btn {
