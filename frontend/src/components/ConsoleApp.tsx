@@ -73,7 +73,14 @@ interface ConsoleAppProps {
 }
 
 export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: ConsoleAppProps) {
-  const [tab, setTab] = useState<ConsoleTab>(initialTab);
+  const [tab, setTabState] = useState<ConsoleTab>(initialTab);
+  const setTab = useCallback((next: ConsoleTab) => {
+    setTabState(next);
+    sessionStorage.setItem('msx_active_tab', next);
+    if (window.location.hash.startsWith('#console')) {
+      window.history.replaceState(null, '', `#console/${next}`);
+    }
+  }, []);
   const [mode, setMode] = useState<OperatingMode>(() => (sessionStorage.getItem(SESSION_KEY_TOKEN) ? 'CONNECTED_LIVE' : 'OFFLINE_EXAMPLE'));
   const [jwtToken, setJwtToken] = useState<string | null>(() => sessionStorage.getItem(SESSION_KEY_TOKEN));
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => {

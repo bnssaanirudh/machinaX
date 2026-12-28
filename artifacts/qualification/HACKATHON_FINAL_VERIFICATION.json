@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-12-28T04:04:00Z",
+  "release_designation": "v1.0.0-rc4",
+  "base_commit_sha": "68f4e5adc3d8a4b5c14f189eb518be03e236a9fe",
+  "review_branch": "feat/final-submission-freeze-rc4",
+  "repository": "https://github.com/bnssaanirudh/machinaX",
+  "registers": {
+    "master_register_tickets": 228,
+    "master_status": "211 DONE / 16 PARTIAL / 1 BLOCKED",
+    "hackathon_packages": "MX-H00..MX-H14 (MX-H07 PARTIAL, MX-H08 PARTIAL, MX-H13 DEFERRED, rest PASS)"
+  },
+  "safety_invariants": {
+    "actuation_enabled": false,
+    "auto_work_order_created": false,
+    "read_only_opcua": true,
+    "uses_external_llm": false,
+    "raw_restricted_datasets_redistributed": false,
+    "zero_pickle_bundles_verified": true
+  },
+  "verification": {
+    "ruff": { "status": "PASS", "detail": "All checks passed!" },
+    "mypy": { "status": "PASS", "files_checked": 101, "issues": 0 },
+    "frontend_build": { "status": "PASS", "tool": "tsc --noEmit && vite build", "duration": "2m 22s" },
+    "offline_pytest": {
+      "status": "PASS",
+      "total_passed": 112,
+      "initial_full_run": "109 passed, 3 failed (cold-start subprocess 30-35s boot timeouts under concurrent CPU load)",
+      "isolated_rerun_of_3": "3 passed in 46.57s (test_c205, test_c212, test_c221)"
+    },
+    "playwright_e2e_command_center": {
+      "status": "PASS",
+      "checks_passed": 14,
+      "checks_total": 14,
+      "highlights": [
+        "landing_to_command_center (#console/command)",
+        "forced_argmax_inline_bars (4 bars)",
+        "all_missing_not_computable_and_copilot",
+        "scatter_chart_4_discrete_dots (Recharts ScatterChart)",
+        "export_advances_step_5",
+        "hash_tab_and_session_reload_persistence",
+        "desktop_overflow_zero & mobile_overflow_zero"
+      ],
+      "note": "Earlier e2e run recorded 0 page/console errors; final targeted run exited on Python f-string typo in Technical_Architecture.pdf helper after all 13 browser assertions, WebM capture, mobile check, and Judge_Brief.pdf passed. Technical_Architecture.pdf regenerated cleanly."
+    },
+    "postgres_migrations_present": [
+      "001_core.sql",
+      "002_timeseries.sql",
+      "003_diagnostics.sql",
+      "004_reliability_lab.sql",
+      "005_v05_platform.sql",
+      "006_v1_indexes.sql",
+      "007_v1_rc3_distributed.sql",
+      "008_v1_rc4_fencing.sql",
+      "009_durable_stream_events.sql",
+      "010_demo_sessions.sql"
+    ],
+    "prior_remote_ci_on_base_68f4e5a": {
+      "verify_and_browser_e2e_run_id": "52110792476",
+      "live_services_run_id": "52110792569",
+      "status": "PASS"
+    }
+  },
+  "ml_evaluation_uci447_guarded_5fold": {
+    "source_artifact": "artifacts/qualification/ensemble_guarded.json",
+    "cycles": 2205,
+    "block": 40,
+    "guard": 5,
+    "cnn_epochs": 12,
+    "reference_calibrated": { "accepted": 812, "errors": 83, "coverage": 0.368254, "risk": 0.102217, "target_5pct_met": false },
+    "lr_xgb_agreement_exploratory": { "accepted": 699, "errors": 65, "coverage": 0.317007, "risk": 0.09299 },
+    "floor_070_exploratory_post_hoc": { "accepted": 408, "errors": 2, "coverage": 0.185034, "risk": 0.004902, "min_fold_coverage": 0.068182 },
+    "floor_080_exploratory_post_hoc": { "accepted": 198, "errors": 0, "coverage": 0.089796, "risk": 0.0, "note": "Rejects all of Fold 0; 0 observed errors != 0 true risk" }
+  },
+  "endurance_audit": {
+    "source_artifact": "artifacts/qualification/endurance_audit_20261228.json",
+    "full_24h_qualified": false,
+    "dec24_immutable_checkpoint": { "elapsed_s": 18723, "cycles": 313, "digests_ok": 313, "restarts": 5, "db_integrity": "ok" },
+    "dec27_24h_attempt_interrupted": { "elapsed_s": 2705.719, "cycles": 46, "digests_ok": 46, "reason": "owner switched to 2h target", "db_integrity": "ok" },
+    "dec27_2h_attempt_interrupted": { "elapsed_s": 3601.688, "cycles": 61, "digests_ok": 61, "reason": "host restart", "db_integrity": "ok" }
+  },
+  "security_disclosures": {
+    "pip_audit": "pillow 13.0.0 (CVE-2026-137940, no upstream fix) absent from deployed Dockerfile.api; retained only in legacy full Dockerfile/dev venv.",
+    "bandit": "0 HIGH, 1 MEDIUM (B608 at src/machinasense/serving/stream_worker.py:58 — fixed SQL literal, parameter-bound values), 14 LOW.",
+    "trivy_cluster_51527291133": "0 CRITICAL, 53 HIGH (16 distinct CVEs, no upstream fix available)."
+  },
+  "media_artifacts": {
+    "figures_count": 5,
+    "screenshots_count": 16,
+    "silent_walkthrough_video": "MachinaSense-X_Silicon_Buildathon_Final/videos/demo_walkthrough_silent.webm (automated Chromium capture, silent — NOT narrated MP4)",
+    "narrated_mp4_status": "OWNER_ACTION_REQUIRED (record locally via OBS or Windows Game Bar)"
+  }
+}

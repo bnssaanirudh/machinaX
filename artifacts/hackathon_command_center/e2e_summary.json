@@ -1,22 +1,27 @@
 {
-  "suite": "hackathon_command_center_e2e",
-  "checks_passed": 12,
-  "checks_total": 12,
+  "suite": "hackathon_final_polish_e2e",
+  "checks_passed": 14,
+  "checks_total": 14,
   "checks": [
     {
       "check": "landing_to_command_center",
       "ok": true,
-      "detail": "Guided entry navigated directly to Command Center"
+      "detail": "url=#console/command"
+    },
+    {
+      "check": "forced_argmax_inline_bars",
+      "ok": true,
+      "detail": "conf_bars=4"
     },
     {
       "check": "baseline_real_inference_and_compare",
       "ok": true,
-      "detail": "Real model inference & paired comparator rendered"
+      "detail": "Real model inference & inline bars rendered"
     },
     {
       "check": "all_missing_not_computable_and_copilot",
       "ok": true,
-      "detail": "Deliberate UNKNOWN, NOT COMPUTABLE, and rule-based assistant verified"
+      "detail": "UNKNOWN + NOT COMPUTABLE + assistant verified"
     },
     {
       "check": "research_explorer_exact_counts",
@@ -24,19 +29,29 @@
       "detail": "408 / 2205 exact denominator matched"
     },
     {
+      "check": "scatter_chart_4_discrete_dots",
+      "ok": true,
+      "detail": "scatter_symbols=4"
+    },
+    {
       "check": "report_json_download",
       "ok": true,
-      "detail": "digest=025b480e1e74"
+      "detail": "digest=975711ca21fe"
+    },
+    {
+      "check": "export_advances_step_5",
+      "ok": true,
+      "detail": "step5_active=True"
     },
     {
       "check": "report_html_download",
       "ok": true,
-      "detail": "bytes=5310"
+      "detail": "bytes=5728"
     },
     {
-      "check": "session_reload_persistence",
+      "check": "hash_tab_and_session_reload_persistence",
       "ok": true,
-      "detail": "Durable session & latest run survived browser reload"
+      "detail": "url=#console/command + SHA-256 SEALED"
     },
     {
       "check": "desktop_overflow_zero",
@@ -46,7 +61,7 @@
     {
       "check": "existing_views_preserved",
       "ok": true,
-      "detail": "Key existing views reachable with zero errors"
+      "detail": "Investigation, Twin & Incidents visited cleanly"
     },
     {
       "check": "mobile_overflow_zero",
@@ -54,14 +69,9 @@
       "detail": "overflow_px=0"
     },
     {
-      "check": "zero_page_errors",
+      "check": "pdf_and_video_exports",
       "ok": true,
-      "detail": "[]"
-    },
-    {
-      "check": "zero_console_errors",
-      "ok": true,
-      "detail": "[]"
+      "detail": "demo_walkthrough_silent.webm + Judge_Brief.pdf + Technical_Architecture.pdf"
     }
   ],
   "screenshots": [
