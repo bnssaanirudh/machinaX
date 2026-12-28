@@ -1,12 +1,12 @@
 # MachinaSense-X Incident Command Center — Demo Script (`v1.0.0-rc4`)
 
 ## Primary 3-Minute Walkthrough (Real App, Zero Mock Slides)
-*Keep password entry offscreen. Launch locally via [HACKATHON_JUDGE_QUICKSTART.md](HACKATHON_JUDGE_QUICKSTART.md).*
+*Keep password entry offscreen. Launch locally via [HACKATHON_JUDGE_QUICKSTART.md](../docs/HACKATHON_JUDGE_QUICKSTART.md).*
 
 | Time | Action | Narration Focus |
 |---|---|---|
 | **0:00–0:15** | Landing Page → click **Run Incident Demo** | "Most industrial AI optimizes to guess; unreliable sensor evidence deserves a different decision." |
-| **0:15–0:40** | Sign in (`demo_org`) → click **Run Scenario** (`Baseline Reference Window`) | "MachinaSense-X runs a verified, zero-pickle 3-model ensemble on real UCI 447 lab-rig cycles (or explicitly labeled synthetic fallback)." |
+| **0:15–0:40** | Sign in (`demo_org`) → click **Run Scenario** (`Baseline Reference Window`) | "MachinaSense-X runs a verified, zero-pickle 3-model ensemble on recorded UCI 447 lab-rig cycles when the dataset is available, or an explicitly labeled synthetic fixture." |
 | **0:40–1:15** | Compare **Forced Argmax** vs **Selective Policy** → click **All Missing** | "On unreliable inputs it intentionally returns `UNKNOWN` with explicit reason codes — and marks forced argmax `NOT COMPUTABLE` instead of fabricating probabilities." |
 | **1:15–1:45** | Inspect **Linked Evidence** (`Copy` digest) → **04 Investigation** → **10 Twin** | "Every diagnostic is SHA-256 sealed. Occlusion sensitivity shows model association, never physical causality; the twin separates illustrative topology from measured state." |
 | **1:45–2:10** | Click **Why UNKNOWN?** in **Evidence-Grounded Assistant** → check **Chronological Timeline** | "Our local, deterministic rule-based assistant answers strictly from this incident's persisted evidence — zero external LLM hallucinations." |

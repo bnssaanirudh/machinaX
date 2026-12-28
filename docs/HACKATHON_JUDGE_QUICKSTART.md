@@ -14,7 +14,7 @@ read -rs -p "Choose a unique local demo password: " MACHINASENSE_DEMO_PASSWORD; 
 bash scripts/demo_start.sh
 ```
 
-Open **`http://127.0.0.1:5173`** (API health check: `http://127.0.0.1:8000/health`).
+Open **`http://127.0.0.1:5173`** (API health check: `http://127.0.0.1:8000/health`). First-time setup: [Portfolio Quickstart](PORTFOLIO_QUICKSTART.md). The launcher uses a dedicated local SQLite file `artifacts/demo_v05.db`. Unset any inherited `MACHINASENSE_DATABASE_URL` before starting; scenario mutation is restricted to the seeded demo rig `demo_org/hyd_rig_01`, never an operational tenant/asset.
 
 ## 2. Run the 2-Minute Incident Demo
 1. Click **`Run Incident Demo`** on the Landing Page.
@@ -28,5 +28,5 @@ Open **`http://127.0.0.1:5173`** (API health check: `http://127.0.0.1:8000/healt
 
 ## 3. Troubleshooting
 - **Missing UCI 447 raw files:** The app explicitly labels inputs as `synthetic_fixture` — never silently disguised as real lab data.
-- **Permission denied (`403`):** Only `operator`+ roles can run or reset scenarios; `viewer` can inspect evidence, research, and reports.
+- **Permission denied (`403`):** Only `operator`+ roles in the seeded local SQLite demo tenant can create, run or reset sessions on the reserved `hyd_rig_01` asset. Production/PostgreSQL and any other rig/tenant cannot run scenarios. Authorized viewers may inspect existing tenant-scoped evidence, research and reports.
 - **Reset demo:** Click **`Reset Session`** — clears only that demo session's run links; historical records remain preserved.

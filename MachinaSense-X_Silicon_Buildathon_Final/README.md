@@ -20,7 +20,7 @@
 | **Final Checklist** | `Final_Submission_Checklist.md` | Completed engineering checks + owner-only submission steps |
 | **Figures (5 PNGs)** | `figures/` | Thumbnail, architecture, forced-vs-selective, risk–coverage & endurance charts |
 | **Screenshots (16 PNGs)** | `screenshots/` | `devpost_top6/`, refreshed `cc_01..cc_05`, plus views `03`, `07`, `08`, `10`, `11` |
-| **Walkthrough Video** | `videos/demo_walkthrough_silent.webm` | Real **silent** automated Chromium walkthrough (`8.17 MB`; not narrated MP4) |
+| **Walkthrough Video** | `videos/demo_walkthrough_silent.webm` | Real **silent** automated Chromium walkthrough (`9,215,647 bytes (~8.79 MiB)`; not narrated MP4) |
 
 ## Quick Local Check
 No `.pkl`/`.joblib`, no raw SQLite databases, no secrets, and no restricted raw datasets are included in this folder. See `Final_Submission_Checklist.md` for the remaining owner-only actions prior to manual Devpost submission.

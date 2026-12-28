@@ -51,6 +51,7 @@ Most industrial maintenance AI is forced to guess — even when sensors drop out
 4. Narrated operator walkthrough & optional read-only Slack/email alert webhook notifications.
 
 ## Security & Safety Disclosures
+- **Demo boundary:** scenario creation, execution and reset are restricted to the local seeded SQLite test rig; the prototype must not run fault simulations against operational assets.
 - **Hard invariants:** `actuation_enabled=false`, `auto_work_order_created=false`, `read_only_opcua=true`, `uses_external_llm=false`, zero `.pkl`/`.joblib` bundles, `LEAKED_OR_PICKLE_COUNT: 0`.
 - **Known dependency/scan findings (disclosed, never suppressed):**
   - `pip-audit`: `pillow 13.0.0` (`CVE-2026-137940`, no upstream fix) — absent from deployed `Dockerfile.api`, present only in legacy full `Dockerfile`/dev venv.
@@ -62,8 +63,8 @@ Most industrial maintenance AI is forced to guess — even when sensors drop out
 - Technical Architecture PDF: `Technical_Architecture.pdf` (2-page A4)
 - Visual Figures (`figures/`): `thumbnail.png`, `system_architecture.png`, `forced_vs_selective_illustration.png`, `risk_coverage_plot.png`, `endurance_infographic.png`
 - Screenshots (`screenshots/`): 16 curated captures including `devpost_top6/` and refreshed `cc_01..cc_05`
-- Automated Walkthrough Capture: `videos/demo_walkthrough_silent.webm` (`8.17 MB`, real silent Chromium run — *not* narrated MP4)
-- Verification & Endurance JSON: `Verification_Report.json` (`112/112` offline pytest, `14/14` E2E, Ruff & mypy `101` files clean)
+- Automated Walkthrough Capture: `videos/demo_walkthrough_silent.webm` (`9,215,647 bytes (~8.79 MiB)`, real silent Chromium run — *not* narrated MP4)
+- Verification & Endurance JSON: `Verification_Report.json` (`112/112` offline pytest, `19/19` E2E, Ruff & mypy `101` files clean)
 
 ## Original-Work & Pre-Existing Code Disclosure (Mandatory)
 - **Pre-existing student-owned baseline:** MachinaSense-X existed prior to the buildathon (`v1.0.0-rc4`, `228`-ticket register: `211 DONE / 16 PARTIAL / 1 BLOCKED`, baseline `4390afd` / `main` @ `f217708`).

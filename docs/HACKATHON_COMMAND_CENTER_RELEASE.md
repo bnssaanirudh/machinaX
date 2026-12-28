@@ -14,7 +14,7 @@
 - **Static & Bundle Checks:** Ruff clean · mypy clean (`101 source files`) · `register_tool.py validate` (`228` tickets untouched) · 3/3 zero-pickle bundles verified (`ensemble_uci447@1.0.0`, `xgb_uci447@1.0.0`, `cnn1d_uci447@1.1.0`).
 - **Backend Automated Tests:** **`112/112 PASS`** offline (`109` passed in full concurrent run + `3` two-process replica tests `test_c205`, `test_c212`, `test_c221` passed `3 passed in 46.57s` isolated after concurrent cold-start timeouts).
 - **Frontend Production Build:** `tsc --noEmit && vite build` clean (zero new dependencies).
-- **Playwright Chromium E2E:** **`14/14 PASS`** — Landing CTA → `#console/command` → login → `baseline_clean` (inline `Forced Argmax` bars) → `all_sensors_missing` (`NOT COMPUTABLE`) → `Why UNKNOWN?` assistant → Research Explorer (`408 / 2205`, 4-dot discrete Recharts `ScatterChart`) → JSON + HTML report download (advances step `5 · Advisory / Export`) → `#console/command` reload persistence → existing views → mobile `390×844` (`0 px` overflow). Captures under `artifacts/hackathon_command_center/` and `MachinaSense-X_Silicon_Buildathon_Final/`.
+- **Playwright Chromium E2E:** **`19/19 PASS`** (final recorded browser evidence; earlier release checkpoint had 14 checks) — Landing CTA → `#console/command` → login → `baseline_clean` (inline `Forced Argmax` bars) → `all_sensors_missing` (`NOT COMPUTABLE`) → `Why UNKNOWN?` assistant → Research Explorer (`408 / 2205`, 4-dot discrete Recharts `ScatterChart`) → JSON + HTML report download (advances step `5 · Advisory / Export`) → `#console/command` reload persistence → existing views → mobile `390×844` (`0 px` overflow). Captures under `artifacts/hackathon_command_center/` and `MachinaSense-X_Silicon_Buildathon_Final/`.
 - **Real Bugs Caught & Fixed During E2E:**
   1. `frontend/src/App.tsx`: added `'command'` to `allowed` tabs + URL hash (`#console/<tab>`) & `sessionStorage` reload persistence.
   2. `command_center_api.py` + `CommandCenterView.tsx`: ensured fresh sessions with `0` runs include `selective_reason_codes: []` and `valid_fraction: 0.0` (prevented `.join()` crash).
@@ -30,6 +30,7 @@
 - Disposable-cluster Trivy (`51527291133`): `53 HIGH / 0 CRITICAL` (no upstream fixes).
 - Out-of-block 5% selective-risk target **unmet** on guarded full 3-model CV (`10.22%` 4-comp error at `36.83%` cov, `n=2,205`).
 - No physical plant PLC, edge hardware qualification, public cloud staging, or completed 24-hour soak is claimed.
+- Scenario mutation is demo-only: seeded local SQLite `demo_org/hyd_rig_01` only; production, PostgreSQL, other tenants and non-fixture assets are denied. This restriction is proposed in the final-checks change and needs its own CI result before merge.
 - **Safety:** `actuation_enabled=false`, `auto_work_order_created=false`, `causal_claim=false`.
 
 ## 4. Rollback Instructions
