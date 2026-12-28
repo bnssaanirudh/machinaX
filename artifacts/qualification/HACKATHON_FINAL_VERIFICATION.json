@@ -30,10 +30,15 @@
     },
     "playwright_e2e_command_center": {
       "status": "PASS",
-      "checks_passed": 14,
-      "checks_total": 14,
+      "checks_passed": 19,
+      "checks_total": 19,
+      "zero_page_errors": true,
+      "zero_console_errors": true,
       "highlights": [
-        "landing_to_command_center (#console/command)",
+        "hero_cross_platform_toggle (Mac/Linux bash scripts/demo_start.sh & Win PowerShell)",
+        "accepted_cycle_53_predicts (abstain=false, joint_min_confidence=0.733)",
+        "operator_2am_action_visible (PREDICT / UNKNOWN human-review next step)",
+        "comparison_matrix_4_rows (baseline_clean, sensor_dropout_6ch, all_sensors_missing, gradual_drift_noise)",
         "forced_argmax_inline_bars (4 bars)",
         "all_missing_not_computable_and_copilot",
         "scatter_chart_4_discrete_dots (Recharts ScatterChart)",
@@ -41,7 +46,7 @@
         "hash_tab_and_session_reload_persistence",
         "desktop_overflow_zero & mobile_overflow_zero"
       ],
-      "note": "Earlier e2e run recorded 0 page/console errors; final targeted run exited on Python f-string typo in Technical_Architecture.pdf helper after all 13 browser assertions, WebM capture, mobile check, and Judge_Brief.pdf passed. Technical_Architecture.pdf regenerated cleanly."
+      "note": "Clean exit code 0 across all 19 assertions, refreshed cc_01..cc_05 screenshots, 9.22 MB silent WebM capture, Judge_Brief.pdf and Technical_Architecture.pdf."
     },
     "postgres_migrations_present": [
       "001_core.sql",
@@ -55,9 +60,9 @@
       "009_durable_stream_events.sql",
       "010_demo_sessions.sql"
     ],
-    "prior_remote_ci_on_base_68f4e5a": {
-      "verify_and_browser_e2e_run_id": "52110792476",
-      "live_services_run_id": "52110792569",
+    "prior_remote_ci_on_base_7d7af1b": {
+      "verify_and_browser_e2e_run_id": "52221716054",
+      "live_services_run_id": "52221716144",
       "status": "PASS"
     }
   },

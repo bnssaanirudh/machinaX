@@ -46,6 +46,7 @@ interface ForcedVsSelective {
   forced_confidences?: Record<string, number>;
   disagreement_components: string[];
   forced_note: string;
+  operator_action?: string;
   disclaimer: string;
 }
 
@@ -115,6 +116,7 @@ interface RunResult {
     reason_codes?: string[];
     mean_valid_fraction?: number;
     joint_min_confidence?: number;
+    forced_vs_selective?: ForcedVsSelective;
     channel_stats?: Record<string, { valid_n: number; mean: number | null }>;
   };
 }
@@ -240,7 +242,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
     return sid;
   };
 
-  const runScenario = async (overrideId?: string) => {
+  const runScenario = async (overrideId?: string, overrideCycleIndex?: number) => {
     if (!jwtToken) return;
     setBusy(true);
     setErr(null);
@@ -249,6 +251,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       const sid = await ensureSession();
       if (!sid) return;
       const scId = overrideId || selectedScenario;
+      const cycIdx = overrideCycleIndex ?? 53;
       setSelectedScenario(scId);
       const res = await apiRequest<{
         run: RunResult;
@@ -258,7 +261,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       }>(`/v2/command-center/sessions/${encodeURIComponent(sid)}/run`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwtToken}` },
-        body: JSON.stringify({ scenario_id: scId, cycle_index: 0, seed: 42 }),
+        body: JSON.stringify({ scenario_id: scId, cycle_index: cycIdx, seed: 42 }),
       });
       if (!res.ok || !res.data) {
         setErr(res.error || 'Scenario execution failed');
@@ -405,9 +408,11 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
               <button type="button" className="ca-btn accent sm" disabled={busy} onClick={() => void runScenario()}>
                 <Play size={12} /> {busy ? 'Running…' : 'Run Scenario'}
               </button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('sensor_dropout_6ch')}>Drop 6ch</button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('all_sensors_missing')}>All Missing</button>
-              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('gradual_drift_noise')}>Drift + Noise</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('baseline_clean', 53)}>Accepted (#53)</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('baseline_clean', 0)}>Uncertain (#0)</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('sensor_dropout_6ch', 53)}>Drop 6ch</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('all_sensors_missing', 53)}>All Missing</button>
+              <button type="button" className="ca-btn sm" disabled={busy} onClick={() => void runScenario('gradual_drift_noise', 53)}>Drift + Noise</button>
             </>
           )}
         </div>
@@ -460,7 +465,12 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
                   </tbody>
                 </table>
               )}
-              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 4 }}>{latestComp.forced_note}</p>
+              <p className="kpi-sub" style={{ marginTop: 10, marginBottom: 6 }}>{latestComp.forced_note}</p>
+              {latestComp.operator_action && (
+                <div style={{ padding: '8px 10px', background: latestComp.selective_abstain ? '#fff8eb' : '#f0fdf4', border: `1px solid ${latestComp.selective_abstain ? '#ebd094' : '#bbf7d0'}`, borderRadius: 4, fontSize: 12, marginBottom: 8 }}>
+                  <strong>{latestComp.operator_action}</strong>
+                </div>
+              )}
               <p className="kpi-sub mono" style={{ marginBottom: 0 }}>
                 reasons=[{(latestComp.selective_reason_codes ?? []).join(', ') || 'NONE'}] · {latestComp.disclaimer}
               </p>
@@ -504,6 +514,64 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
           )}
         </div>
       </div>
+
+      {/* Side-by-Side Session Comparison Matrix (1-Glance Judge Story) */}
+      {runs.length > 0 && (
+        <div className="paper-card">
+          <div className="controls-row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+            <h3 style={{ margin: 0 }}>
+              Session Scenario Comparison Matrix
+              <span className="pill ok" style={{ marginLeft: 8 }}>{runs.length} run{runs.length === 1 ? '' : 's'}</span>
+            </h3>
+            <span className="kpi-sub mono" style={{ margin: 0 }}>side-by-side · same verified model · zero mock fallback</span>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table aria-label="Session scenario comparison matrix">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Scenario</th>
+                  <th>Valid %</th>
+                  <th>Min Conf</th>
+                  <th>Forced Guess</th>
+                  <th>Selective Outcome</th>
+                  <th>Reasons</th>
+                  <th>Digest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runs.map((r, i) => {
+                  const fc = r.summary?.forced_vs_selective;
+                  const abst = Boolean(r.summary?.abstain);
+                  const validPct = ((r.summary?.mean_valid_fraction ?? 0) * 100).toFixed(1);
+                  const confPct = ((r.summary?.joint_min_confidence ?? 0) * 100).toFixed(1);
+                  const forcedText = !fc
+                    ? '—'
+                    : !fc.computable
+                      ? 'NOT COMPUTABLE'
+                      : Object.entries(fc.forced_labels || {}).map(([k, v]) => `${k.split('_')[0]}=${v}`).join(' · ');
+                  return (
+                    <tr key={r.run_id}>
+                      <td className="mono">{i + 1}</td>
+                      <td className="mono" style={{ fontWeight: 600 }}>{r.scenario_id}</td>
+                      <td className="mono">{validPct}%</td>
+                      <td className="mono">{confPct}%</td>
+                      <td className="mono" style={{ fontSize: 11, color: !fc?.computable ? '#991b1b' : '#5b5a56' }}>{forcedText}</td>
+                      <td>
+                        <span className={`pill ${abst ? 'bad' : 'ok'}`}>
+                          {abst ? '⊘ UNKNOWN' : '● PREDICT'}
+                        </span>
+                      </td>
+                      <td className="mono" style={{ fontSize: 10.5 }}>{(r.summary?.reason_codes || []).join(', ') || 'NONE'}</td>
+                      <td className="mono" style={{ fontSize: 10.5 }}>{String(r.record_digest || '').slice(0, 10)}…</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Evidence-Grounded Rule-Based Assistant + Timeline */}
       <div className="grid-2" style={{ marginBottom: 0 }}>

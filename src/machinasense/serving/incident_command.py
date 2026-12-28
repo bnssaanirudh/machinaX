@@ -69,6 +69,21 @@ def sanitize_filename(raw: str, suffix: str) -> str:
     return f"{cleaned[:64]}{suffix}"
 
 
+def derive_operator_action(record: dict[str, Any]) -> str:
+    """Return a concise, human-in-the-loop next-step advisory (no actuation, no fake dollar ROI)."""
+    abstain = bool(record.get("abstain", False))
+    reasons = set(record.get("reason_codes") or [])
+    if "ALL_SENSORS_MISSING" in reasons:
+        return "2:00 AM action: Pause automated interpretation and inspect DAQ power/cabling — zero wasted part swaps."
+    if "LOW_SENSOR_VALIDITY" in reasons or "EXCESSIVE_SENSOR_QUALITY_FLAGS" in reasons:
+        return "2:00 AM action: Verify the dropped/clipped channels in 03 Sensor Explorer before scheduling maintenance."
+    if any("DRIFT" in r or "SHIFT" in r for r in reasons):
+        return "2:00 AM action: Flag asset for calibration review under shifted operating regime; do not treat drift as confirmed fault."
+    if abstain:
+        return "2:00 AM action: Confidence fell below the selective gate — escalate to human engineer review with sealed digest."
+    return "2:00 AM action: Quality and confidence gates passed — review predicted component condition & schedule human inspection."
+
+
 def compute_forced_vs_selective(record: dict[str, Any]) -> dict[str, Any]:
     """Compare counterfactual unguarded argmax vs real selective abstention on the SAME record.
 
@@ -96,6 +111,7 @@ def compute_forced_vs_selective(record: dict[str, Any]) -> dict[str, Any]:
             "selective_reason_codes": reason_codes,
             "forced_labels": {},
             "forced_note": "Counterfactual forced prediction is not computable because all sensor channels are missing or invalid.",
+            "operator_action": derive_operator_action(record),
             "disagreement_components": [],
             "disclaimer": "Demo analytical comparator only — NOT an alternate production or advisory policy.",
         }
@@ -117,6 +133,7 @@ def compute_forced_vs_selective(record: dict[str, Any]) -> dict[str, Any]:
                 "selective_reason_codes": reason_codes,
                 "forced_labels": {},
                 "forced_note": f"Non-finite probability encountered for {comp}; forced argmax withheld.",
+                "operator_action": derive_operator_action(record),
                 "disagreement_components": [],
                 "disclaimer": "Demo analytical comparator only — NOT an alternate production or advisory policy.",
             }
@@ -147,6 +164,7 @@ def compute_forced_vs_selective(record: dict[str, Any]) -> dict[str, Any]:
             if disagreements
             else "Forced argmax and selective decision agree on this window."
         ),
+        "operator_action": derive_operator_action(record),
         "disclaimer": (
             "Demo analytical comparator only — NOT an alternate production policy. "
             "Abstention lowers coverage to guard against unreliable inputs; it does not prove higher total accuracy."

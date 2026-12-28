@@ -1,12 +1,27 @@
 {
   "suite": "hackathon_final_polish_e2e",
-  "checks_passed": 14,
-  "checks_total": 14,
+  "checks_passed": 19,
+  "checks_total": 19,
   "checks": [
+    {
+      "check": "hero_cross_platform_toggle",
+      "ok": true,
+      "detail": "unix=True, win=True"
+    },
     {
       "check": "landing_to_command_center",
       "ok": true,
-      "detail": "url=#console/command"
+      "detail": "url=http://127.0.0.1:14195/#console/command"
+    },
+    {
+      "check": "accepted_cycle_53_predicts",
+      "ok": true,
+      "detail": "predict_badge=True"
+    },
+    {
+      "check": "operator_2am_action_visible",
+      "ok": true,
+      "detail": "action_visible=True"
     },
     {
       "check": "forced_argmax_inline_bars",
@@ -16,12 +31,17 @@
     {
       "check": "baseline_real_inference_and_compare",
       "ok": true,
-      "detail": "Real model inference & inline bars rendered"
+      "detail": "Real accepted cycle #53 & inline bars rendered"
+    },
+    {
+      "check": "comparison_matrix_4_rows",
+      "ok": true,
+      "detail": "matrix_rows=4"
     },
     {
       "check": "all_missing_not_computable_and_copilot",
       "ok": true,
-      "detail": "UNKNOWN + NOT COMPUTABLE + assistant verified"
+      "detail": "Comparison matrix + UNKNOWN + assistant verified"
     },
     {
       "check": "research_explorer_exact_counts",
@@ -36,7 +56,7 @@
     {
       "check": "report_json_download",
       "ok": true,
-      "detail": "digest=975711ca21fe"
+      "detail": "digest=0a9ced7c2b1e"
     },
     {
       "check": "export_advances_step_5",
@@ -46,12 +66,12 @@
     {
       "check": "report_html_download",
       "ok": true,
-      "detail": "bytes=5728"
+      "detail": "bytes=6427"
     },
     {
       "check": "hash_tab_and_session_reload_persistence",
       "ok": true,
-      "detail": "url=#console/command + SHA-256 SEALED"
+      "detail": "url=http://127.0.0.1:14195/#console/command"
     },
     {
       "check": "desktop_overflow_zero",
@@ -69,9 +89,14 @@
       "detail": "overflow_px=0"
     },
     {
-      "check": "pdf_and_video_exports",
+      "check": "zero_page_errors",
       "ok": true,
-      "detail": "demo_walkthrough_silent.webm + Judge_Brief.pdf + Technical_Architecture.pdf"
+      "detail": "[]"
+    },
+    {
+      "check": "zero_console_errors",
+      "ok": true,
+      "detail": "[]"
     }
   ],
   "screenshots": [

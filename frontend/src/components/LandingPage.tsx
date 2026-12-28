@@ -48,7 +48,7 @@ const FAQS = [
   },
   {
     q: 'How do I verify everything locally on a clean host?',
-    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 99 files, 228-ticket register validator, zero-pickle SHA-256 bundle check, offline pytest suite, evidence verifier). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
+    a: 'Run python scripts/run_local_ci.py for offline parity (Ruff, mypy on 101 files, 228-ticket register validator, zero-pickle SHA-256 bundle check, offline pytest suite, evidence verifier). Use npm ci && npm run build inside frontend/ to rebuild the React/TypeScript/Vite app.',
   },
 ];
 
@@ -187,7 +187,8 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileMenuOpen]);
 
-  const cliCmd = '.venv/Scripts/python.exe scripts/run_local_ci.py';
+  const [cliOs, setCliOs] = useState<'unix' | 'win'>('unix');
+  const cliCmd = cliOs === 'unix' ? 'bash scripts/demo_start.sh' : '.\\scripts\\demo_start.ps1';
   const snippet = REPO_SNIPPETS[selectedSnippet];
 
   const handleCopy = async () => {
@@ -312,9 +313,35 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
               </a>
             </div>
 
-            <div className="lp-cmd-bar" aria-label="Local verification command">
+            <div className="lp-cmd-bar" aria-label="Local demo launch command">
               <Terminal size={13} color="#5b5a56" aria-hidden="true" />
-              <span>{cliCmd}</span>
+              <div role="group" aria-label="Select shell" style={{ display: 'inline-flex', gap: 2, marginRight: 4, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => setCliOs('unix')}
+                  style={{
+                    fontFamily: 'inherit', fontSize: 10, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                    border: '1px solid rgba(24,24,24,0.18)',
+                    background: cliOs === 'unix' ? '#181818' : 'transparent',
+                    color: cliOs === 'unix' ? '#faf8f3' : '#5b5a56',
+                  }}
+                >
+                  Mac/Linux
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCliOs('win')}
+                  style={{
+                    fontFamily: 'inherit', fontSize: 10, padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
+                    border: '1px solid rgba(24,24,24,0.18)',
+                    background: cliOs === 'win' ? '#181818' : 'transparent',
+                    color: cliOs === 'win' ? '#faf8f3' : '#5b5a56',
+                  }}
+                >
+                  Win
+                </button>
+              </div>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cliCmd}</span>
               <button type="button" className="lp-cmd-copy" onClick={handleCopy}>
                 {copied ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}{' '}
                 {copied ? 'Copied' : 'Copy'}
