@@ -1340,6 +1340,7 @@ def create_platform_app(
             auth=auth,
             diagnostic_service=diag_svc,
             pipeline=pipe,
+            demo_mutations_enabled=env_name.lower() == "local" and seed_demo_tenant is True and backend_kind == "sqlite",
         )
     )
 
@@ -1373,7 +1374,13 @@ def create_platform_app_from_env() -> FastAPI:
     """ASGI ``--factory`` entrypoint for production containers (reads env vars strictly)."""
     env_name = os.environ.get("MACHINASENSE_ENV", "production")
     seed_flag = os.environ.get("MACHINASENSE_SEED_DEMO", "0").strip().lower() in {"1", "true", "yes"}
+    # The one-command demo launchers explicitly opt into a dedicated database.
+    # Refuse an inherited DSN before any demo seeding can touch PostgreSQL.
+    local_demo = env_name.lower() == "local" and seed_flag
+    if local_demo and os.environ.get("MACHINASENSE_DATABASE_URL"):
+        raise RuntimeError("Local demo requires an isolated SQLite database; unset MACHINASENSE_DATABASE_URL")
     return create_platform_app(
         environment=env_name,
-        seed_demo_tenant=seed_flag if env_name.lower() == "production" else None,
+        db_path="artifacts/demo_v05.db" if local_demo else "artifacts/platform.db",
+        seed_demo_tenant=seed_flag if env_name.lower() == "production" or local_demo else None,
     )

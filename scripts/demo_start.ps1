@@ -6,6 +6,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($env:MACHINASENSE_DATABASE_URL) { throw "Refusing demo startup with an inherited database URL; unset MACHINASENSE_DATABASE_URL first." }
+if (-not $env:MACHINASENSE_DEMO_PASSWORD) { throw "Set a unique local demo password before launching." }
 if ($ResetDemo -and (Test-Path "artifacts/demo_v05.db")) {
     Remove-Item "artifacts/demo_v05.db*" -Force
     Write-Host "Reset artifacts/demo_v05.db"
@@ -14,7 +16,6 @@ if ($ResetDemo -and (Test-Path "artifacts/demo_v05.db")) {
 $env:MACHINASENSE_ENV = "local"
 $env:MACHINASENSE_JWT_SECRET = if ($env:MACHINASENSE_JWT_SECRET) { $env:MACHINASENSE_JWT_SECRET } else { "local-demo-only-secret-change-in-prod-32b!" }
 $env:MACHINASENSE_SEED_DEMO = "1"
-$env:MACHINASENSE_DEMO_PASSWORD = if ($env:MACHINASENSE_DEMO_PASSWORD) { $env:MACHINASENSE_DEMO_PASSWORD } else { "MachinaDemo!2026" }
 $env:VITE_API_PROXY_TARGET = "http://127.0.0.1:$ApiPort"
 
 Write-Host "1) Starting MachinaSense-X v1.0.0-rc4 API on http://127.0.0.1:$ApiPort (demo_org / demo_admin)..."

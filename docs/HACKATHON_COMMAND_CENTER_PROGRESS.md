@@ -16,6 +16,6 @@ Updated incrementally with verified evidence on `feat/hackathon-incident-command
 | MX-H09 | Interactive risk/coverage research explorer | P1 | **PASS** | Discrete 4-policy selector backed strictly by immutable `ensemble_guarded.json` (`n=2,205`). |
 | MX-H10 | Evidence-grounded maintenance copilot (rule-based) | P1 | **PASS** | Deterministic local 8-intent Q&A (`uses_external_llm: false`, injection-safe, tested). |
 | MX-H11 | Live stream path + controlled worker recovery | P1 | **PASS** | Verified via `test_durable_stream_hotfix.py` (`5/5 PASS`); UI explicitly distinguishes direct replay from stream worker. |
-| MX-H12 | Security, accessibility, regression, visual QA | P0 | **PASS** | `23/23` pytest, Ruff clean, mypy `101` files clean, Vite build clean, Playwright E2E + visual screenshot review (caught & fixed 2 real bugs!). |
+| MX-H12 | Security, accessibility, regression, visual QA | P0 | **PASS** | Historical targeted pytest `23/23`; full offline report `109` + `3` isolated passes = `112/112`; final recorded Command Center E2E `19/19` (see `artifacts/hackathon_command_center/e2e_summary.json`). Ruff, mypy, Vite and merged baseline CI passed; final safety patch has separate CI. |
 | MX-H13 | Cost scenario calculator, fleet playback & arch inspector | P2 | **DEFERRED** | Deferred behind verified P0/P1 scope per deadline priority rules. |
 | MX-H14 | Release freeze, complete handoff & submission package | P0 | **PASS** | All 5 handoff docs written, branch pushed for PR review; owner eligibility & submission steps listed. |

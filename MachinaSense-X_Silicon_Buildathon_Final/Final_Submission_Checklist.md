@@ -18,8 +18,12 @@
 - [x] Curated screenshots (`screenshots/`), 5 generated figures (`figures/`), `Judge_Brief.pdf`, `Technical_Architecture.pdf`
 - [x] Security disclosures retained & accurate (`pillow 13.0.0`, Bandit `B608`, Trivy `53 HIGH / 0 CRITICAL`)
 
+## Final safety review
+- [ ] Verify the scoped demo-mutation guard on the final candidate's CI before merging; use the dedicated local demo database only.
+- [x] Synchronize submission metrics to 19/19 recorded browser checks and exact Git blob size (9,215,647 bytes). These are historical media/test artifacts, not a claim that the final safety patch was independently rerun.
+
 ## Owner-Only Actions Required Before Submitting
 - [ ] **Eligibility:** Send `Eligibility_Disclosure.md` message to organizers and record written confirmation.
-- [ ] **Demo Video:** Record a narrated 3-minute MP4 (and optional 60–75 s cut) with OBS / Game Bar following `Demo_Script.md` (a real **silent** automated Chromium walkthrough capture is already included at `videos/demo_walkthrough_silent.webm`, `8.17 MB`). Keep private until approved.
+- [ ] **Demo Video:** Review and record a narrated 3-minute MP4 (or provide an accessible approved silent walkthrough with a clearly visible captioned explanation) (and optional 60–75 s cut) with OBS / Game Bar following `Demo_Script.md` (a real **silent** automated Chromium walkthrough capture is already included at `videos/demo_walkthrough_silent.webm`, `9,215,647 bytes (~8.79 MiB)`). Keep private until approved.
 - [ ] **Devpost Form:** Fill in team-member details, approved unlisted video URL, public repo URL (`https://github.com/bnssaanirudh/machinaX`), upload curated 6 screenshots + thumbnail, and paste `Devpost_Submission.md`.
 - [ ] **Final Review & Submit:** Personally review public visibility and submit before **9:15 AM IST on 29 Dec 2026**.

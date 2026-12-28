@@ -59,6 +59,7 @@ def build_command_center_router(
     auth: JWTAuthService,
     diagnostic_service: DiagnosticService,
     pipeline: TelemetryInferencePipeline,
+    demo_mutations_enabled: bool = False,
 ) -> APIRouter:
     router = APIRouter(prefix="/v2/command-center", tags=["command-center"])
 
@@ -73,6 +74,15 @@ def build_command_center_router(
         if ROLE_RANK.get(claims.role, 0) < ROLE_RANK.get(min_role, 99):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Requires role >= {min_role}")
         return claims
+
+    def _require_demo_mutation(claims: AuthClaims, asset_id: str) -> None:
+        # Scenario inference persists diagnostics, updates asset status and can
+        # create advisory alerts. Never route it to production/operational assets.
+        if not demo_mutations_enabled or (claims.tenant_id, asset_id) != ("demo_org", "hyd_rig_01"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Scenario changes are restricted to the seeded local SQLite demo rig (demo_org/hyd_rig_01).",
+            )
 
     def _get_session_or_404(claims: AuthClaims, session_id: str) -> dict[str, Any]:
         sess = repo.get_demo_session(claims.tenant_id, session_id)
@@ -171,6 +181,7 @@ def build_command_center_router(
     @router.post("/sessions")
     def create_session(req: CreateSessionRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
+        _require_demo_mutation(claims, req.asset_id)
         asset = repo.get_asset(claims.tenant_id, req.asset_id)
         if asset is None:
             raise HTTPException(status_code=404, detail=f"Asset '{req.asset_id}' not found in tenant scope")
@@ -202,6 +213,7 @@ def build_command_center_router(
     def run_scenario(session_id: str, req: RunScenarioRequest, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         claims = _require(authorization, "operator")
         sess = _get_session_or_404(claims, session_id)
+        _require_demo_mutation(claims, str(sess["asset_id"]))
         spec_meta = SCENARIO_BY_ID[req.scenario_id]
         eff_sev = float(spec_meta["default_severity"] if req.severity is None else req.severity)
         mode = spec_meta["mode"]
@@ -323,7 +335,8 @@ def build_command_center_router(
     def reset_session(session_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
         """Reset only this isolated demo session's run links; NEVER deletes real diagnostics or alerts."""
         claims = _require(authorization, "operator")
-        _get_session_or_404(claims, session_id)
+        sess = _get_session_or_404(claims, session_id)
+        _require_demo_mutation(claims, str(sess["asset_id"]))
         updated = repo.reset_demo_session(claims.tenant_id, session_id)
         return {"session": updated, "historical_records_preserved": True}
 

@@ -4,18 +4,23 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from machinasense.serving.command_center_api import build_command_center_router
 from machinasense.serving.incident_command import verify_report_digest
-from machinasense.serving.platform_api import create_platform_app
+from machinasense.serving.platform_api import create_platform_app, create_platform_app_from_env
 
 
-def test_command_center_end_to_end_auth_tenant_isolation_and_reports(tmp_path: Path) -> None:
+def test_command_center_end_to_end_auth_tenant_isolation_and_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MACHINASENSE_DATABASE_URL", raising=False)
     pw_a = "CommandCenterA!2026"
     pw_b = "CommandCenterB!2026"
     pw_v = "CommandCenterV!2026"
     app = create_platform_app(
         db_path=tmp_path / "cc.db",
+        environment="local",
         jwt_secret="command-center-test-jwt-secret-32bytes!!",
         seed_demo_tenant=True,
         demo_admin_password=pw_a,
@@ -25,6 +30,7 @@ def test_command_center_end_to_end_auth_tenant_isolation_and_reports(tmp_path: P
         repo.create_org("org_b", "Other Tenant")
         repo.create_user("org_b", "bob", pw_b, "org_admin")
         repo.upsert_asset("org_b", "hyd_rig_b", "hydraulic_test_rig", "Rig B")
+        repo.upsert_asset("demo_org", "operational_rig", "hydraulic_test_rig", "Non-demo Rig")
         repo.create_user("demo_org", "viewer_a", pw_v, "viewer")
 
         c = TestClient(app)
@@ -44,10 +50,40 @@ def test_command_center_end_to_end_auth_tenant_isolation_and_reports(tmp_path: P
         assert c.get("/v2/command-center/research", headers=hv).json()["total_cycles"] == 2205
         assert c.post("/v2/command-center/sessions", json={"asset_id": "hyd_rig_01"}, headers=hv).status_code == 403
 
+        # Simulation calls persist state/alerts; real assets and non-demo tenants
+        # must be rejected before inference, even for a legacy persisted session.
+        assert c.post("/v2/command-center/sessions", json={"asset_id": "hyd_rig_b"}, headers=hb).status_code == 403
+        assert c.post("/v2/command-center/sessions", json={"asset_id": "operational_rig"}, headers=ha).status_code == 403
+        demo_user = repo.get_user_by_username("demo_org", "demo_admin")
+        assert demo_user is not None
+        repo.create_demo_session(
+            session_id="legacy_non_demo", tenant_id="demo_org", asset_id="operational_rig",
+            title="Legacy session", created_by=demo_user["user_id"],
+        )
+        status_before = repo.get_asset("demo_org", "operational_rig")["status"]
+        alerts_before = repo.list_alerts("demo_org")
+        assert c.post("/v2/command-center/sessions/legacy_non_demo/run", json={"scenario_id": "all_sensors_missing"}, headers=ha).status_code == 403
+        assert c.post("/v2/command-center/sessions/legacy_non_demo/reset", headers=ha).status_code == 403
+        assert repo.get_asset("demo_org", "operational_rig")["status"] == status_before
+        assert repo.list_alerts("demo_org") == alerts_before
+        assert repo.list_demo_session_runs("demo_org", "legacy_non_demo") == []
+
+        # The router fails closed unless a seeded local SQLite deployment opts in.
+        locked_app = FastAPI()
+        locked_app.include_router(build_command_center_router(
+            repo=repo, auth=app.state.auth, diagnostic_service=app.state.diagnostic_service,
+            pipeline=app.state.pipeline,
+        ))
+        locked = TestClient(locked_app)
+        assert locked.post("/v2/command-center/sessions", json={"asset_id": "hyd_rig_01"}, headers=ha).status_code == 403
+        assert locked.get("/v2/command-center/research", headers=ha).status_code == 200
+
         # Operator creates isolated session (XSS payload in title safely escaped in HTML report!)
         cs = c.post("/v2/command-center/sessions", json={"asset_id": "hyd_rig_01", "title": "Drill <script>xss()</script>"}, headers=ha)
         assert cs.status_code == 200
         sid = cs.json()["session"]["session_id"]
+        assert locked.post(f"/v2/command-center/sessions/{sid}/run", json={"scenario_id": "baseline_clean"}, headers=ha).status_code == 403
+        assert locked.post(f"/v2/command-center/sessions/{sid}/reset", headers=ha).status_code == 403
 
         # Cross-tenant isolation strictly returns 404
         assert c.get(f"/v2/command-center/sessions/{sid}", headers=hb).status_code == 404
@@ -97,3 +133,12 @@ def test_command_center_end_to_end_auth_tenant_isolation_and_reports(tmp_path: P
         assert len(c.get(f"/v2/command-center/sessions/{sid}", headers=ha).json()["runs"]) == 0
     finally:
         repo.close()
+
+
+def test_demo_launcher_refuses_inherited_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MACHINASENSE_ENV", "local")
+    monkeypatch.setenv("MACHINASENSE_SEED_DEMO", "1")
+    monkeypatch.setenv("MACHINASENSE_DATABASE_URL", "postgresql://unused.invalid/unsafe")
+    # No database connection or app construction should occur.
+    with pytest.raises(RuntimeError, match="isolated SQLite"):
+        create_platform_app_from_env()
