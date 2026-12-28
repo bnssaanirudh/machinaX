@@ -48,9 +48,10 @@ function statusColor(lbl?: string): string {
 interface Props {
   jwtToken: string | null;
   assetId: string;
+  activeModelId?: string;
 }
 
-export function TopologyTwinView({ jwtToken, assetId }: Props) {
+export function TopologyTwinView({ jwtToken, assetId, activeModelId }: Props) {
   const [twin, setTwin] = useState<TwinSnapshot | null>(null);
   const [selectedComp, setSelectedComp] = useState<string>('valve_condition');
   const [loadFactor, setLoadFactor] = useState<number>(1.1);
@@ -120,7 +121,7 @@ export function TopologyTwinView({ jwtToken, assetId }: Props) {
   return (
     <div className="grid-2 tab-panel-enter">
       <div className="paper-card">
-        <h3><span>Hydraulic Rig Topology (SVG)</span><span className="pill ok">{twin.active_model_id}</span></h3>
+        <h3><span>Hydraulic Rig Topology (SVG)</span><span className="pill ok">{activeModelId || twin.active_model_id}</span></h3>
         <div className="controls-row" style={{ marginBottom: 10, fontSize: 11 }}>
           <span className="pill ok">● optimal</span>
           <span className="pill warn">▲ degraded</span>

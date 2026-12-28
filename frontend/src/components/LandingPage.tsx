@@ -44,7 +44,7 @@ const FAQS = [
   },
   {
     q: 'What is verified right now versus still PARTIAL or BLOCKED?',
-    a: 'On canonical C01–C228: 211 DONE, 16 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations 001–009, monotonic lease fencing tokens, pg_dump/pg_restore), Mosquitto 2.0.20 (auth, ACL), hardened slim Dockerfile.api 5-service prod Compose (zero pillow), and Playwright E2E all pass in GitHub Actions. A 5h 12m partial synthetic endurance checkpoint verified 313 cycles, 42,568 readings, 313/313 digests, and 5 restarts. Live production Kubernetes, physical ARM64/Jetson/IPC hardware, plant PLC, full 24h soak, XJTU-SY, and authorized cloud staging remain open.',
+    a: 'On canonical C01–C228: 211 DONE, 16 PARTIAL, 1 BLOCKED (C87). Real TimescaleDB 2.17.2 (migrations 001–010, monotonic lease fencing tokens, demo sessions, pg_dump/pg_restore), Mosquitto 2.0.20 (auth, ACL), hardened slim Dockerfile.api 5-service prod Compose (zero pillow), and Playwright E2E all pass in GitHub Actions. A 5h 12m partial synthetic endurance checkpoint verified 313 cycles, 42,568 readings, 313/313 digests, and 5 restarts. Live production Kubernetes, physical ARM64/Jetson/IPC hardware, plant PLC, full 24h soak, XJTU-SY, and authorized cloud staging remain open.',
   },
   {
     q: 'How do I verify everything locally on a clean host?',
@@ -570,7 +570,7 @@ export default function LandingPage({ onOpenConsole }: LandingPageProps) {
                     <strong>Honest finding:</strong> Classical Logistic Regression (<code>0.8737</code>) outperforms neural fusion (<code>0.8258</code>) on clean tabular features and is retained as the top clean baseline.
                   </p>
                 </div>
-                <div className="paper-card">
+                <div className="paper-card" style={{ overflowX: 'auto' }}>
                   <h3><span>Verified Leaderboard (3 Seeds)</span><span className="pill">split f87d7eb2…</span></h3>
                   <table>
                     <thead><tr><th>Model</th><th>Macro-F1</th><th>Exact Acc</th><th>Role</th></tr></thead>

@@ -590,6 +590,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             assetId={selectedAsset || 'hyd_rig_01'}
             isOperator={isOperator}
             onOpenConnect={() => setLoginOpen(true)}
+            onDataMutated={() => { if (jwtToken) void fetchLiveAll(jwtToken); }}
             onJumpTab={(t) => setTab(t)}
           />
         )}
@@ -1259,7 +1260,7 @@ export default function ConsoleApp({ initialTab = 'fleet', onBackHome }: Console
             </div>
           </div>
         )}
-        {tab === 'twin' && <TopologyTwinView jwtToken={jwtToken} assetId={selectedAsset} />}
+        {tab === 'twin' && <TopologyTwinView jwtToken={jwtToken} assetId={selectedAsset} activeModelId={models[0]?.model_id} />}
 
         {tab === 'incidents' && <IncidentsView jwtToken={jwtToken} assetId={selectedAsset} canApprove={canApprove} isOperator={isOperator} />}
       </main>

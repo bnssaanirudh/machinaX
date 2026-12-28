@@ -126,6 +126,7 @@ interface Props {
   assetId: string;
   isOperator: boolean;
   onOpenConnect: () => void;
+  onDataMutated?: () => void;
   onJumpTab: (tab: 'investigate' | 'alerts' | 'twin' | 'incidents' | 'sensors') => void;
 }
 
@@ -148,7 +149,7 @@ const QUICK_QUESTIONS = [
   'What do we know?',
 ];
 
-export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect, onJumpTab }: Props) {
+export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect, onDataMutated, onJumpTab }: Props) {
   const [scenarios, setScenarios] = useState<ScenarioMeta[]>([]);
   const [selectedScenario, setSelectedScenario] = useState<string>('baseline_clean');
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
@@ -273,6 +274,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       setReportDigest(res.data.report_digest);
       setStatusMsg(`Executed ${scId} → model=${res.data.run.model_id ?? 'n/a'} · gen=${res.data.run.registry_generation ?? 'n/a'} · abstain=${String(res.data.run.summary.abstain)}`);
       await loadSessionDetail(sid, jwtToken);
+      onDataMutated?.();
     } finally {
       setBusy(false);
     }
@@ -337,6 +339,7 @@ export function CommandCenterView({ jwtToken, assetId, isOperator, onOpenConnect
       setAssistantAns(null);
       setStatusMsg('Demo session reset cleanly. Historical diagnostic and alert records preserved.');
       await loadSessionDetail(session.session_id, jwtToken);
+      onDataMutated?.();
     } finally {
       setBusy(false);
     }
